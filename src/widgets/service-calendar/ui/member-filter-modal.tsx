@@ -2,11 +2,19 @@ import { useEffect, useState } from 'react'
 
 import { RotateCcw } from 'lucide-react'
 
+import { useDepartments } from '@/features/department/api/use-departments'
 import { useMembers } from '@/features/member/api/use-members'
 import { useTeams } from '@/features/team/api/use-teams'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Modal } from '@/shared/ui/modal'
+
+const DEPARTMENT_ORDER: Record<string, number> = {
+  가정선교부: 1,
+  청년선교부: 2,
+  중고등부: 3,
+  초등부: 4,
+  영유아부: 5,
+}
 
 interface MemberFilterModalProps {
   isOpen: boolean
@@ -24,6 +32,12 @@ export function MemberFilterModal({
   const [localSelected, setLocalSelected] = useState<string[]>([])
   const { data: members = [] } = useMembers()
   const { data: teams = [] } = useTeams()
+  const { data: departments = [] } = useDepartments()
+
+  const sortedDepartments = [...departments].sort(
+    (a, b) =>
+      (DEPARTMENT_ORDER[a.name] ?? 99) - (DEPARTMENT_ORDER[b.name] ?? 99)
+  )
 
   useEffect(() => {
     if (isOpen) {
@@ -74,20 +88,17 @@ export function MemberFilterModal({
             취소
           </Button>
           <Button variant="primary" onClick={handleConfirm}>
-            확인
+            {localSelected.length > 0
+              ? `${localSelected.length}개 적용`
+              : '적용'}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <span className="text-base text-slate-500">
-            선택한 담당자가 포함된 카드만 표시됩니다
-          </span>
-          {localSelected.length > 0 && (
-            <Badge variant="primary">{localSelected.length}명 선택</Badge>
-          )}
-        </div>
+        <p className="text-base text-slate-500">
+          선택한 담당자/부서가 포함된 예배만 표시됩니다
+        </p>
 
         <div>
           <div className="mb-2 text-base font-medium text-slate-500">개인</div>
@@ -108,6 +119,30 @@ export function MemberFilterModal({
                   onChange={() => toggleMember(`M-${m.id}`)}
                 />
                 {m.name}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-2 text-base font-medium text-slate-500">부서</div>
+          <div className="flex flex-wrap gap-2">
+            {sortedDepartments.map((d) => (
+              <label
+                key={d.id}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-base transition-all ${
+                  localSelected.includes(`D-${d.id}`)
+                    ? 'bg-orange-100 text-orange-700'
+                    : 'bg-slate-50 hover:bg-slate-100'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="hidden"
+                  checked={localSelected.includes(`D-${d.id}`)}
+                  onChange={() => toggleMember(`D-${d.id}`)}
+                />
+                {d.name}
               </label>
             ))}
           </div>

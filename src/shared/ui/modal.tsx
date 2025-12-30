@@ -6,6 +6,7 @@ interface ModalProps {
   title: string
   children: ReactNode
   actions?: ReactNode
+  headerRight?: ReactNode
 }
 
 export function Modal({
@@ -14,6 +15,7 @@ export function Modal({
   title,
   children,
   actions,
+  headerRight,
 }: ModalProps) {
   useEffect(() => {
     if (!isOpen) return
@@ -36,17 +38,20 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className="animate-in slide-in-from-bottom-5 max-h-[90vh] w-full max-w-[500px] overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="animate-in slide-in-from-bottom-5 flex max-h-[90vh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-          <h2 className="text-xl font-semibold text-amber-600">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between px-5 py-6">
+          <h2 className="text-2xl font-semibold text-amber-600">{title}</h2>
+          {headerRight}
         </div>
-        <div className="max-h-[calc(90vh-140px)] overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {children}
         </div>
         {actions && (
-          <div className="flex justify-end gap-2.5 px-6 py-4">{actions}</div>
+          <div className="flex shrink-0 justify-end gap-2.5 px-5 pt-3 pb-4 shadow-[0_-1px_3px_rgba(0,0,0,0.08)]">
+            {actions}
+          </div>
         )}
       </div>
     </div>

@@ -74,7 +74,9 @@ export function useMultiYearServicesWithDetails(years: number[]) {
 
 export function useInfiniteServices(
   initialMonthsBack = 1,
-  initialMonthsForward = 3
+  initialMonthsForward = 3,
+  memberIds?: number[],
+  departmentIds?: number[]
 ) {
   const baseDate = new Date()
 
@@ -82,10 +84,10 @@ export function useInfiniteServices(
     ServicePage,
     Error,
     InfiniteData<ServicePage, number>,
-    string[],
+    (string | number[] | undefined)[],
     number
   >({
-    queryKey: ['services', 'infinite'],
+    queryKey: ['services', 'infinite', memberIds, departmentIds],
     queryFn: async ({ pageParam }) => {
       if (pageParam === -initialMonthsBack) {
         const allServices: ServiceWithDetails[] = []
@@ -95,7 +97,9 @@ export function useInfiniteServices(
           const { startDate, endDate, year, month } = getMonthRange(baseDate, i)
           const services = await serviceQueries.getByDateRange(
             startDate,
-            endDate
+            endDate,
+            memberIds,
+            departmentIds
           )
           allServices.push(...services)
           pageInfos.push({ year, month })
@@ -114,7 +118,12 @@ export function useInfiniteServices(
         baseDate,
         pageParam
       )
-      const services = await serviceQueries.getByDateRange(startDate, endDate)
+      const services = await serviceQueries.getByDateRange(
+        startDate,
+        endDate,
+        memberIds,
+        departmentIds
+      )
       return { services, year, month, pageParam }
     },
     initialPageParam: -initialMonthsBack,

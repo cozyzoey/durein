@@ -45,8 +45,15 @@ export function useBatchUpsertAssignments() {
   return useMutation({
     mutationFn: (assignments: AssignmentWithMember[]) =>
       Promise.all(
-        assignments.map(({ member: _, ...assignment }) =>
-          serviceAssignmentQueries.upsert(assignment)
+        assignments.map((a) =>
+          serviceAssignmentQueries.upsert({
+            service_id: a.service_id,
+            role_type_id: a.role_type_id,
+            assignee_type: a.assignee_type,
+            member_id: a.member_id,
+            team_id: a.team_id,
+            department_id: a.department_id,
+          })
         )
       ),
     onMutate: async (assignments) => {
@@ -71,7 +78,12 @@ export function useBatchUpsertAssignments() {
                 const updatedAssignments = [...service.assignments]
                 for (const assignment of serviceAssignments) {
                   const existingIdx = updatedAssignments.findIndex(
-                    (a) => a.role_type_id === assignment.role_type_id
+                    (a) =>
+                      a.role_type_id === assignment.role_type_id &&
+                      a.assignee_type === assignment.assignee_type &&
+                      (assignment.assignee_type === 'MEMBER'
+                        ? a.member_id === assignment.member_id
+                        : a.department_id === assignment.department_id)
                   )
                   const existingAssignment = updatedAssignments[existingIdx]
                   const optimisticAssignment = {
@@ -89,6 +101,7 @@ export function useBatchUpsertAssignments() {
                     },
                     member:
                       assignment.member ?? existingAssignment?.member ?? null,
+                    department: null,
                   }
                   if (existingIdx >= 0) {
                     updatedAssignments[existingIdx] = optimisticAssignment

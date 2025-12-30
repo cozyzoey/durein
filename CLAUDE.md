@@ -115,6 +115,9 @@ VITE_SUPABASE_API_KEY=your_supabase_anon_key
 - **Secondary 컬러**: 앰버 (`amber-600`)
 - **전체적인 톤**: 그레이 계열 (slate)
 
+### 타이포그래피
+- **최소 폰트 사이즈**: 16px (`text-base`) - 모바일 가독성을 위해 모든 텍스트는 16px 이상 사용
+
 ### 모바일 우선 디자인
 - 터치 타겟 최소 44x44px 유지
 - 스와이프, 탭 등 모바일 제스처 고려

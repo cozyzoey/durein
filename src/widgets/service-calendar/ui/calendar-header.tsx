@@ -1,4 +1,4 @@
-import { Filter, MoreVertical, Plus } from 'lucide-react'
+import { Filter, MoreVertical } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { Popover, PopoverItem } from '@/shared/ui/popover'
@@ -31,24 +31,25 @@ export function CalendarHeader({
           className="relative flex items-center gap-1"
         >
           <Filter size={16} />
-          담당자 필터
+          필터
           {filterCount > 0 && (
-            <span className="ml-1 rounded-full bg-[#c97a5c] px-1.5 py-0.5 text-base text-white">
+            <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-base text-white">
               {filterCount}
             </span>
           )}
         </Button>
         <Popover
-          trigger={
-            <Button variant="edit" aria-label="더보기">
+          trigger={(isOpen) => (
+            <Button
+              variant="edit"
+              aria-label="더보기"
+              className={isOpen ? 'bg-slate-200' : ''}
+            >
               <MoreVertical size={18} />
             </Button>
-          }
+          )}
         >
-          <PopoverItem onClick={onAddSpecial}>
-            <Plus size={16} />
-            특별예배 추가
-          </PopoverItem>
+          <PopoverItem onClick={onAddSpecial}>특별예배 추가</PopoverItem>
         </Popover>
       </div>
     </div>

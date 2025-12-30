@@ -47,6 +47,15 @@
     -webkit-transform: translateZ(0);
   }
 
+  /* 전역 focus 스타일 */
+  button:focus-visible,
+  input:focus,
+  textarea:focus,
+  select:focus,
+  [role="button"]:focus-visible {
+    @apply outline-none border-slate-400 ring-1 ring-slate-400;
+  }
+
 
   /* 스크롤바 숨기기 (모바일 느낌) */
   * {

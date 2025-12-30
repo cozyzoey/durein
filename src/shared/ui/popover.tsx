@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib'
 
 interface PopoverProps {
-  trigger: React.ReactNode
+  trigger: React.ReactNode | ((isOpen: boolean) => React.ReactNode)
   children: React.ReactNode
   align?: 'start' | 'end'
 }
@@ -30,7 +30,9 @@ export function Popover({ trigger, children, align = 'end' }: PopoverProps) {
 
   return (
     <div ref={containerRef} className="relative">
-      <div onClick={() => setIsOpen(!isOpen)}>{trigger}</div>
+      <div onClick={() => setIsOpen(!isOpen)}>
+        {typeof trigger === 'function' ? trigger(isOpen) : trigger}
+      </div>
       {isOpen && (
         <div
           className={cn(

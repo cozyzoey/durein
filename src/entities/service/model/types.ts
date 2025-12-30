@@ -1,3 +1,4 @@
+import type { Department } from '@/entities/department/model/types'
 import type { Member } from '@/entities/member/model/types'
 import type { RoleType } from '@/entities/role-type/model/types'
 import type { ServiceType } from '@/entities/service-type/model/types'
@@ -29,6 +30,7 @@ export interface AssignmentWithDetails {
   department_id: number | null
   role_type: RoleType
   member: Member | null
+  department: Department | null
 }
 
 export interface EligibleAssignee {

@@ -14,6 +14,25 @@ import { ServiceCardContent } from '@/widgets/service-calendar/ui/service-card-c
 import { ServiceModal } from '@/widgets/service-calendar/ui/service-modal'
 import { SpecialServiceModal } from '@/widgets/service-calendar/ui/special-service-modal'
 
+function parseFilterFromUrl(): string[] {
+  const params = new URLSearchParams(window.location.search)
+  const filter = params.get('members')
+  return filter ? filter.split(',') : []
+}
+
+function updateUrlFilter(members: string[]) {
+  const params = new URLSearchParams(window.location.search)
+  if (members.length > 0) {
+    params.set('members', members.join(','))
+  } else {
+    params.delete('members')
+  }
+  const newUrl = params.toString()
+    ? `${window.location.pathname}?${params.toString()}`
+    : window.location.pathname
+  window.history.replaceState(null, '', newUrl)
+}
+
 interface GroupedServices {
   date: Date
   dateStr: string
@@ -29,7 +48,8 @@ interface MonthGroup {
 }
 
 export function WorshipServicePage() {
-  const [selectedMembers, setSelectedMembers] = useState<string[]>([])
+  const [selectedMembers, setSelectedMembers] =
+    useState<string[]>(parseFilterFromUrl)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [showSpecialModal, setShowSpecialModal] = useState(false)
   const [showFilterModal, setShowFilterModal] = useState(false)
@@ -38,6 +58,18 @@ export function WorshipServicePage() {
     null
   )
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+
+  const memberIds = useMemo(() => {
+    return selectedMembers
+      .filter((m) => m.startsWith('M-'))
+      .map((m) => Number(m.slice(2)))
+  }, [selectedMembers])
+
+  const departmentIds = useMemo(() => {
+    return selectedMembers
+      .filter((m) => m.startsWith('D-'))
+      .map((m) => Number(m.slice(2)))
+  }, [selectedMembers])
 
   const {
     data,
@@ -48,8 +80,19 @@ export function WorshipServicePage() {
     hasPreviousPage,
     isFetchingNextPage,
     isFetchingPreviousPage,
-  } = useInfiniteServices(1, 3)
+  } = useInfiniteServices(
+    1,
+    3,
+    memberIds.length > 0 ? memberIds : undefined,
+    departmentIds.length > 0 ? departmentIds : undefined
+  )
   const deleteService = useDeleteService()
+
+  function handleSelectedMembersChange(members: string[]) {
+    setSelectedMembers(members)
+    updateUrlFilter(members)
+    setScrollToToday(true)
+  }
 
   const services = useMemo(() => {
     if (!data?.pages) return []
@@ -79,29 +122,11 @@ export function WorshipServicePage() {
     )
   }, [services])
 
-  const filteredGroups = useMemo(() => {
-    if (selectedMembers.length === 0) return groupedByDate
-
-    return groupedByDate.filter((group) =>
-      group.services.some((service) =>
-        service.assignments.some((assignment) => {
-          if (assignment.member_id) {
-            return selectedMembers.includes(`M-${assignment.member_id}`)
-          }
-          if (assignment.team_id) {
-            return selectedMembers.includes(`T-${assignment.team_id}`)
-          }
-          return false
-        })
-      )
-    )
-  }, [groupedByDate, selectedMembers])
-
   const monthGroups = useMemo(() => {
     const months: MonthGroup[] = []
     let currentYearMonth = ''
 
-    for (const group of filteredGroups) {
+    for (const group of groupedByDate) {
       const yearMonth = `${group.year}-${group.month}`
       if (yearMonth !== currentYearMonth) {
         currentYearMonth = yearMonth
@@ -111,7 +136,7 @@ export function WorshipServicePage() {
     }
 
     return months
-  }, [filteredGroups])
+  }, [groupedByDate])
 
   const todayStr = useMemo(() => {
     const now = new Date()
@@ -125,14 +150,14 @@ export function WorshipServicePage() {
       now.getMonth(),
       now.getDate()
     ).getTime()
-    const idx = filteredGroups.findIndex(
+    const idx = groupedByDate.findIndex(
       (group) => group.date.getTime() >= todayTime
     )
-    return idx >= 0 ? idx : filteredGroups.length - 1
-  }, [filteredGroups])
+    return idx >= 0 ? idx : groupedByDate.length - 1
+  }, [groupedByDate])
 
   useEffect(() => {
-    if (scrollToToday && !isLoading && filteredGroups.length > 0) {
+    if (scrollToToday && !isLoading && groupedByDate.length > 0) {
       const container = scrollContainerRef.current
       if (container && closestFutureIndex >= 0) {
         const cards = container.querySelectorAll('[data-day-card]')
@@ -144,7 +169,7 @@ export function WorshipServicePage() {
       }
       setScrollToToday(false)
     }
-  }, [scrollToToday, isLoading, filteredGroups, closestFutureIndex])
+  }, [scrollToToday, isLoading, groupedByDate, closestFutureIndex])
 
   useEffect(() => {
     if (isLoading) return
@@ -260,12 +285,26 @@ export function WorshipServicePage() {
     return roles
       .sort((a, b) => a.display_order - b.display_order)
       .map((role) => {
-        const assignment = service.assignments.find(
+        const roleAssignments = service.assignments.filter(
           (a) => a.role_type_id === role.role_type_id
         )
+
+        let assigneeName: string | null = null
+        if (roleAssignments.length > 0) {
+          const names = roleAssignments
+            .map((a) => {
+              if (a.assignee_type === 'DEPARTMENT' && a.department_id) {
+                return a.department?.name ?? null
+              }
+              return a.member?.name ?? null
+            })
+            .filter(Boolean)
+          assigneeName = names.length > 0 ? names.join(', ') : null
+        }
+
         return {
           roleName: role.role_type?.name ?? '',
-          assigneeName: assignment?.member?.name ?? null,
+          assigneeName,
           isRequired: role.is_required,
         }
       })
@@ -369,10 +408,10 @@ export function WorshipServicePage() {
               </div>
             ))}
 
-            {filteredGroups.length === 0 && (
+            {groupedByDate.length === 0 && (
               <div className="flex flex-1 items-center justify-center py-10 text-slate-400">
                 {selectedMembers.length > 0
-                  ? '선택한 담당자가 포함된 카드가 없습니다'
+                  ? '선택한 담당자가 포함된 예배가 없습니다'
                   : '예배 일정이 없습니다'}
               </div>
             )}
@@ -404,7 +443,7 @@ export function WorshipServicePage() {
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         selectedMembers={selectedMembers}
-        onSelectedMembersChange={setSelectedMembers}
+        onSelectedMembersChange={handleSelectedMembersChange}
       />
 
       <ConfirmModal

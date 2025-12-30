@@ -50,9 +50,7 @@ export const serviceAssignmentQueries = {
   ): Promise<ServiceAssignment> => {
     const { data, error } = await supabase
       .from('service_assignments')
-      .upsert(assignment, {
-        onConflict: 'service_id,role_type_id',
-      })
+      .insert(assignment)
       .select()
       .single()
 

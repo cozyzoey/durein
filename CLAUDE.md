@@ -108,7 +108,14 @@ VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_API_KEY=your_supabase_anon_key
 ```
 
-## 모바일 우선 디자인
+## 디자인 시스템
+
+### 컬러
+- **Primary 컬러**: 블랙 (`slate-800`, `slate-900`)
+- **Secondary 컬러**: 앰버 (`amber-600`)
+- **전체적인 톤**: 그레이 계열 (slate)
+
+### 모바일 우선 디자인
 - 터치 타겟 최소 44x44px 유지
 - 스와이프, 탭 등 모바일 제스처 고려
 - 세로 모드(portrait) 최적화

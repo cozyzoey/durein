@@ -1,20 +1,10 @@
-import { type ReactNode } from 'react'
-
-import { cn } from '@/shared/lib'
-
-export type ModalColorType =
-  | 'primary'
-  | 'purple'
-  | 'sunday'
-  | 'friday'
-  | 'special'
+import { type ReactNode, useEffect } from 'react'
 
 interface ModalProps {
   isOpen: boolean
   onClose: () => void
   title: string
   children: ReactNode
-  headerColor?: ModalColorType
   actions?: ReactNode
 }
 
@@ -23,18 +13,22 @@ export function Modal({
   onClose,
   title,
   children,
-  headerColor = 'primary',
   actions,
 }: ModalProps) {
-  if (!isOpen) return null
+  useEffect(() => {
+    if (!isOpen) return
 
-  const headerStyles: Record<ModalColorType, string> = {
-    primary: 'bg-gradient-to-br from-[#c97a5c] to-[#b5614a]',
-    purple: 'bg-gradient-to-br from-purple-500 to-purple-600',
-    sunday: 'bg-gradient-to-br from-stone-500 to-stone-600',
-    friday: 'bg-gradient-to-br from-sky-500 to-sky-600',
-    special: 'bg-gradient-to-br from-slate-500 to-slate-600',
-  }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  if (!isOpen) return null
 
   return (
     <div
@@ -45,14 +39,14 @@ export function Modal({
         className="animate-in slide-in-from-bottom-5 max-h-[90vh] w-full max-w-[500px] overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={cn('px-6 py-5', headerStyles[headerColor])}>
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
+        <div className="px-6 py-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+          <h2 className="text-xl font-semibold text-amber-600">{title}</h2>
         </div>
         <div className="max-h-[calc(90vh-140px)] overflow-y-auto p-5">
           {children}
         </div>
         {actions && (
-          <div className="flex justify-end gap-2.5 bg-slate-50 px-6 py-4">
+          <div className="flex justify-end gap-2.5 px-6 py-4">
             {actions}
           </div>
         )}

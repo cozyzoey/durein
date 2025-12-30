@@ -62,7 +62,7 @@ export function DayCard({
         <button
           onClick={onEdit}
           aria-label="수정"
-          className="p-1.5 text-slate-400 transition-colors hover:text-slate-600"
+          className="rounded-md p-1.5 text-slate-400 transition-colors outline-none hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
         >
           <Pencil size={18} />
         </button>

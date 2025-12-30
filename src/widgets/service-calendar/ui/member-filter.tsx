@@ -1,10 +1,10 @@
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { useMembers } from '@/features/member/api/use-members'
 import { useTeams } from '@/features/team/api/use-teams'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Icon } from '@/shared/ui/icon'
 
 interface MemberFilterProps {
   selectedMembers: string[]
@@ -37,7 +37,11 @@ export function MemberFilter({
         className="flex cursor-pointer items-center gap-2"
         onClick={() => setExpanded(!expanded)}
       >
-        <Icon d={expanded ? 'M19 9l-7 7-7-7' : 'M9 5l7 7-7 7'} size={16} />
+        {expanded ? (
+          <ChevronDown className="size-4" />
+        ) : (
+          <ChevronRight className="size-4" />
+        )}
         <span className="text-sm font-medium text-slate-700">담당자 필터</span>
         {selectedMembers.length > 0 && (
           <Badge variant="primary">{selectedMembers.length}명 선택</Badge>

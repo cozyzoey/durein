@@ -31,6 +31,16 @@ export interface AssignmentWithDetails {
   member: Member | null
 }
 
+export interface EligibleAssignee {
+  id: number
+  service_type_role_id: number
+  assignee_type: AssigneeType
+  member_id: number | null
+  team_id: number | null
+  department_id: number | null
+  member: Member | null
+}
+
 export interface ServiceTypeRole {
   id: number
   service_type_id: number
@@ -38,6 +48,7 @@ export interface ServiceTypeRole {
   is_required: boolean
   display_order: number
   role_type: RoleType
+  eligible_assignees: EligibleAssignee[]
 }
 
 export interface ServiceTypeWithRoles extends ServiceType {

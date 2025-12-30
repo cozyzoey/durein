@@ -36,13 +36,12 @@ export function SpecialServiceModal({
       isOpen={isOpen}
       onClose={onClose}
       title="특별예배 추가"
-      headerColor="purple"
       actions={
         <>
           <Button variant="edit" onClick={onClose} className="px-5 py-2.5">
             취소
           </Button>
-          <Button variant="purple" onClick={handleSave} className="px-5 py-2.5">
+          <Button variant="primary" onClick={handleSave} className="px-5 py-2.5">
             추가
           </Button>
         </>

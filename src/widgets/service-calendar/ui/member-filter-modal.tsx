@@ -1,3 +1,5 @@
+import { RotateCcw } from 'lucide-react'
+
 import { useMembers } from '@/features/member/api/use-members'
 import { useTeams } from '@/features/team/api/use-teams'
 import { Badge } from '@/shared/ui/badge'
@@ -40,10 +42,14 @@ export function MemberFilterModal({
       actions={
         <>
           {selectedMembers.length > 0 && (
-            <Button variant="ghost" onClick={clearAll}>
+            <Button variant="ghost" onClick={clearAll} className="flex items-center gap-1">
+              <RotateCcw className="size-4" />
               초기화
             </Button>
           )}
+          <Button variant="edit" onClick={onClose}>
+            취소
+          </Button>
           <Button variant="primary" onClick={onClose}>
             확인
           </Button>

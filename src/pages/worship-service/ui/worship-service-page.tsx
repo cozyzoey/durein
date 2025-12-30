@@ -122,6 +122,8 @@ export function WorshipServicePage() {
   }, [scrollToToday, isLoading, filteredGroups, closestFutureIndex])
 
   useEffect(() => {
+    if (isLoading) return
+
     const container = scrollContainerRef.current
     if (!container) return
 
@@ -154,7 +156,7 @@ export function WorshipServicePage() {
         cancelAnimationFrame(rafId)
       }
     }
-  }, [])
+  }, [isLoading])
 
   const handleToday = useCallback(() => {
     setScrollToToday(true)
@@ -196,59 +198,93 @@ export function WorshipServicePage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex flex-1 items-center justify-center text-slate-400">
-          로딩 중...
-        </div>
-      ) : (
-        <div
-          ref={scrollContainerRef}
-          className="no-scrollbar flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 pb-4"
-        >
-          {monthGroups.map((monthGroup) => (
-            <div
-              key={monthGroup.month}
-              className="flex h-full shrink-0 flex-col"
-            >
-              <div className="sticky left-0 z-10 mb-2 w-fit shrink-0">
-                <div className="rounded-lg bg-slate-800 px-3 py-1.5 text-base font-bold text-white shadow-lg">
-                  {String(monthGroup.year).slice(2)}년 {monthGroup.month}월
-                </div>
+      <div
+        ref={scrollContainerRef}
+        className="no-scrollbar flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 pb-4"
+      >
+        {isLoading ? (
+          <>
+            <div className="flex h-full shrink-0 animate-pulse flex-col">
+              <div className="mb-2 w-fit shrink-0">
+                <div className="h-8 w-20 rounded-lg bg-slate-300" />
               </div>
               <div className="flex min-h-0 flex-1 gap-4">
-                {monthGroup.groups.map((group) => (
-                  <DayCard
-                    key={group.dateStr}
-                    date={group.date}
-                    isToday={group.dateStr === todayStr}
-                    onEdit={() => setSelectedDate(group.date)}
-                    data-day-card
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="flex max-h-[530px] w-[300px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white shadow-md"
                   >
-                    {group.services.map((service) => (
-                      <ServiceCardContent
-                        key={service.id}
-                        serviceName={getServiceName(service)}
-                        serviceTime={formatTime(service.service_time)}
-                        isSpecial={service.category === 'SPECIAL'}
-                        roles={getRolesWithAssignees(service)}
-                        memo={service.memo ?? undefined}
-                      />
-                    ))}
-                  </DayCard>
+                    <div className="flex shrink-0 items-center justify-between bg-slate-100 px-4 py-3.5">
+                      <div className="flex items-baseline gap-2">
+                        <div className="h-8 w-10 rounded bg-slate-200" />
+                        <div className="h-5 w-12 rounded bg-slate-200" />
+                      </div>
+                      <div className="size-7 rounded bg-slate-200" />
+                    </div>
+                    <div className="flex-1 space-y-3 p-4">
+                      <div className="space-y-2">
+                        <div className="h-5 w-24 rounded bg-slate-100" />
+                        <div className="h-4 w-full rounded bg-slate-100" />
+                        <div className="h-4 w-3/4 rounded bg-slate-100" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-5 w-20 rounded bg-slate-100" />
+                        <div className="h-4 w-full rounded bg-slate-100" />
+                        <div className="h-4 w-2/3 rounded bg-slate-100" />
+                      </div>
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
-          ))}
+          </>
+        ) : (
+          <>
+            {monthGroups.map((monthGroup) => (
+              <div
+                key={monthGroup.month}
+                className="flex h-full shrink-0 flex-col"
+              >
+                <div className="sticky left-0 z-10 mb-2 w-fit shrink-0">
+                  <div className="rounded-lg bg-slate-800 px-3 py-1.5 text-base font-bold text-white shadow-lg">
+                    {String(monthGroup.year).slice(2)}년 {monthGroup.month}월
+                  </div>
+                </div>
+                <div className="flex min-h-0 flex-1 gap-4">
+                  {monthGroup.groups.map((group) => (
+                    <DayCard
+                      key={group.dateStr}
+                      date={group.date}
+                      isToday={group.dateStr === todayStr}
+                      onEdit={() => setSelectedDate(group.date)}
+                      data-day-card
+                    >
+                      {group.services.map((service) => (
+                        <ServiceCardContent
+                          key={service.id}
+                          serviceName={getServiceName(service)}
+                          serviceTime={formatTime(service.service_time)}
+                          isSpecial={service.category === 'SPECIAL'}
+                          roles={getRolesWithAssignees(service)}
+                          memo={service.memo ?? undefined}
+                        />
+                      ))}
+                    </DayCard>
+                  ))}
+                </div>
+              </div>
+            ))}
 
-          {filteredGroups.length === 0 && (
-            <div className="flex flex-1 items-center justify-center py-10 text-slate-400">
-              {selectedMembers.length > 0
-                ? '선택한 담당자가 포함된 카드가 없습니다'
-                : '이 해에 예배일이 없습니다'}
-            </div>
-          )}
-        </div>
-      )}
+            {filteredGroups.length === 0 && (
+              <div className="flex flex-1 items-center justify-center py-10 text-slate-400">
+                {selectedMembers.length > 0
+                  ? '선택한 담당자가 포함된 카드가 없습니다'
+                  : '이 해에 예배일이 없습니다'}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {selectedDate && (
         <ServiceModal

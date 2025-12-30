@@ -12,8 +12,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'rounded-md border-none px-3 py-1.5 text-base font-medium transition-all',
-          variant === 'primary' && 'bg-[#c97a5c] text-white hover:bg-[#b5614a]',
+          'rounded-md border-none px-3 py-1.5 text-base font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2',
+          variant === 'primary' && 'bg-slate-800 text-white hover:bg-slate-900',
           variant === 'edit' &&
             'bg-slate-100 text-slate-600 hover:bg-slate-200',
           variant === 'purple' &&

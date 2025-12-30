@@ -74,7 +74,11 @@ export const serviceQueries = {
           *,
           roles:service_type_roles(
             *,
-            role_type:service_role_types(*)
+            role_type:service_role_types(*),
+            eligible_assignees:service_role_eligible_assignees(
+              *,
+              member:members(*)
+            )
           )
         ),
         assignments:service_assignments(

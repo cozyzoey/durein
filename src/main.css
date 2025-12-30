@@ -1,0 +1,61 @@
+@import '@fontsource/pretendard/400.css';
+@import '@fontsource/pretendard/500.css';
+@import '@fontsource/pretendard/700.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@layer base {
+  html {
+    font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-gray-50;
+  }
+
+  #root {
+    @apply mx-auto w-full;
+    max-width: 768px;
+  }
+
+  /* 터치 타겟 최적화 */
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    @apply min-h-[44px];
+    touch-action: manipulation;
+  }
+
+  /* 모바일 버튼 최적화 */
+  button {
+    @apply cursor-pointer select-none;
+    -webkit-user-select: none;
+  }
+
+  /* 입력 필드 모바일 최적화 */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important; /* iOS 줌 방지 */
+    appearance: none; /* 네이티브 스타일 제거 */
+    -webkit-appearance: none;
+    transform: translateZ(0); /* iOS 렌더링 최적화 */
+    -webkit-transform: translateZ(0);
+  }
+
+
+  /* 스크롤바 숨기기 (모바일 느낌) */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}

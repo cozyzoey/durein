@@ -1,6 +1,11 @@
 import { supabase } from '@/shared/lib/supabase'
 
-import type { Service, ServiceInsert, ServiceUpdate } from '../model/types'
+import type {
+  Service,
+  ServiceInsert,
+  ServiceUpdate,
+  ServiceWithDetails,
+} from '../model/types'
 
 export const serviceQueries = {
   getByMonth: async (year: number, month: number): Promise<Service[]> => {
@@ -18,6 +23,74 @@ export const serviceQueries = {
 
     if (error) throw error
     return data
+  },
+
+  getByMonthWithDetails: async (
+    year: number,
+    month: number
+  ): Promise<ServiceWithDetails[]> => {
+    const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`
+    const endDate = new Date(year, month + 1, 0)
+    const endDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`
+
+    const { data, error } = await supabase
+      .from('services')
+      .select(
+        `
+        *,
+        service_type:service_types(
+          *,
+          roles:service_type_roles(
+            *,
+            role_type:service_role_types(*)
+          )
+        ),
+        assignments:service_assignments(
+          *,
+          role_type:service_role_types(*),
+          member:members(*)
+        )
+      `
+      )
+      .gte('service_date', startDate)
+      .lte('service_date', endDateStr)
+      .order('service_date')
+      .order('service_time')
+
+    if (error) throw error
+    return data as ServiceWithDetails[]
+  },
+
+  getByYearWithDetails: async (year: number): Promise<ServiceWithDetails[]> => {
+    const startDate = `${year}-01-01`
+    const endDate = `${year}-12-31`
+
+    const { data, error } = await supabase
+      .from('services')
+      .select(
+        `
+        *,
+        service_type:service_types(
+          *,
+          roles:service_type_roles(
+            *,
+            role_type:service_role_types(*)
+          )
+        ),
+        assignments:service_assignments(
+          *,
+          role_type:service_role_types(*),
+          member:members(*)
+        )
+      `
+      )
+      .gte('service_date', startDate)
+      .lte('service_date', endDate)
+      .order('service_date')
+      .order('service_time')
+
+    if (error) throw error
+    return data as ServiceWithDetails[]
   },
 
   getById: async (id: number): Promise<Service | null> => {
@@ -58,5 +131,22 @@ export const serviceQueries = {
     const { error } = await supabase.from('services').delete().eq('id', id)
 
     if (error) throw error
+  },
+
+  getClosestFutureService: async (): Promise<Service | null> => {
+    const now = new Date()
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+
+    const { data, error } = await supabase
+      .from('services')
+      .select('*')
+      .gte('service_date', todayStr)
+      .order('service_date')
+      .order('service_time')
+      .limit(1)
+      .single()
+
+    if (error && error.code !== 'PGRST116') throw error
+    return data
   },
 }

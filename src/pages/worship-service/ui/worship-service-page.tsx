@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import type { ServiceWithDetails } from '@/entities/service/model/types'
+import { useYearServicesWithDetails } from '@/features/service/api/use-services'
+import { CalendarHeader } from '@/widgets/service-calendar/ui/calendar-header'
+import { DayCard } from '@/widgets/service-calendar/ui/day-card'
+import { MemberFilterModal } from '@/widgets/service-calendar/ui/member-filter-modal'
+import { ServiceCardContent } from '@/widgets/service-calendar/ui/service-card-content'
+import { ServiceModal } from '@/widgets/service-calendar/ui/service-modal'
+import { SpecialServiceModal } from '@/widgets/service-calendar/ui/special-service-modal'
+
+interface GroupedServices {
+  date: Date
+  dateStr: string
+  month: number
+  services: ServiceWithDetails[]
+}
+
+interface MonthGroup {
+  year: number
+  month: number
+  groups: GroupedServices[]
+}
+
+const YEAR = 2026
+
+export function WorshipServicePage() {
+  const [selectedMembers, setSelectedMembers] = useState<string[]>([])
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null)
+  const [showSpecialModal, setShowSpecialModal] = useState(false)
+  const [showFilterModal, setShowFilterModal] = useState(false)
+  const [scrollToToday, setScrollToToday] = useState(true)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+
+  const { data: services = [], isLoading } = useYearServicesWithDetails(YEAR)
+
+  const groupedByDate = useMemo(() => {
+    const groups: Record<string, GroupedServices> = {}
+
+    for (const service of services) {
+      const dateStr = service.service_date
+      if (!groups[dateStr]) {
+        const [year, month, day] = dateStr.split('-').map(Number)
+        groups[dateStr] = {
+          date: new Date(year, month - 1, day),
+          dateStr,
+          month: month,
+          services: [],
+        }
+      }
+      groups[dateStr].services.push(service)
+    }
+
+    return Object.values(groups).sort(
+      (a, b) => a.date.getTime() - b.date.getTime()
+    )
+  }, [services])
+
+  const filteredGroups = useMemo(() => {
+    if (selectedMembers.length === 0) return groupedByDate
+
+    return groupedByDate.filter((group) =>
+      group.services.some((service) =>
+        service.assignments.some((assignment) => {
+          if (assignment.member_id) {
+            return selectedMembers.includes(`M-${assignment.member_id}`)
+          }
+          if (assignment.team_id) {
+            return selectedMembers.includes(`T-${assignment.team_id}`)
+          }
+          return false
+        })
+      )
+    )
+  }, [groupedByDate, selectedMembers])
+
+  const monthGroups = useMemo(() => {
+    const months: MonthGroup[] = []
+    let currentMonth = -1
+
+    for (const group of filteredGroups) {
+      if (group.month !== currentMonth) {
+        currentMonth = group.month
+        months.push({ year: YEAR, month: currentMonth, groups: [] })
+      }
+      months[months.length - 1].groups.push(group)
+    }
+
+    return months
+  }, [filteredGroups])
+
+  const todayStr = useMemo(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  }, [])
+
+  const closestFutureIndex = useMemo(() => {
+    const now = new Date()
+    const todayTime = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    ).getTime()
+    const idx = filteredGroups.findIndex(
+      (group) => group.date.getTime() >= todayTime
+    )
+    return idx >= 0 ? idx : filteredGroups.length - 1
+  }, [filteredGroups])
+
+  useEffect(() => {
+    if (scrollToToday && !isLoading && filteredGroups.length > 0) {
+      const container = scrollContainerRef.current
+      if (container && closestFutureIndex >= 0) {
+        const cards = container.querySelectorAll('[data-day-card]')
+        const targetCard = cards[closestFutureIndex] as HTMLElement
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'instant', inline: 'start' })
+        }
+      }
+      setScrollToToday(false)
+    }
+  }, [scrollToToday, isLoading, filteredGroups, closestFutureIndex])
+
+  useEffect(() => {
+    const container = scrollContainerRef.current
+    if (!container) return
+
+    let accumulatedDelta = 0
+    let rafId: number | null = null
+
+    function applyScroll() {
+      if (container && accumulatedDelta !== 0) {
+        container.scrollLeft += accumulatedDelta
+        accumulatedDelta = 0
+      }
+      rafId = null
+    }
+
+    function handleWheel(e: WheelEvent) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault()
+        accumulatedDelta += e.deltaY
+
+        if (rafId === null) {
+          rafId = requestAnimationFrame(applyScroll)
+        }
+      }
+    }
+
+    container.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      container.removeEventListener('wheel', handleWheel)
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
+    }
+  }, [])
+
+  const handleToday = useCallback(() => {
+    setScrollToToday(true)
+  }, [])
+
+  function getServiceName(service: ServiceWithDetails): string {
+    return service.title || service.service_type?.name || '예배'
+  }
+
+  function formatTime(time: string): string {
+    return time.slice(0, 5)
+  }
+
+  function getRolesWithAssignees(service: ServiceWithDetails) {
+    const roles = service.service_type?.roles ?? []
+    return roles
+      .sort((a, b) => a.display_order - b.display_order)
+      .map((role) => {
+        const assignment = service.assignments.find(
+          (a) => a.role_type_id === role.role_type_id
+        )
+        return {
+          roleName: role.role_type?.name ?? '',
+          assigneeName: assignment?.member?.name ?? null,
+        }
+      })
+  }
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <div className="shrink-0 pt-6">
+        <div className="mx-auto">
+          <CalendarHeader
+            onToday={handleToday}
+            onAddSpecial={() => setShowSpecialModal(true)}
+            onOpenFilter={() => setShowFilterModal(true)}
+            filterCount={selectedMembers.length}
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex flex-1 items-center justify-center text-slate-400">
+          로딩 중...
+        </div>
+      ) : (
+        <div
+          ref={scrollContainerRef}
+          className="no-scrollbar flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 pb-4"
+        >
+          {monthGroups.map((monthGroup) => (
+            <div
+              key={monthGroup.month}
+              className="flex h-full shrink-0 flex-col"
+            >
+              <div className="sticky left-0 z-10 mb-2 w-fit shrink-0">
+                <div className="rounded-lg bg-slate-800 px-3 py-1.5 text-base font-bold text-white shadow-lg">
+                  {String(monthGroup.year).slice(2)}년 {monthGroup.month}월
+                </div>
+              </div>
+              <div className="flex min-h-0 flex-1 gap-4">
+                {monthGroup.groups.map((group) => (
+                  <DayCard
+                    key={group.dateStr}
+                    date={group.date}
+                    isToday={group.dateStr === todayStr}
+                    onEdit={() => setSelectedDate(group.date)}
+                    data-day-card
+                  >
+                    {group.services.map((service) => (
+                      <ServiceCardContent
+                        key={service.id}
+                        serviceName={getServiceName(service)}
+                        serviceTime={formatTime(service.service_time)}
+                        isSpecial={service.category === 'SPECIAL'}
+                        roles={getRolesWithAssignees(service)}
+                        memo={service.memo ?? undefined}
+                      />
+                    ))}
+                  </DayCard>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {filteredGroups.length === 0 && (
+            <div className="flex flex-1 items-center justify-center py-10 text-slate-400">
+              {selectedMembers.length > 0
+                ? '선택한 담당자가 포함된 카드가 없습니다'
+                : '이 해에 예배일이 없습니다'}
+            </div>
+          )}
+        </div>
+      )}
+
+      {selectedDate && (
+        <ServiceModal
+          isOpen={!!selectedDate}
+          onClose={() => setSelectedDate(null)}
+          date={selectedDate}
+          services={
+            groupedByDate.find(
+              (g) =>
+                g.dateStr ===
+                `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
+            )?.services ?? []
+          }
+          onSave={() => {}}
+        />
+      )}
+
+      <SpecialServiceModal
+        isOpen={showSpecialModal}
+        onClose={() => setShowSpecialModal(false)}
+        onSave={() => {}}
+      />
+
+      <MemberFilterModal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        selectedMembers={selectedMembers}
+        onSelectedMembersChange={setSelectedMembers}
+      />
+    </div>
+  )
+}

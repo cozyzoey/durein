@@ -18,7 +18,6 @@
 
   #root {
     @apply mx-auto w-full;
-    max-width: 1024px;
   }
 
   /* 터치 타겟 최적화 */

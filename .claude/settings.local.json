@@ -8,9 +8,19 @@
       "Read(//Users/zoey/Downloads/files/**)",
       "Bash(pnpm lint:*)",
       "Bash(pnpm type:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(cat:*)",
+      "Bash(env)",
+      "Read(//Users/zoey/Library/**)",
+      "Bash(pbcopy)",
+      "Read(//Users/zoey/**)",
+      "Bash(code:*)"
     ],
     "deny": [],
     "ask": []
-  }
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
 }

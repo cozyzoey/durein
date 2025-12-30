@@ -109,7 +109,6 @@ VITE_SUPABASE_API_KEY=your_supabase_anon_key
 ```
 
 ## 모바일 우선 디자인
-- 모든 UI는 모바일 화면(375px~1024px) 기준으로 디자인
 - 터치 타겟 최소 44x44px 유지
 - 스와이프, 탭 등 모바일 제스처 고려
 - 세로 모드(portrait) 최적화

@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+
+import { ChevronDown, ChevronRight } from 'lucide-react'
 
 import { useMembers } from '@/features/member/api/use-members'
 import { useTeams } from '@/features/team/api/use-teams'

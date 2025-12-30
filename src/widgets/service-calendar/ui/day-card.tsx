@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 interface DayCardProps extends React.HTMLAttributes<HTMLDivElement> {
   date: Date
   isToday: boolean
+  hasRegularService?: boolean
   onEdit: () => void
   children: React.ReactNode
 }
@@ -13,6 +14,7 @@ interface DayCardProps extends React.HTMLAttributes<HTMLDivElement> {
 export function DayCard({
   date,
   isToday,
+  hasRegularService,
   onEdit,
   children,
   ...props
@@ -22,22 +24,20 @@ export function DayCard({
   const isFriday = dow === 5
 
   const headerBg = isSunday
-    ? 'bg-stone-100'
-    : isFriday
+    ? 'bg-purple-50'
+    : isFriday && hasRegularService
       ? 'bg-sky-50'
-      : 'bg-slate-50'
+      : hasRegularService
+        ? 'bg-purple-50'
+        : 'bg-emerald-50'
 
-  const textColor = isSunday
-    ? 'text-stone-600'
-    : isFriday
-      ? 'text-sky-600'
-      : 'text-slate-500'
+  const textColor = 'text-slate-800'
 
   const dayLabel = isSunday
     ? '주일'
-    : isFriday
-      ? '금요일'
-      : ['일', '월', '화', '수', '목', '금', '토'][dow]
+    : ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][
+        dow
+      ]
 
   return (
     <div

@@ -137,6 +137,42 @@ export const serviceQueries = {
     if (error) throw error
   },
 
+  getByDateRange: async (
+    startDate: string,
+    endDate: string
+  ): Promise<ServiceWithDetails[]> => {
+    const { data, error } = await supabase
+      .from('services')
+      .select(
+        `
+        *,
+        service_type:service_types(
+          *,
+          roles:service_type_roles(
+            *,
+            role_type:service_role_types(*),
+            eligible_assignees:service_role_eligible_assignees(
+              *,
+              member:members(*)
+            )
+          )
+        ),
+        assignments:service_assignments(
+          *,
+          role_type:service_role_types(*),
+          member:members(*)
+        )
+      `
+      )
+      .gte('service_date', startDate)
+      .lte('service_date', endDate)
+      .order('service_date')
+      .order('service_time')
+
+    if (error) throw error
+    return data as ServiceWithDetails[]
+  },
+
   getClosestFutureService: async (): Promise<Service | null> => {
     const now = new Date()
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`

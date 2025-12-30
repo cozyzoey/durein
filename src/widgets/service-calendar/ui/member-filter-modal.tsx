@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import { RotateCcw } from 'lucide-react'
 
 import { useMembers } from '@/features/member/api/use-members'
@@ -19,38 +21,59 @@ export function MemberFilterModal({
   selectedMembers,
   onSelectedMembersChange,
 }: MemberFilterModalProps) {
+  const [localSelected, setLocalSelected] = useState<string[]>([])
   const { data: members = [] } = useMembers()
   const { data: teams = [] } = useTeams()
 
+  useEffect(() => {
+    if (isOpen) {
+      setLocalSelected(selectedMembers)
+    }
+  }, [isOpen, selectedMembers])
+
   function toggleMember(id: string) {
-    if (selectedMembers.includes(id)) {
-      onSelectedMembersChange(selectedMembers.filter((x) => x !== id))
+    if (localSelected.includes(id)) {
+      setLocalSelected(localSelected.filter((x) => x !== id))
     } else {
-      onSelectedMembersChange([...selectedMembers, id])
+      setLocalSelected([...localSelected, id])
     }
   }
 
   function clearAll() {
-    onSelectedMembersChange([])
+    setLocalSelected([])
+  }
+
+  function handleCancel() {
+    setLocalSelected(selectedMembers)
+    onClose()
+  }
+
+  function handleConfirm() {
+    onSelectedMembersChange(localSelected)
+    onClose()
   }
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleCancel}
       title="담당자 필터"
       actions={
         <>
-          {selectedMembers.length > 0 && (
-            <Button variant="ghost" onClick={clearAll} className="flex items-center gap-1">
+          {localSelected.length > 0 && (
+            <Button
+              variant="ghost"
+              onClick={clearAll}
+              className="flex items-center gap-1"
+            >
               <RotateCcw className="size-4" />
               초기화
             </Button>
           )}
-          <Button variant="edit" onClick={onClose}>
+          <Button variant="ghost" onClick={handleCancel}>
             취소
           </Button>
-          <Button variant="primary" onClick={onClose}>
+          <Button variant="primary" onClick={handleConfirm}>
             확인
           </Button>
         </>
@@ -61,8 +84,8 @@ export function MemberFilterModal({
           <span className="text-base text-slate-500">
             선택한 담당자가 포함된 카드만 표시됩니다
           </span>
-          {selectedMembers.length > 0 && (
-            <Badge variant="primary">{selectedMembers.length}명 선택</Badge>
+          {localSelected.length > 0 && (
+            <Badge variant="primary">{localSelected.length}명 선택</Badge>
           )}
         </div>
 
@@ -73,7 +96,7 @@ export function MemberFilterModal({
               <label
                 key={m.id}
                 className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-base transition-all ${
-                  selectedMembers.includes(`M-${m.id}`)
+                  localSelected.includes(`M-${m.id}`)
                     ? 'bg-orange-100 text-orange-700'
                     : 'bg-slate-50 hover:bg-slate-100'
                 }`}
@@ -81,7 +104,7 @@ export function MemberFilterModal({
                 <input
                   type="checkbox"
                   className="hidden"
-                  checked={selectedMembers.includes(`M-${m.id}`)}
+                  checked={localSelected.includes(`M-${m.id}`)}
                   onChange={() => toggleMember(`M-${m.id}`)}
                 />
                 {m.name}
@@ -98,7 +121,7 @@ export function MemberFilterModal({
                 <label
                   key={t.id}
                   className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-base transition-all ${
-                    selectedMembers.includes(`T-${t.id}`)
+                    localSelected.includes(`T-${t.id}`)
                       ? 'bg-orange-100 text-orange-700'
                       : 'bg-slate-50 hover:bg-slate-100'
                   }`}
@@ -106,7 +129,7 @@ export function MemberFilterModal({
                   <input
                     type="checkbox"
                     className="hidden"
-                    checked={selectedMembers.includes(`T-${t.id}`)}
+                    checked={localSelected.includes(`T-${t.id}`)}
                     onChange={() => toggleMember(`T-${t.id}`)}
                   />
                   {t.name}

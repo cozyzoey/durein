@@ -46,9 +46,7 @@ export function Modal({
           {children}
         </div>
         {actions && (
-          <div className="flex justify-end gap-2.5 px-6 py-4">
-            {actions}
-          </div>
+          <div className="flex justify-end gap-2.5 px-6 py-4">{actions}</div>
         )}
       </div>
     </div>

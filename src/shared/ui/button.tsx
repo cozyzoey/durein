@@ -3,7 +3,7 @@ import { type ButtonHTMLAttributes, forwardRef } from 'react'
 import { cn } from '@/shared/lib'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'edit' | 'purple' | 'ghost'
+  variant?: 'primary' | 'edit' | 'purple' | 'ghost' | 'danger'
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -20,6 +20,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             'bg-purple-500 text-white hover:bg-purple-600',
           variant === 'ghost' &&
             'bg-transparent text-slate-500 hover:bg-slate-100',
+          variant === 'danger' && 'bg-red-500 text-white hover:bg-red-600',
           className
         )}
         {...props}

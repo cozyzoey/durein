@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
 
 import type { ServiceWithDetails } from '@/entities/service/model/types'
-import { useYearServicesWithDetails } from '@/features/service/api/use-services'
+import {
+  useDeleteService,
+  useInfiniteServices,
+} from '@/features/service/api/use-services'
+import { ConfirmModal } from '@/shared/ui/confirm-modal'
 import { CalendarHeader } from '@/widgets/service-calendar/ui/calendar-header'
 import { DayCard } from '@/widgets/service-calendar/ui/day-card'
 import { MemberFilterModal } from '@/widgets/service-calendar/ui/member-filter-modal'
@@ -12,6 +17,7 @@ import { SpecialServiceModal } from '@/widgets/service-calendar/ui/special-servi
 interface GroupedServices {
   date: Date
   dateStr: string
+  year: number
   month: number
   services: ServiceWithDetails[]
 }
@@ -22,17 +28,33 @@ interface MonthGroup {
   groups: GroupedServices[]
 }
 
-const YEAR = 2026
-
 export function WorshipServicePage() {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([])
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [showSpecialModal, setShowSpecialModal] = useState(false)
   const [showFilterModal, setShowFilterModal] = useState(false)
   const [scrollToToday, setScrollToToday] = useState(true)
+  const [deleteTarget, setDeleteTarget] = useState<ServiceWithDetails | null>(
+    null
+  )
   const scrollContainerRef = useRef<HTMLDivElement>(null)
 
-  const { data: services = [], isLoading } = useYearServicesWithDetails(YEAR)
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    fetchPreviousPage,
+    hasNextPage,
+    hasPreviousPage,
+    isFetchingNextPage,
+    isFetchingPreviousPage,
+  } = useInfiniteServices(1, 3)
+  const deleteService = useDeleteService()
+
+  const services = useMemo(() => {
+    if (!data?.pages) return []
+    return data.pages.flatMap((page) => page.services)
+  }, [data])
 
   const groupedByDate = useMemo(() => {
     const groups: Record<string, GroupedServices> = {}
@@ -40,11 +62,12 @@ export function WorshipServicePage() {
     for (const service of services) {
       const dateStr = service.service_date
       if (!groups[dateStr]) {
-        const [year, month, day] = dateStr.split('-').map(Number)
+        const [y, m, d] = dateStr.split('-').map(Number)
         groups[dateStr] = {
-          date: new Date(year, month - 1, day),
+          date: new Date(y, m - 1, d),
           dateStr,
-          month: month,
+          year: y,
+          month: m,
           services: [],
         }
       }
@@ -76,12 +99,13 @@ export function WorshipServicePage() {
 
   const monthGroups = useMemo(() => {
     const months: MonthGroup[] = []
-    let currentMonth = -1
+    let currentYearMonth = ''
 
     for (const group of filteredGroups) {
-      if (group.month !== currentMonth) {
-        currentMonth = group.month
-        months.push({ year: YEAR, month: currentMonth, groups: [] })
+      const yearMonth = `${group.year}-${group.month}`
+      if (yearMonth !== currentYearMonth) {
+        currentYearMonth = yearMonth
+        months.push({ year: group.year, month: group.month, groups: [] })
       }
       months[months.length - 1].groups.push(group)
     }
@@ -114,7 +138,8 @@ export function WorshipServicePage() {
         const cards = container.querySelectorAll('[data-day-card]')
         const targetCard = cards[closestFutureIndex] as HTMLElement
         if (targetCard) {
-          targetCard.scrollIntoView({ behavior: 'instant', inline: 'start' })
+          const cardLeft = targetCard.offsetLeft
+          container.scrollLeft = cardLeft - 16
         }
       }
       setScrollToToday(false)
@@ -158,9 +183,61 @@ export function WorshipServicePage() {
     }
   }, [isLoading])
 
+  useEffect(() => {
+    if (isLoading) return
+
+    const container = scrollContainerRef.current
+    if (!container) return
+
+    function handleScroll() {
+      if (!container) return
+
+      const { scrollLeft, scrollWidth, clientWidth } = container
+      const scrollRight = scrollWidth - clientWidth - scrollLeft
+
+      if (scrollRight < 500 && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage()
+      }
+
+      if (scrollLeft < 500 && hasPreviousPage && !isFetchingPreviousPage) {
+        const prevScrollWidth = container.scrollWidth
+        fetchPreviousPage().then(() => {
+          requestAnimationFrame(() => {
+            const newScrollWidth = container.scrollWidth
+            const diff = newScrollWidth - prevScrollWidth
+            container.scrollLeft += diff
+          })
+        })
+      }
+    }
+
+    container.addEventListener('scroll', handleScroll, { passive: true })
+    return () => container.removeEventListener('scroll', handleScroll)
+  }, [
+    isLoading,
+    hasNextPage,
+    hasPreviousPage,
+    isFetchingNextPage,
+    isFetchingPreviousPage,
+    fetchNextPage,
+    fetchPreviousPage,
+  ])
+
   const handleToday = useCallback(() => {
     setScrollToToday(true)
   }, [])
+
+  async function handleDeleteSpecialService() {
+    if (!deleteTarget) return
+
+    try {
+      await deleteService.mutateAsync(deleteTarget.id)
+      toast.success('특별예배를 삭제했어요')
+      setDeleteTarget(null)
+    } catch {
+      toast.error('삭제에 실패했어요')
+    }
+  }
 
   function getServiceName(service: ServiceWithDetails): string {
     return service.title || service.service_type?.name || '예배'
@@ -171,6 +248,14 @@ export function WorshipServicePage() {
   }
 
   function getRolesWithAssignees(service: ServiceWithDetails) {
+    if (service.category === 'SPECIAL') {
+      return service.assignments.map((assignment) => ({
+        roleName: assignment.role_type?.name ?? '',
+        assigneeName: assignment.member?.name ?? null,
+        isRequired: true,
+      }))
+    }
+
     const roles = service.service_type?.roles ?? []
     return roles
       .sort((a, b) => a.display_order - b.display_order)
@@ -181,8 +266,10 @@ export function WorshipServicePage() {
         return {
           roleName: role.role_type?.name ?? '',
           assigneeName: assignment?.member?.name ?? null,
+          isRequired: role.is_required,
         }
       })
+      .filter((role) => role.isRequired || role.assigneeName !== null)
   }
 
   return (
@@ -242,7 +329,7 @@ export function WorshipServicePage() {
           <>
             {monthGroups.map((monthGroup) => (
               <div
-                key={monthGroup.month}
+                key={`${monthGroup.year}-${monthGroup.month}`}
                 className="flex h-full shrink-0 flex-col"
               >
                 <div className="sticky left-0 z-10 mb-2 w-fit shrink-0">
@@ -256,6 +343,9 @@ export function WorshipServicePage() {
                       key={group.dateStr}
                       date={group.date}
                       isToday={group.dateStr === todayStr}
+                      hasRegularService={group.services.some(
+                        (s) => s.category === 'REGULAR'
+                      )}
                       onEdit={() => setSelectedDate(group.date)}
                       data-day-card
                     >
@@ -264,9 +354,13 @@ export function WorshipServicePage() {
                           key={service.id}
                           serviceName={getServiceName(service)}
                           serviceTime={formatTime(service.service_time)}
-                          isSpecial={service.category === 'SPECIAL'}
                           roles={getRolesWithAssignees(service)}
                           memo={service.memo ?? undefined}
+                          onDelete={
+                            service.category === 'SPECIAL'
+                              ? () => setDeleteTarget(service)
+                              : undefined
+                          }
                         />
                       ))}
                     </DayCard>
@@ -279,7 +373,7 @@ export function WorshipServicePage() {
               <div className="flex flex-1 items-center justify-center py-10 text-slate-400">
                 {selectedMembers.length > 0
                   ? '선택한 담당자가 포함된 카드가 없습니다'
-                  : '이 해에 예배일이 없습니다'}
+                  : '예배 일정이 없습니다'}
               </div>
             )}
           </>
@@ -298,14 +392,12 @@ export function WorshipServicePage() {
                 `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
             )?.services ?? []
           }
-          onSave={() => {}}
         />
       )}
 
       <SpecialServiceModal
         isOpen={showSpecialModal}
         onClose={() => setShowSpecialModal(false)}
-        onSave={() => {}}
       />
 
       <MemberFilterModal
@@ -313,6 +405,18 @@ export function WorshipServicePage() {
         onClose={() => setShowFilterModal(false)}
         selectedMembers={selectedMembers}
         onSelectedMembersChange={setSelectedMembers}
+      />
+
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteSpecialService}
+        title="특별예배 삭제"
+        message={
+          deleteTarget ? `"${deleteTarget.title}"을(를) 삭제하시겠습니까?` : ''
+        }
+        confirmText="삭제"
+        isLoading={deleteService.isPending}
       />
     </div>
   )

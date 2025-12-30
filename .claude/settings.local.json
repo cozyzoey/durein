@@ -4,7 +4,11 @@
       "Read(//Users/zoey/Dev/prayer/**)",
       "Bash(npm create:*)",
       "Bash(npm install)",
-      "Bash(pnpm install:*)"
+      "Bash(pnpm install:*)",
+      "Read(//Users/zoey/Downloads/files/**)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm type:*)",
+      "Bash(git rm:*)"
     ],
     "deny": [],
     "ask": []

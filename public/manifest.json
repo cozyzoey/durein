@@ -1,0 +1,25 @@
+{
+  "name": "두레인",
+  "short_name": "두레인",
+  "description": "두레교회 내부 관리 서비스",
+  "theme_color": "#ffffff",
+  "background_color": "#fde68a",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

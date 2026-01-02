@@ -15,7 +15,8 @@
       "Bash(pbcopy)",
       "Read(//Users/zoey/**)",
       "Bash(code:*)",
-      "Bash(pnpm add:*)"
+      "Bash(pnpm add:*)",
+      "mcp__supabase"
     ],
     "deny": [],
     "ask": []

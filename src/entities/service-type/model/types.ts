@@ -1,7 +1,14 @@
+export type ServiceTypeCode =
+  | 'SUNDAY_MORNING'
+  | 'SUNDAY_AFTERNOON'
+  | 'FRIDAY_NIGHT'
+  | 'CHRISTMAS'
+  | 'NEW_YEAR_EVE'
+
 export interface ServiceType {
   id: number
+  code: ServiceTypeCode
   name: string
-  day_of_week: number
   default_time: string
   description: string | null
   display_order: number

@@ -1,11 +1,6 @@
 import { supabase } from '@/shared/lib/supabase'
 
-import type {
-  Service,
-  ServiceInsert,
-  ServiceUpdate,
-  ServiceWithDetails,
-} from '../model/types'
+import type { Service, ServiceWithDetails } from '../model/types'
 
 export const serviceQueries = {
   getByMonth: async (year: number, month: number): Promise<Service[]> => {
@@ -97,46 +92,6 @@ export const serviceQueries = {
 
     if (error) throw error
     return data as ServiceWithDetails[]
-  },
-
-  getById: async (id: number): Promise<Service | null> => {
-    const { data, error } = await supabase
-      .from('services')
-      .select('*')
-      .eq('id', id)
-      .single()
-
-    if (error) throw error
-    return data
-  },
-
-  create: async (service: ServiceInsert): Promise<Service> => {
-    const { data, error } = await supabase
-      .from('services')
-      .insert(service)
-      .select()
-      .single()
-
-    if (error) throw error
-    return data
-  },
-
-  update: async (id: number, service: ServiceUpdate): Promise<Service> => {
-    const { data, error } = await supabase
-      .from('services')
-      .update(service)
-      .eq('id', id)
-      .select()
-      .single()
-
-    if (error) throw error
-    return data
-  },
-
-  delete: async (id: number): Promise<void> => {
-    const { error } = await supabase.from('services').delete().eq('id', id)
-
-    if (error) throw error
   },
 
   getByDateRange: async (

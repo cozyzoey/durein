@@ -1,5 +1,3 @@
-import { Trash2 } from 'lucide-react'
-
 import { cn } from '@/shared/lib'
 
 interface ServiceCardContentProps {
@@ -10,7 +8,6 @@ interface ServiceCardContentProps {
     assigneeName: string | null
   }>
   memo?: string
-  onDelete?: () => void
 }
 
 export function ServiceCardContent({
@@ -18,7 +15,6 @@ export function ServiceCardContent({
   serviceTime,
   roles,
   memo,
-  onDelete,
 }: ServiceCardContentProps) {
   return (
     <div className="border-t border-slate-100 px-4 py-3">
@@ -27,15 +23,6 @@ export function ServiceCardContent({
         <span className="text-base font-normal text-slate-400">
           ({serviceTime})
         </span>
-        {onDelete && (
-          <button
-            onClick={onDelete}
-            aria-label="삭제"
-            className="ml-auto rounded p-1 text-slate-400 transition-colors hover:text-red-500"
-          >
-            <Trash2 size={16} />
-          </button>
-        )}
       </div>
 
       {memo && (

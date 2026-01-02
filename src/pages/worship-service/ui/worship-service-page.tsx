@@ -1,18 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import toast from 'react-hot-toast'
 
 import type { ServiceWithDetails } from '@/entities/service/model/types'
-import {
-  useDeleteService,
-  useInfiniteServices,
-} from '@/features/service/api/use-services'
-import { ConfirmModal } from '@/shared/ui/confirm-modal'
+import { useInfiniteServices } from '@/features/service/api/use-services'
 import { CalendarHeader } from '@/widgets/service-calendar/ui/calendar-header'
 import { DayCard } from '@/widgets/service-calendar/ui/day-card'
 import { MemberFilterModal } from '@/widgets/service-calendar/ui/member-filter-modal'
 import { ServiceCardContent } from '@/widgets/service-calendar/ui/service-card-content'
-import { ServiceModal } from '@/widgets/service-calendar/ui/service-modal'
-import { SpecialServiceModal } from '@/widgets/service-calendar/ui/special-service-modal'
 
 function parseFilterFromUrl(): string[] {
   const params = new URLSearchParams(window.location.search)
@@ -50,13 +43,8 @@ interface MonthGroup {
 export function WorshipServicePage() {
   const [selectedMembers, setSelectedMembers] =
     useState<string[]>(parseFilterFromUrl)
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null)
-  const [showSpecialModal, setShowSpecialModal] = useState(false)
   const [showFilterModal, setShowFilterModal] = useState(false)
   const [scrollToToday, setScrollToToday] = useState(true)
-  const [deleteTarget, setDeleteTarget] = useState<ServiceWithDetails | null>(
-    null
-  )
   const scrollContainerRef = useRef<HTMLDivElement>(null)
 
   const memberIds = useMemo(() => {
@@ -86,8 +74,6 @@ export function WorshipServicePage() {
     memberIds.length > 0 ? memberIds : undefined,
     departmentIds.length > 0 ? departmentIds : undefined
   )
-  const deleteService = useDeleteService()
-
   function handleSelectedMembersChange(members: string[]) {
     setSelectedMembers(members)
     updateUrlFilter(members)
@@ -252,18 +238,6 @@ export function WorshipServicePage() {
     setScrollToToday(true)
   }, [])
 
-  async function handleDeleteSpecialService() {
-    if (!deleteTarget) return
-
-    try {
-      await deleteService.mutateAsync(deleteTarget.id)
-      toast.success('특별예배를 삭제했어요')
-      setDeleteTarget(null)
-    } catch {
-      toast.error('삭제에 실패했어요')
-    }
-  }
-
   function getServiceName(service: ServiceWithDetails): string {
     return service.title || service.service_type?.name || '예배'
   }
@@ -317,7 +291,6 @@ export function WorshipServicePage() {
         <div className="mx-auto">
           <CalendarHeader
             onToday={handleToday}
-            onAddSpecial={() => setShowSpecialModal(true)}
             onOpenFilter={() => setShowFilterModal(true)}
             filterCount={selectedMembers.length}
           />
@@ -385,7 +358,6 @@ export function WorshipServicePage() {
                       hasRegularService={group.services.some(
                         (s) => s.category === 'REGULAR'
                       )}
-                      onEdit={() => setSelectedDate(group.date)}
                       data-day-card
                     >
                       {group.services.map((service) => (
@@ -395,11 +367,6 @@ export function WorshipServicePage() {
                           serviceTime={formatTime(service.service_time)}
                           roles={getRolesWithAssignees(service)}
                           memo={service.memo ?? undefined}
-                          onDelete={
-                            service.category === 'SPECIAL'
-                              ? () => setDeleteTarget(service)
-                              : undefined
-                          }
                         />
                       ))}
                     </DayCard>
@@ -419,43 +386,11 @@ export function WorshipServicePage() {
         )}
       </div>
 
-      {selectedDate && (
-        <ServiceModal
-          isOpen={!!selectedDate}
-          onClose={() => setSelectedDate(null)}
-          date={selectedDate}
-          services={
-            groupedByDate.find(
-              (g) =>
-                g.dateStr ===
-                `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
-            )?.services ?? []
-          }
-        />
-      )}
-
-      <SpecialServiceModal
-        isOpen={showSpecialModal}
-        onClose={() => setShowSpecialModal(false)}
-      />
-
       <MemberFilterModal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         selectedMembers={selectedMembers}
         onSelectedMembersChange={handleSelectedMembersChange}
-      />
-
-      <ConfirmModal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteSpecialService}
-        title="특별예배 삭제"
-        message={
-          deleteTarget ? `"${deleteTarget.title}"을(를) 삭제하시겠습니까?` : ''
-        }
-        confirmText="삭제"
-        isLoading={deleteService.isPending}
       />
     </div>
   )

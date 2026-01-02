@@ -21,6 +21,7 @@
     "@tailwindcss/vite": "^4.1.13",
     "@tanstack/react-query": "^5.89.0",
     "clsx": "^2.1.1",
+    "es-hangul": "^2.3.8",
     "lucide-react": "^0.544.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

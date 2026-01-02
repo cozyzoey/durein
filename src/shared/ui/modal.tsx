@@ -38,7 +38,7 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className="animate-in slide-in-from-bottom-5 flex max-h-[90vh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="animate-in slide-in-from-bottom-5 flex max-h-[90svh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between px-5 py-6">

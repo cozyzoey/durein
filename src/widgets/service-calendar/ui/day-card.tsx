@@ -1,5 +1,3 @@
-import { Pencil } from 'lucide-react'
-
 import { cn } from '@/shared/lib'
 import { Badge } from '@/shared/ui/badge'
 
@@ -7,7 +5,6 @@ interface DayCardProps extends React.HTMLAttributes<HTMLDivElement> {
   date: Date
   isToday: boolean
   hasRegularService?: boolean
-  onEdit: () => void
   children: React.ReactNode
 }
 
@@ -15,7 +12,6 @@ export function DayCard({
   date,
   isToday,
   hasRegularService,
-  onEdit,
   children,
   ...props
 }: DayCardProps) {
@@ -59,13 +55,6 @@ export function DayCard({
           </span>
           {isToday && <Badge variant="primary">오늘</Badge>}
         </div>
-        <button
-          onClick={onEdit}
-          aria-label="수정"
-          className="rounded-md p-1.5 text-slate-400 transition-colors outline-none hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
-        >
-          <Pencil size={18} />
-        </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>

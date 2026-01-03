@@ -1,257 +1,406 @@
-import { Fragment, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ServiceWithDetails } from '@/entities/service/model/types'
 import { 예배코드 } from '@/entities/service-type/model/types'
 import { cn } from '@/shared/lib'
 
-interface WeekColumn {
-  weekLabel: string
-  sundayDate: Date
-  sundayDateStr: string
-  fridayDate: Date
-  fridayDateStr: string
+interface ServiceColumn {
+  service: ServiceWithDetails
+  label: string
+  dateLabel: string
+  isHoliday: boolean
+}
+
+interface RoleRow {
+  roleTypeId: number
+  roleName: string
+  displayOrder: number
 }
 
 interface ServiceTableProps {
   services: ServiceWithDetails[]
   isLoading?: boolean
+  filteredServiceIds?: Set<number> | null
+  highlightMemberIds?: number[]
+  onTodayRef?: (scrollToToday: () => void) => void
 }
 
-const SERVICE_TYPE_ORDER = [
-  예배코드.주일낮예배,
-  예배코드.주일오후예배,
-  예배코드.금요심야기도,
-] as const
+const SKELETON_ROWS = 10
+const COL_WIDTH = 82
+const FIRST_COL_WIDTH = 80
 
-const SERVICE_TYPE_LABELS: Record<string, string> = {
-  [예배코드.주일낮예배]: '낮예배',
-  [예배코드.주일오후예배]: '오후예배',
-  [예배코드.금요심야기도]: '금요심야',
+const SERVICE_TYPE_SHORT_LABELS: Record<string, string> = {
+  [예배코드.주일낮예배]: '낮',
+  [예배코드.주일오후예배]: '오후',
+  [예배코드.금요심야기도]: '심야',
+  [예배코드.성탄예배]: '성탄',
+  [예배코드.송구영신예배]: '송구영신',
 }
 
-function formatMonthDay(date: Date): string {
-  return `${date.getMonth() + 1}/${date.getDate()}`
+function formatDateLabel(dateStr: string): string {
+  const [, m, d] = dateStr.split('-').map(Number)
+  return `${m}/${d}`
 }
 
-function getWeekNumber(date: Date): number {
-  const firstDay = new Date(date.getFullYear(), date.getMonth(), 1)
-  const firstSunday = new Date(firstDay)
-  firstSunday.setDate(firstDay.getDate() + ((7 - firstDay.getDay()) % 7))
+export function ServiceTable({
+  services,
+  isLoading,
+  filteredServiceIds,
+  highlightMemberIds = [],
+  onTodayRef,
+}: ServiceTableProps) {
+  const hasFilter =
+    filteredServiceIds !== null && filteredServiceIds !== undefined
 
-  if (date < firstSunday) {
-    return 1
-  }
+  const serviceColumns = useMemo(() => {
+    const columns: ServiceColumn[] = []
 
-  const diffTime = date.getTime() - firstSunday.getTime()
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-  return Math.floor(diffDays / 7) + 1
-}
+    const servicesToProcess = hasFilter
+      ? services.filter((s) => filteredServiceIds.has(s.id))
+      : services
 
-export function ServiceTable({ services, isLoading }: ServiceTableProps) {
-  const weekColumns = useMemo(() => {
-    const weeks: WeekColumn[] = []
-    const seenWeeks = new Set<string>()
-
-    const sortedServices = [...services].sort(
-      (a, b) =>
-        new Date(a.service_date).getTime() - new Date(b.service_date).getTime()
-    )
+    const sortedServices = [...servicesToProcess].sort((a, b) => {
+      const dateCompare = a.service_date.localeCompare(b.service_date)
+      if (dateCompare !== 0) return dateCompare
+      const aTypeOrder =
+        a.service_type?.code === 예배코드.금요심야기도
+          ? 0
+          : a.service_type?.code === 예배코드.주일낮예배
+            ? 1
+            : 2
+      const bTypeOrder =
+        b.service_type?.code === 예배코드.금요심야기도
+          ? 0
+          : b.service_type?.code === 예배코드.주일낮예배
+            ? 1
+            : 2
+      return aTypeOrder - bTypeOrder
+    })
 
     for (const service of sortedServices) {
-      const [y, m, d] = service.service_date.split('-').map(Number)
-      const date = new Date(y, m - 1, d)
-      const dayOfWeek = date.getDay()
+      const typeCode = service.service_type?.code ?? ''
+      const shortLabel = SERVICE_TYPE_SHORT_LABELS[typeCode] ?? typeCode
+      const dateLabel = formatDateLabel(service.service_date)
+      const isHoliday =
+        typeCode === 예배코드.주일낮예배 || typeCode === 예배코드.주일오후예배
 
-      let sundayDate: Date
-      if (dayOfWeek === 0) {
-        sundayDate = date
-      } else if (dayOfWeek === 5) {
-        sundayDate = new Date(date)
-        sundayDate.setDate(date.getDate() + 2)
-      } else {
-        continue
-      }
-
-      const weekKey = `${sundayDate.getFullYear()}-${sundayDate.getMonth()}-${getWeekNumber(sundayDate)}`
-      if (seenWeeks.has(weekKey)) continue
-      seenWeeks.add(weekKey)
-
-      const fridayDate = new Date(sundayDate)
-      fridayDate.setDate(sundayDate.getDate() + 5)
-
-      const weekNum = getWeekNumber(sundayDate)
-      const monthLabel = `${sundayDate.getMonth() + 1}월`
-
-      weeks.push({
-        weekLabel: `${monthLabel} ${weekNum}주`,
-        sundayDate,
-        sundayDateStr: `${sundayDate.getFullYear()}-${String(sundayDate.getMonth() + 1).padStart(2, '0')}-${String(sundayDate.getDate()).padStart(2, '0')}`,
-        fridayDate,
-        fridayDateStr: `${fridayDate.getFullYear()}-${String(fridayDate.getMonth() + 1).padStart(2, '0')}-${String(fridayDate.getDate()).padStart(2, '0')}`,
+      columns.push({
+        service,
+        label: shortLabel,
+        dateLabel,
+        isHoliday,
       })
     }
 
-    return weeks
-  }, [services])
+    return columns
+  }, [services, hasFilter, filteredServiceIds])
 
-  const servicesByDateAndType = useMemo(() => {
-    const map: Record<string, ServiceWithDetails> = {}
+  const roleRows = useMemo(() => {
+    const rolesMap = new Map<number, RoleRow>()
+
     for (const service of services) {
-      const key = `${service.service_date}-${service.service_type?.code}`
-      map[key] = service
-    }
-    return map
-  }, [services])
-
-  const rolesByServiceType = useMemo(() => {
-    const rolesMap: Record<
-      string,
-      Array<{ roleTypeId: number; roleName: string }>
-    > = {}
-
-    for (const serviceTypeCode of SERVICE_TYPE_ORDER) {
-      const service = services.find(
-        (s) => s.service_type?.code === serviceTypeCode
-      )
-      if (service?.service_type?.roles) {
-        rolesMap[serviceTypeCode] = service.service_type.roles
-          .sort((a, b) => a.display_order - b.display_order)
-          .map((role) => ({
-            roleTypeId: role.role_type_id,
-            roleName: role.role_type?.name ?? '',
-          }))
+      if (service.service_type?.roles) {
+        for (const role of service.service_type.roles) {
+          if (!rolesMap.has(role.role_type_id)) {
+            rolesMap.set(role.role_type_id, {
+              roleTypeId: role.role_type_id,
+              roleName: role.role_type?.name ?? '',
+              displayOrder: role.role_type?.display_order ?? 999,
+            })
+          }
+        }
       }
     }
 
-    return rolesMap
+    return Array.from(rolesMap.values()).sort(
+      (a, b) => a.displayOrder - b.displayOrder
+    )
   }, [services])
 
-  function getAssigneeName(
-    service: ServiceWithDetails | undefined,
-    roleTypeId: number
-  ): string {
-    if (!service) return ''
+  const containerRef = useRef<HTMLDivElement>(null)
+  const initialScrollIndexRef = useRef<number | null>(null)
 
+  const todayTargetIndex = useMemo(() => {
+    if (serviceColumns.length === 0) return 0
+    const today = new Date().toISOString().split('T')[0]
+    const idx = serviceColumns.findIndex(
+      (col) => col.service.service_date >= today
+    )
+    return idx === -1 ? serviceColumns.length - 1 : idx
+  }, [serviceColumns])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    function handleWheel(e: WheelEvent) {
+      if (!container) return
+      e.preventDefault()
+      container.scrollLeft += e.deltaY || e.deltaX
+    }
+
+    window.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      window.removeEventListener('wheel', handleWheel)
+    }
+  }, [serviceColumns.length])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || serviceColumns.length === 0) return
+    if (initialScrollIndexRef.current !== null) return
+
+    initialScrollIndexRef.current = todayTargetIndex
+    const scrollPosition = todayTargetIndex * COL_WIDTH
+    container.scrollLeft = scrollPosition
+  }, [serviceColumns.length, todayTargetIndex])
+
+  useEffect(() => {
+    if (!onTodayRef) return
+
+    function scrollToToday() {
+      const container = containerRef.current
+      if (!container || initialScrollIndexRef.current === null) return
+      const scrollPosition = initialScrollIndexRef.current * COL_WIDTH
+      container.scrollTo({ left: scrollPosition, behavior: 'instant' })
+    }
+
+    onTodayRef(scrollToToday)
+  }, [onTodayRef])
+
+  function getAssigneeInfo(
+    service: ServiceWithDetails,
+    roleTypeId: number
+  ): Array<{ name: string; highlight: boolean }> {
     const assignments = service.assignments.filter(
       (a) => a.role_type_id === roleTypeId
     )
 
-    if (assignments.length === 0) return ''
+    if (assignments.length === 0) return []
 
-    const names = assignments
+    return assignments
       .map((a) => {
         if (a.assignee_type === 'DEPARTMENT' && a.department_id) {
-          return a.department?.name ?? null
+          const name = a.department?.label ?? a.department?.name ?? null
+          if (!name) return null
+          return { name, highlight: false }
         }
-        return a.member?.name ?? null
+        const name = a.member?.name ?? null
+        if (!name) return null
+        const highlight = a.member_id
+          ? highlightMemberIds.includes(a.member_id)
+          : false
+        return { name, highlight }
       })
-      .filter(Boolean)
-
-    return names.join(', ')
+      .filter(
+        (item): item is { name: string; highlight: boolean } => item !== null
+      )
   }
+
+  const [skeletonCols, setSkeletonCols] = useState(5)
+
+  useEffect(() => {
+    function updateSkeletonCols() {
+      const availableWidth = window.innerWidth - FIRST_COL_WIDTH
+      const cols = Math.max(1, Math.ceil(availableWidth / COL_WIDTH))
+      setSkeletonCols(cols)
+    }
+
+    updateSkeletonCols()
+    window.addEventListener('resize', updateSkeletonCols)
+    return () => window.removeEventListener('resize', updateSkeletonCols)
+  }, [])
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-sm text-slate-400">로딩 중...</div>
+      <div className="relative h-fit max-h-full">
+        <div className="h-full overflow-hidden">
+          <table
+            className="border-separate border-spacing-0 text-base whitespace-nowrap"
+            style={{ minWidth: 'max-content' }}
+          >
+            <thead>
+              <tr>
+                <th
+                  className="sticky left-0 z-20 h-[52px] w-[80px] border-b-2 border-slate-300 bg-white px-3 py-2"
+                  style={{ transform: 'translateZ(0)' }}
+                >
+                  <div className="h-4 w-10 animate-pulse rounded bg-slate-200" />
+                </th>
+                {Array.from({ length: skeletonCols }).map((_, idx) => (
+                  <th
+                    key={idx}
+                    className={cn(
+                      'h-[52px] w-[82px] border-b-2 border-b-slate-300 bg-white px-2 py-2',
+                      idx < skeletonCols - 1 && 'border-r border-r-slate-100'
+                    )}
+                  >
+                    <div className="mx-auto h-4 w-14 animate-pulse rounded bg-slate-200" />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: SKELETON_ROWS }).map((_, rowIdx) => (
+                <tr key={rowIdx}>
+                  <td
+                    className={cn(
+                      'sticky left-0 z-10 h-[52px] w-[80px] bg-slate-50 px-3 py-2',
+                      rowIdx < SKELETON_ROWS - 1 && 'border-b border-slate-100'
+                    )}
+                    style={{ transform: 'translateZ(0)' }}
+                  >
+                    <div className="h-4 w-12 animate-pulse rounded bg-slate-200" />
+                  </td>
+                  {Array.from({ length: skeletonCols }).map((_, colIdx) => (
+                    <td
+                      key={colIdx}
+                      className={cn(
+                        'h-[52px] w-[82px] bg-white px-2 py-2',
+                        colIdx < skeletonCols - 1 &&
+                          'border-r border-r-slate-100',
+                        rowIdx < SKELETON_ROWS - 1 &&
+                          'border-b border-b-slate-100'
+                      )}
+                    >
+                      <div className="mx-auto h-4 w-10 animate-pulse rounded bg-slate-100" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div
+          className="pointer-events-none absolute top-0 left-0 z-30 h-full w-[80px]"
+          style={{
+            boxShadow: '4px 0 8px -4px rgba(0,0,0,0.15)',
+          }}
+        />
       </div>
     )
   }
 
-  if (weekColumns.length === 0) {
+  if (serviceColumns.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="text-sm text-slate-400">예배 일정이 없습니다</div>
+        <div className="text-base text-slate-400">예배 일정이 없습니다</div>
       </div>
     )
   }
 
   return (
-    <div className="relative h-full overflow-auto">
-      <table className="w-max border-collapse text-[13px]">
-        <thead>
-          <tr>
-            <th className="sticky left-0 z-20 min-w-[72px] border-b border-r border-slate-200 bg-slate-100 px-2 py-1 text-left font-semibold text-slate-700" />
-            {weekColumns.map((week) => (
+    <div className="relative h-fit max-h-full">
+      <div
+        ref={containerRef}
+        className="h-full overflow-x-auto overflow-y-auto"
+      >
+        <table
+          className="border-separate border-spacing-0 text-base whitespace-nowrap"
+          style={{ minWidth: 'max-content' }}
+        >
+          <thead>
+            <tr>
               <th
-                key={week.weekLabel}
-                className="min-w-[72px] border-b border-slate-200 bg-slate-100 px-2 py-1 text-center font-semibold text-slate-700"
+                className="sticky left-0 z-20 h-[52px] w-[80px] border-b-2 border-slate-300 bg-white px-3 py-2 text-left font-bold"
+                style={{ transform: 'translateZ(0)' }}
               >
-                {week.weekLabel}
+                2026
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {SERVICE_TYPE_ORDER.map((serviceTypeCode) => {
-            const roles = rolesByServiceType[serviceTypeCode] ?? []
-            const serviceLabel = SERVICE_TYPE_LABELS[serviceTypeCode]
+              {serviceColumns.map((col, idx) => (
+                <th
+                  key={`header-${col.service.id}`}
+                  className={cn(
+                    'h-[52px] w-[82px] border-b-2 border-b-slate-300 bg-white px-2 py-2 text-center',
+                    idx < serviceColumns.length - 1 &&
+                      'border-r border-r-slate-100'
+                  )}
+                >
+                  <span className="font-semibold">{col.dateLabel}</span>
+                  <span
+                    className={cn(
+                      'font-normal',
+                      col.isHoliday && 'text-amber-500'
+                    )}
+                  >
+                    {' '}
+                    {col.label}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {roleRows.map((role, rowIdx) => (
+              <tr key={role.roleTypeId}>
+                <td
+                  className={cn(
+                    'sticky left-0 z-10 h-[52px] bg-[#f5f7ff] px-3 py-2 font-medium text-indigo-800',
+                    rowIdx < roleRows.length - 1 && 'border-b border-indigo-100'
+                  )}
+                  style={{ transform: 'translateZ(0)' }}
+                >
+                  {role.roleName}
+                </td>
+                {serviceColumns.map((col, colIdx) => {
+                  const assignees = getAssigneeInfo(
+                    col.service,
+                    role.roleTypeId
+                  )
+                  const hasRole = col.service.service_type?.roles?.some(
+                    (r) => r.role_type_id === role.roleTypeId
+                  )
 
-            return (
-              <Fragment key={serviceTypeCode}>
-                <tr>
-                  <td className="sticky left-0 z-10 border-b border-r border-slate-200 bg-slate-800 px-2 py-1 font-bold text-white">
-                    {serviceLabel}
-                  </td>
-                  {weekColumns.map((week) => {
-                    const date =
-                      serviceTypeCode === 예배코드.금요심야기도
-                        ? week.fridayDate
-                        : week.sundayDate
-
-                    return (
-                      <td
-                        key={`${serviceTypeCode}-date-${week.weekLabel}`}
-                        className="border-b border-slate-200 bg-slate-50 px-2 py-1 text-center text-slate-500"
-                      >
-                        {formatMonthDay(date)}
-                      </td>
-                    )
-                  })}
-                </tr>
-                {roles.map((role, roleIdx) => (
-                  <tr key={`${serviceTypeCode}-${role.roleTypeId}`}>
+                  return (
                     <td
+                      key={`${role.roleTypeId}-${col.service.id}`}
                       className={cn(
-                        'sticky left-0 z-10 border-r border-slate-200 bg-white px-2 py-1 text-slate-600',
-                        roleIdx === roles.length - 1 && 'border-b-2'
+                        'h-[52px] w-[82px] px-2 py-2 text-center',
+                        colIdx < serviceColumns.length - 1 &&
+                          'border-r border-r-slate-100',
+                        rowIdx < roleRows.length - 1 &&
+                          'border-b border-b-slate-100',
+                        hasRole
+                          ? 'bg-white'
+                          : 'bg-[radial-gradient(circle,rgb(241,245,249)_1px,white_1px)] bg-size-[12px_12px]',
+                        !hasRole
+                          ? 'text-slate-300'
+                          : assignees.length > 0
+                            ? 'text-slate-800'
+                            : 'text-slate-300'
                       )}
                     >
-                      {role.roleName}
+                      {!hasRole
+                        ? ''
+                        : assignees.length > 0
+                          ? assignees.map((a, i) => (
+                              <span key={i}>
+                                {i > 0 && ', '}
+                                <span
+                                  className={cn(
+                                    a.highlight &&
+                                      'rounded bg-indigo-100 px-0.5 font-medium text-indigo-700'
+                                  )}
+                                >
+                                  {a.name}
+                                </span>
+                              </span>
+                            ))
+                          : '-'}
                     </td>
-                    {weekColumns.map((week) => {
-                      const dateStr =
-                        serviceTypeCode === 예배코드.금요심야기도
-                          ? week.fridayDateStr
-                          : week.sundayDateStr
-                      const service =
-                        servicesByDateAndType[`${dateStr}-${serviceTypeCode}`]
-                      const assigneeName = getAssigneeName(
-                        service,
-                        role.roleTypeId
-                      )
-
-                      return (
-                        <td
-                          key={`${serviceTypeCode}-${role.roleTypeId}-${week.weekLabel}`}
-                          className={cn(
-                            'px-2 py-1 text-center',
-                            roleIdx === roles.length - 1 &&
-                              'border-b-2 border-slate-200',
-                            assigneeName ? 'text-slate-800' : 'text-slate-300'
-                          )}
-                        >
-                          {assigneeName || '-'}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div
+        className="pointer-events-none absolute top-0 left-0 z-30 h-full w-[80px]"
+        style={{
+          boxShadow: '4px 0 8px -4px rgba(0,0,0,0.15)',
+        }}
+      />
     </div>
   )
 }

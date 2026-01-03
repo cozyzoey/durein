@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
-import { useInfiniteServices } from '@/features/service/api/use-services'
+import { useMembers } from '@/features/member/api/use-members'
+import { useYearServicesWithDetails } from '@/features/service/api/use-services'
 import { CalendarHeader } from '@/widgets/service-calendar/ui/calendar-header'
 import { MemberFilterModal } from '@/widgets/service-calendar/ui/member-filter-modal'
 import { ServiceTable } from '@/widgets/service-table/ui/service-table'
 
-function parseFilterFromUrl(): string[] {
+function parseFilterFromUrl(): number | null {
   const params = new URLSearchParams(window.location.search)
-  const filter = params.get('members')
-  return filter ? filter.split(',') : []
+  const filter = params.get('member')
+  return filter ? Number(filter) : null
 }
 
-function updateUrlFilter(members: string[]) {
+function updateUrlFilter(memberId: number | null) {
   const params = new URLSearchParams(window.location.search)
-  if (members.length > 0) {
-    params.set('members', members.join(','))
+  if (memberId) {
+    params.set('member', String(memberId))
   } else {
-    params.delete('members')
+    params.delete('member')
   }
   const newUrl = params.toString()
     ? `${window.location.pathname}?${params.toString()}`
@@ -25,129 +26,54 @@ function updateUrlFilter(members: string[]) {
 }
 
 export function WorshipServicePage() {
-  const [selectedMembers, setSelectedMembers] =
-    useState<string[]>(parseFilterFromUrl)
-  const [showFilterModal, setShowFilterModal] = useState(false)
-  const scrollContainerRef = useRef<HTMLDivElement>(null)
-
-  const memberIds = useMemo(() => {
-    return selectedMembers
-      .filter((m) => m.startsWith('M-'))
-      .map((m) => Number(m.slice(2)))
-  }, [selectedMembers])
-
-  const departmentIds = useMemo(() => {
-    return selectedMembers
-      .filter((m) => m.startsWith('D-'))
-      .map((m) => Number(m.slice(2)))
-  }, [selectedMembers])
-
-  const {
-    data,
-    isLoading,
-    fetchNextPage,
-    fetchPreviousPage,
-    hasNextPage,
-    hasPreviousPage,
-    isFetchingNextPage,
-    isFetchingPreviousPage,
-  } = useInfiniteServices(
-    1,
-    3,
-    memberIds.length > 0 ? memberIds : undefined,
-    departmentIds.length > 0 ? departmentIds : undefined
+  const [selectedMemberId, setSelectedMemberId] = useState<number | null>(
+    parseFilterFromUrl
   )
+  const [showFilterModal, setShowFilterModal] = useState(false)
+  const scrollToTodayRef = useRef<(() => void) | null>(null)
 
-  function handleSelectedMembersChange(members: string[]) {
-    setSelectedMembers(members)
-    updateUrlFilter(members)
+  const { data: allServices = [], isLoading } = useYearServicesWithDetails(2026)
+  const { data: members = [] } = useMembers()
+
+  const filterName = useMemo(() => {
+    if (!selectedMemberId) return null
+    return members.find((m) => m.id === selectedMemberId)?.name ?? null
+  }, [selectedMemberId, members])
+
+  function handleSelectedMemberChange(memberId: number | null) {
+    setSelectedMemberId(memberId)
+    updateUrlFilter(memberId)
   }
 
-  const services = useMemo(() => {
-    if (!data?.pages) return []
-    return data.pages.flatMap((page) => page.services)
-  }, [data])
+  function handleClearFilter() {
+    setSelectedMemberId(null)
+    updateUrlFilter(null)
+  }
 
-  useEffect(() => {
-    if (isLoading) return
-
-    const container = scrollContainerRef.current
-    if (!container) return
-
-    let accumulatedDelta = 0
-    let rafId: number | null = null
-
-    function applyScroll() {
-      if (container && accumulatedDelta !== 0) {
-        container.scrollLeft += accumulatedDelta
-        accumulatedDelta = 0
-      }
-      rafId = null
+  const filteredServiceIds = useMemo(() => {
+    if (!selectedMemberId) {
+      return null
     }
 
-    function handleWheel(e: WheelEvent) {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault()
-        accumulatedDelta += e.deltaY
-
-        if (rafId === null) {
-          rafId = requestAnimationFrame(applyScroll)
+    const ids = new Set<number>()
+    for (const service of allServices) {
+      for (const assignment of service.assignments) {
+        if (assignment.member_id === selectedMemberId) {
+          ids.add(service.id)
+          break
         }
       }
     }
-
-    container.addEventListener('wheel', handleWheel, { passive: false })
-    return () => {
-      container.removeEventListener('wheel', handleWheel)
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId)
-      }
-    }
-  }, [isLoading])
-
-  useEffect(() => {
-    if (isLoading) return
-
-    const container = scrollContainerRef.current
-    if (!container) return
-
-    function handleScroll() {
-      if (!container) return
-
-      const { scrollLeft, scrollWidth, clientWidth } = container
-      const scrollRight = scrollWidth - clientWidth - scrollLeft
-
-      if (scrollRight < 500 && hasNextPage && !isFetchingNextPage) {
-        fetchNextPage()
-      }
-
-      if (scrollLeft < 500 && hasPreviousPage && !isFetchingPreviousPage) {
-        const prevScrollWidth = container.scrollWidth
-        fetchPreviousPage().then(() => {
-          requestAnimationFrame(() => {
-            const newScrollWidth = container.scrollWidth
-            const diff = newScrollWidth - prevScrollWidth
-            container.scrollLeft += diff
-          })
-        })
-      }
-    }
-
-    container.addEventListener('scroll', handleScroll, { passive: true })
-    return () => container.removeEventListener('scroll', handleScroll)
-  }, [
-    isLoading,
-    hasNextPage,
-    hasPreviousPage,
-    isFetchingNextPage,
-    isFetchingPreviousPage,
-    fetchNextPage,
-    fetchPreviousPage,
-  ])
+    return ids
+  }, [allServices, selectedMemberId])
 
   function handleToday() {
-    // TODO: 오늘 날짜로 스크롤 구현
+    scrollToTodayRef.current?.()
   }
+
+  const handleTodayRef = useCallback((scrollFn: () => void) => {
+    scrollToTodayRef.current = scrollFn
+  }, [])
 
   return (
     <div className="flex h-dvh flex-col">
@@ -156,23 +82,27 @@ export function WorshipServicePage() {
           <CalendarHeader
             onToday={handleToday}
             onOpenFilter={() => setShowFilterModal(true)}
-            filterCount={selectedMembers.length}
+            filterName={filterName}
+            onClearFilter={handleClearFilter}
           />
         </div>
       </div>
 
-      <div
-        ref={scrollContainerRef}
-        className="no-scrollbar min-h-0 flex-1 overflow-auto px-4 pb-4"
-      >
-        <ServiceTable services={services} isLoading={isLoading} />
+      <div className="min-h-0 flex-1 pb-4">
+        <ServiceTable
+          services={allServices}
+          isLoading={isLoading}
+          filteredServiceIds={filteredServiceIds}
+          highlightMemberIds={selectedMemberId ? [selectedMemberId] : []}
+          onTodayRef={handleTodayRef}
+        />
       </div>
 
       <MemberFilterModal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
-        selectedMembers={selectedMembers}
-        onSelectedMembersChange={handleSelectedMembersChange}
+        selectedMember={selectedMemberId}
+        onSelectedMemberChange={handleSelectedMemberChange}
       />
     </div>
   )

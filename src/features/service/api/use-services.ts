@@ -1,30 +1,6 @@
-import type { InfiniteData } from '@tanstack/react-query'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { serviceQueries } from '@/entities/service/api/queries'
-import type { ServiceWithDetails } from '@/entities/service/model/types'
-
-function getMonthRange(baseDate: Date, offsetMonths: number) {
-  const date = new Date(
-    baseDate.getFullYear(),
-    baseDate.getMonth() + offsetMonths,
-    1
-  )
-  const year = date.getFullYear()
-  const month = date.getMonth()
-  const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`
-  const lastDay = new Date(year, month + 1, 0).getDate()
-  const endDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
-  return { startDate, endDate, year, month: month + 1 }
-}
-
-interface ServicePage {
-  services: ServiceWithDetails[]
-  year: number
-  month: number
-  pageParam: number
-  initialLoadEnd?: number
-}
 
 export function useServices(year: number, month: number) {
   return useQuery({
@@ -60,79 +36,6 @@ export function useMultiYearServicesWithDetails(years: number[]) {
         return dateA.getTime() - dateB.getTime()
       })
     },
-  })
-}
-
-export function useInfiniteServices(
-  initialMonthsBack = 1,
-  initialMonthsForward = 3,
-  memberIds?: number[],
-  departmentIds?: number[]
-) {
-  const baseDate = new Date()
-
-  return useInfiniteQuery<
-    ServicePage,
-    Error,
-    InfiniteData<ServicePage, number>,
-    (string | number[] | undefined)[],
-    number
-  >({
-    queryKey: ['services', 'infinite', memberIds, departmentIds],
-    queryFn: async ({ pageParam }) => {
-      if (pageParam === -initialMonthsBack) {
-        const allServices: ServiceWithDetails[] = []
-        const pageInfos: Array<{ year: number; month: number }> = []
-
-        for (let i = -initialMonthsBack; i <= initialMonthsForward; i++) {
-          const { startDate, endDate, year, month } = getMonthRange(baseDate, i)
-          const services = await serviceQueries.getByDateRange(
-            startDate,
-            endDate,
-            memberIds,
-            departmentIds
-          )
-          allServices.push(...services)
-          pageInfos.push({ year, month })
-        }
-
-        return {
-          services: allServices,
-          year: pageInfos[0].year,
-          month: pageInfos[0].month,
-          pageParam,
-          initialLoadEnd: initialMonthsForward,
-        }
-      }
-
-      const { startDate, endDate, year, month } = getMonthRange(
-        baseDate,
-        pageParam
-      )
-      const services = await serviceQueries.getByDateRange(
-        startDate,
-        endDate,
-        memberIds,
-        departmentIds
-      )
-      return { services, year, month, pageParam }
-    },
-    initialPageParam: -initialMonthsBack,
-    getNextPageParam: (lastPage) => {
-      const maxOffset = initialMonthsForward + 12
-      const currentEnd =
-        'initialLoadEnd' in lastPage
-          ? (lastPage.initialLoadEnd as number)
-          : lastPage.pageParam
-      if (currentEnd >= maxOffset) return undefined
-      return currentEnd + 1
-    },
-    getPreviousPageParam: (firstPage) => {
-      const minOffset = -(initialMonthsBack + 12)
-      if (firstPage.pageParam <= minOffset) return undefined
-      return firstPage.pageParam - 1
-    },
-    maxPages: 24,
   })
 }
 

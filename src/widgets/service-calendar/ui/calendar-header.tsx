@@ -1,17 +1,19 @@
-import { Filter } from 'lucide-react'
+import { Filter, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 
 interface CalendarHeaderProps {
   onToday: () => void
   onOpenFilter: () => void
-  filterCount: number
+  filterName: string | null
+  onClearFilter: () => void
 }
 
 export function CalendarHeader({
   onToday,
   onOpenFilter,
-  filterCount,
+  filterName,
+  onClearFilter,
 }: CalendarHeaderProps) {
   return (
     <div className="mb-4 flex items-center justify-between px-4">
@@ -21,19 +23,31 @@ export function CalendarHeader({
           오늘
         </Button>
       </div>
-      <Button
-        variant="edit"
-        onClick={onOpenFilter}
-        className="relative flex items-center gap-1"
-      >
-        <Filter size={16} />
-        담당자 필터
-        {filterCount > 0 && (
-          <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-base text-white">
-            {filterCount}
+      {filterName ? (
+        <button
+          type="button"
+          className="flex items-center gap-1.5 rounded-md bg-amber-100 px-3 py-1.5 text-base font-medium text-amber-700"
+        >
+          <span onClick={onOpenFilter} className="flex items-center gap-1">
+            <Filter size={16} /> {filterName}
           </span>
-        )}
-      </Button>
+          <span
+            onClick={onClearFilter}
+            className="flex items-center justify-center rounded hover:bg-amber-200"
+          >
+            <X size={16} />
+          </span>
+        </button>
+      ) : (
+        <Button
+          variant="edit"
+          onClick={onOpenFilter}
+          className="flex items-center gap-1"
+        >
+          <Filter size={16} />
+          담당자 필터
+        </Button>
+      )}
     </div>
   )
 }

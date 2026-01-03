@@ -1,6 +1,7 @@
 export interface Department {
   id: number
   name: string
+  label: string | null
   description: string | null
   is_active: boolean
   created_at: string

@@ -61,6 +61,3 @@ export interface ServiceWithDetails extends Service {
   service_type: ServiceTypeWithRoles | null
   assignments: AssignmentWithDetails[]
 }
-
-export type ServiceInsert = Omit<Service, 'id' | 'created_at' | 'updated_at'>
-export type ServiceUpdate = Partial<ServiceInsert>

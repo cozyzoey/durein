@@ -41,15 +41,15 @@ export function Modal({
         className="animate-in slide-in-from-bottom-5 flex max-h-[90svh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between px-5 py-6">
-          <h2 className="text-2xl font-semibold text-amber-600">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between px-5 pt-6 pb-3">
+          <h2 className="text-2xl font-semibold text-slate-800">{title}</h2>
           {headerRight}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {children}
         </div>
         {actions && (
-          <div className="flex shrink-0 justify-end gap-2.5 px-5 pt-3 pb-4 shadow-[0_-1px_3px_rgba(0,0,0,0.08)]">
+          <div className="flex shrink-0 justify-end gap-2.5 px-5 pb-4">
             {actions}
           </div>
         )}

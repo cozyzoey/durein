@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import {
   autoUpdate,
-  flip,
   FloatingPortal,
   offset,
   size,
@@ -12,7 +11,7 @@ import {
   useInteractions,
 } from '@floating-ui/react'
 import { getChoseong } from 'es-hangul'
-import { Check, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { cn } from '@/shared/lib'
 
@@ -49,8 +48,7 @@ export function Combobox({
     open: isOpen,
     onOpenChange: setIsOpen,
     middleware: [
-      offset(4),
-      flip({ padding: 8 }),
+      offset(8),
       size({
         apply({ availableHeight, elements }) {
           elements.floating.style.maxHeight = `${Math.min(availableHeight - 8, 320)}px`
@@ -123,19 +121,24 @@ export function Combobox({
       <div
         ref={refs.setReference}
         className={cn(
-          'flex w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2',
-          isOpen && 'ring-2 ring-amber-500'
+          'flex h-11 w-full items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3',
+          isOpen
+            ? 'ring-2 ring-amber-500'
+            : 'focus-within:ring-0 focus-within:outline-none'
         )}
       >
         {selectedLabel && !isOpen ? (
-          <div className="flex min-w-0 flex-1 items-center gap-1">
-            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-base text-amber-700">
+          <div className="flex min-w-0 flex-1 items-center justify-between">
+            <span
+              className="flex-1 cursor-pointer text-base"
+              onClick={() => setIsOpen(true)}
+            >
               {selectedLabel}
-              <X
-                className="size-3.5 cursor-pointer hover:text-amber-900"
-                onClick={clearSelection}
-              />
             </span>
+            <X
+              className="size-4 shrink-0 cursor-pointer text-slate-400 hover:text-slate-600"
+              onClick={clearSelection}
+            />
           </div>
         ) : (
           <input
@@ -144,7 +147,7 @@ export function Combobox({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={placeholder}
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400"
+            className="min-w-0 flex-1 bg-transparent text-base ring-0 placeholder:text-slate-400 focus-within:outline-none focus:outline-none"
             {...getReferenceProps()}
           />
         )}
@@ -161,7 +164,10 @@ export function Combobox({
             className="z-100 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg"
             {...getFloatingProps()}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            <div
+              className="min-h-0 flex-1 overflow-y-auto p-1"
+              onWheel={(e) => e.stopPropagation()}
+            >
               {Object.entries(groupedOptions).map(([group, groupOptions]) => (
                 <div key={group}>
                   {group && (
@@ -177,27 +183,12 @@ export function Combobox({
                         type="button"
                         onClick={() => selectOption(option.value)}
                         className={cn(
-                          'flex w-full items-center gap-2 rounded px-3 py-2 text-left text-base transition-colors',
+                          'w-full rounded px-3 py-2 text-left text-base transition-colors',
                           isSelected
-                            ? 'bg-amber-50 text-amber-700'
+                            ? 'bg-amber-100 text-amber-700'
                             : 'hover:bg-slate-50'
                         )}
                       >
-                        <div
-                          className={cn(
-                            'flex size-4 shrink-0 items-center justify-center rounded-full border',
-                            isSelected
-                              ? 'border-amber-500 bg-amber-500'
-                              : 'border-slate-300'
-                          )}
-                        >
-                          {isSelected && (
-                            <Check
-                              className="size-3 text-white"
-                              strokeWidth={3}
-                            />
-                          )}
-                        </div>
                         {option.label}
                       </button>
                     )

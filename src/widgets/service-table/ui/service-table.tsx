@@ -9,6 +9,8 @@ interface ServiceColumn {
   label: string
   dateLabel: string
   isHoliday: boolean
+  isFriday: boolean
+  isWeekStart: boolean
 }
 
 interface RoleRow {
@@ -30,9 +32,9 @@ const COL_WIDTH = 82
 const FIRST_COL_WIDTH = 80
 
 const SERVICE_TYPE_SHORT_LABELS: Record<string, string> = {
-  [예배코드.주일낮예배]: '낮',
-  [예배코드.주일오후예배]: '오후',
-  [예배코드.금요심야기도]: '심야',
+  [예배코드.주일낮예배]: '주일 낮',
+  [예배코드.주일오후예배]: '주일 오후',
+  [예배코드.금요심야기도]: '금요 심야',
   [예배코드.성탄예배]: '성탄',
   [예배코드.송구영신예배]: '송구영신',
 }
@@ -83,12 +85,16 @@ export function ServiceTable({
       const dateLabel = formatDateLabel(service.service_date)
       const isHoliday =
         typeCode === 예배코드.주일낮예배 || typeCode === 예배코드.주일오후예배
+      const isFriday = typeCode === 예배코드.금요심야기도
+      const isWeekStart = typeCode === 예배코드.주일낮예배
 
       columns.push({
         service,
         label: shortLabel,
         dateLabel,
         isHoliday,
+        isFriday,
+        isWeekStart,
       })
     }
 
@@ -301,31 +307,33 @@ export function ServiceTable({
         >
           <thead>
             <tr>
-              <th
-                className="sticky left-0 z-20 h-[52px] w-[80px] border-b-2 border-slate-300 bg-white px-3 py-2 text-left font-bold"
-                style={{ transform: 'translateZ(0)' }}
-              >
+              <th className="sticky left-0 z-20 w-[80px] border-b-2 border-slate-300 bg-white px-3 py-1 text-left align-bottom font-bold">
                 2026
               </th>
               {serviceColumns.map((col, idx) => (
                 <th
                   key={`header-${col.service.id}`}
                   className={cn(
-                    'h-[52px] w-[82px] border-b-2 border-b-slate-300 bg-white px-2 py-2 text-center',
+                    'w-[82px] border-b-2 border-b-slate-300 p-1 text-center text-sm font-semibold',
+                    col.isHoliday
+                      ? 'bg-amber-50'
+                      : col.isFriday
+                        ? 'bg-blue-50'
+                        : 'bg-white',
                     idx < serviceColumns.length - 1 &&
-                      'border-r border-r-slate-100'
+                      'border-r border-r-slate-300'
                   )}
                 >
-                  <span className="font-semibold">{col.dateLabel}</span>
-                  <span
+                  <div
                     className={cn(
-                      'font-normal',
-                      col.isHoliday && 'text-amber-500'
+                      'flex flex-col',
+                      col.isHoliday && 'text-amber-600',
+                      col.isFriday && 'text-blue-600'
                     )}
                   >
-                    {' '}
-                    {col.label}
-                  </span>
+                    <span>{col.dateLabel}</span>
+                    <span className="font-normal">{col.label}</span>
+                  </div>
                 </th>
               ))}
             </tr>
@@ -335,10 +343,9 @@ export function ServiceTable({
               <tr key={role.roleTypeId}>
                 <td
                   className={cn(
-                    'sticky left-0 z-10 h-[52px] bg-[#f5f7ff] px-3 py-2 font-medium text-indigo-800',
-                    rowIdx < roleRows.length - 1 && 'border-b border-indigo-100'
+                    'sticky left-0 z-10 h-[52px] w-[80px] bg-white px-3 py-2 font-semibold text-slate-800',
+                    rowIdx < roleRows.length - 1 && 'border-b border-slate-100'
                   )}
-                  style={{ transform: 'translateZ(0)' }}
                 >
                   {role.roleName}
                 </td>
@@ -351,18 +358,20 @@ export function ServiceTable({
                     (r) => r.role_type_id === role.roleTypeId
                   )
 
+                  const bgClass = !hasRole
+                    ? 'bg-[radial-gradient(circle,rgb(241,245,249)_1px,white_1px)] bg-size-[12px_12px]'
+                    : 'bg-white'
+
                   return (
                     <td
                       key={`${role.roleTypeId}-${col.service.id}`}
                       className={cn(
                         'h-[52px] w-[82px] px-2 py-2 text-center',
                         colIdx < serviceColumns.length - 1 &&
-                          'border-r border-r-slate-100',
+                          'border-r border-r-slate-300',
                         rowIdx < roleRows.length - 1 &&
                           'border-b border-b-slate-100',
-                        hasRole
-                          ? 'bg-white'
-                          : 'bg-[radial-gradient(circle,rgb(241,245,249)_1px,white_1px)] bg-size-[12px_12px]',
+                        bgClass,
                         !hasRole
                           ? 'text-slate-300'
                           : assignees.length > 0

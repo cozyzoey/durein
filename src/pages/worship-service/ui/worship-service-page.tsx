@@ -76,7 +76,7 @@ export function WorshipServicePage() {
   }, [])
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-svh flex-col">
       <div className="shrink-0 pt-6">
         <div className="mx-auto">
           <CalendarHeader

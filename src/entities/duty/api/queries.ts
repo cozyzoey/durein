@@ -66,3 +66,34 @@ export async function listChanges(
   if (error) throw error
   return (data ?? []) as AssignmentChange[]
 }
+
+export async function listChangedCells(supabase: SupabaseClient, boardId: BoardId, from: string, to: string) {
+  const { data, error } = await supabase
+    .from('assignment_changes')
+    .select('role_id, date')
+    .eq('board_id', boardId)
+    .eq('was_published', true)
+    .gte('date', from)
+    .lte('date', to)
+    .limit(5000)
+  if (error) throw error
+  return (data ?? []) as { role_id: string; date: string }[]
+}
+
+export async function listCandidateNames(supabase: SupabaseClient, roleIds: string[], on: string) {
+  if (roleIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('duty_role_candidates')
+    .select('role_id, label, position, valid_from, valid_to, people(name), units(id)')
+    .in('role_id', roleIds)
+    .lte('valid_from', on)
+    .or(`valid_to.is.null,valid_to.gte.${on}`)
+    .order('position')
+  if (error) throw error
+  return (data ?? []) as unknown as {
+    role_id: string
+    label: string | null
+    people: { name: string } | null
+    units: { id: string } | null
+  }[]
+}

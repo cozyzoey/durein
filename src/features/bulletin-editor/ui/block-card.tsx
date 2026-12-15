@@ -1,0 +1,135 @@
+'use client'
+
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from 'lucide-react'
+
+import { BLOCK_TYPE_LABELS, PANEL_KEYS, PANEL_LABELS, type Block, type PanelKey } from '@/entities/bulletin/model/types'
+import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
+import { BlockView, SheetRoot } from '@/widgets/bulletin-sheet'
+
+import { BlockEditor } from './editors/block-editor'
+
+export type BlockActions = {
+  onChange: (block: Block) => void
+  onShift: (delta: -1 | 1) => void
+  onMoveTo: (panel: PanelKey) => void
+  onDuplicate: () => void
+  onRemove: () => void
+  onAddBelow: () => void
+}
+
+export function BlockCard({
+  block,
+  panel,
+  index,
+  count,
+  open,
+  onToggle,
+  actions,
+  bulletinDate,
+}: {
+  block: Block
+  panel: PanelKey
+  index: number
+  count: number
+  open: boolean
+  onToggle: () => void
+  actions: BlockActions
+  bulletinDate: string
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: block.id,
+    data: { panel },
+  })
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        'group relative rounded-lg border bg-card transition-shadow',
+        open ? 'shadow-md ring-2 ring-ring/40' : 'hover:shadow-sm',
+        isDragging && 'opacity-40',
+      )}
+    >
+      <div className="flex items-center gap-1 border-b px-1.5 py-1">
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          className="flex size-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
+          aria-label="끌어서 옮기기"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="size-5" />
+        </button>
+        <button type="button" onClick={onToggle} className="flex h-11 flex-1 items-center gap-2 text-left text-base font-semibold">
+          {BLOCK_TYPE_LABELS[block.type]}
+          {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="블록 메뉴">
+              <MoreHorizontal className="size-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+            <DropdownMenuItem disabled={index === 0} onSelect={() => actions.onShift(-1)}>
+              위로
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={index === count - 1} onSelect={() => actions.onShift(1)}>
+              아래로
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="min-h-11 text-base">다른 면으로 옮기기</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+                {PANEL_KEYS.filter((key) => key !== panel).map((key) => (
+                  <DropdownMenuItem key={key} onSelect={() => actions.onMoveTo(key)}>
+                    {PANEL_LABELS[key]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuItem onSelect={actions.onAddBelow}>아래에 블록 추가</DropdownMenuItem>
+            <DropdownMenuItem onSelect={actions.onDuplicate}>복제</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={actions.onRemove}>
+              삭제
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {open ? (
+        <div className="p-3">
+          <BlockEditor block={block} onChange={actions.onChange} bulletinDate={bulletinDate} />
+        </div>
+      ) : (
+        <button type="button" onClick={onToggle} className="block w-full px-4 py-2 text-left" aria-label={`${BLOCK_TYPE_LABELS[block.type]} 편집`}>
+          <SheetRoot variant="screen" className="pointer-events-none max-h-72 overflow-hidden text-base [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
+            <BlockView block={block} />
+          </SheetRoot>
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function BlockCardOverlay({ block }: { block: Block }) {
+  return (
+    <div className="w-80 rounded-lg border bg-card p-3 shadow-xl">
+      <div className="text-base font-semibold">{BLOCK_TYPE_LABELS[block.type]}</div>
+    </div>
+  )
+}

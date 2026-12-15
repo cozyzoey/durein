@@ -1,0 +1,72 @@
+# 두레인 - 개발 가이드라인
+
+@AGENTS.md
+
+## 핵심 원칙
+**최신 베스트 프랙티스를 항상 우선한다**
+
+## 프로젝트 정보
+- **앱**: 두레인 (두레교회 주보 편집기, 섬김표, 봉사표)
+- **타겟**: 모바일 우선, 데스크톱 완전 지원
+- **언어**: 한국어 전용
+- **패키지 매니저**: pnpm (npm이나 yarn 사용 금지)
+
+## 기술 스택
+- Next.js 16 (App Router, `src/proxy.ts`) + React 19 + TypeScript
+- Tailwind CSS 4 + shadcn/ui (`@/shared/ui`), 주보 인쇄면은 CSS Modules(mm, pt 단위)
+- Supabase (Postgres, Auth, Storage) + `@supabase/ssr`
+- dnd-kit (블록 이동), Tiptap (본문 서식), zod, rrule
+- PDF: puppeteer-core + @sparticuz/chromium 으로 `/print/*` 화면을 그대로 인쇄
+- 테스트: vitest (`src/**/*.test.ts`)
+
+## 아키텍처: FSD (Feature-Sliced Design)
+
+Next.js 라우트는 `src/app`에 두고, 화면 로직은 아래 계층에 둔다.
+```
+src/
+├── app/       # 라우트(page, layout, route), 서버에서 데이터 읽어 위젯에 전달
+├── widgets/   # 큰 UI 블록 (주보 면, 섬김표 표, 앱 셸, 변경 이력)
+├── features/  # 사용자 행동 단위 (편집, 발행, 규칙 실행). 서버 액션은 api/actions.ts
+├── entities/  # 도메인 모델(model/)과 조회(api/queries.ts)
+└── shared/    # 공통 유틸(lib/), UI(ui/), 설정(config/)
+```
+아래 계층은 위 계층을 import 하지 않는다.
+
+## 데이터 원칙
+- 쓰기 권한은 RLS와 RPC(`set_assignments`, `save_bulletin_draft`, `publish_bulletin` 등)가 지킨다. 화면 검사만 믿지 않는다.
+- 섬김표, 봉사표 칸 변경은 모두 `set_assignments`로 한다. 트리거가 `assignment_changes`에 이력을 남긴다.
+- 발행된 주보 버전과 규칙(`rule_specs`)은 고치지 않고 새로 만든다.
+- 실명은 DB에만 둔다. 저장소 파일(시드 포함)에 이름을 넣지 않는다. 시드 원본은 `seed-private/`(gitignore).
+- 스키마 변경은 `supabase/migrations/`에 새 파일로 추가한다.
+
+## 코드 작성 규칙
+1. **간결성 최우선** - 불필요한 코드 작성 금지
+2. **주석 금지** - 코드 자체가 설명이 되도록 작성
+3. **이모지 사용 금지** - 사용자가 명시적으로 요청한 경우만 예외
+4. **한국어 사용** - 모든 UI 텍스트는 한국어로 작성
+
+### 명명 규칙
+- **파일명**: `kebab-case` (예: `duty-grid.tsx`, `use-autosave.ts`)
+- **컴포넌트**: `PascalCase`
+- **함수/변수**: `camelCase`
+
+### 변수 선언
+함수는 `function` 키워드, 그 외는 `const`.
+
+### 임포트 규칙
+다른 슬라이스는 `@/` 절대 경로로 가져온다. 같은 슬라이스 안(예: `features/x/ui` → `features/x/api`)만 상대 경로를 허용한다.
+
+## UI 규칙
+- 클래스 합성은 `cn` (`@/shared/lib/utils`)
+- 최소 글자 크기 16px (`text-base`). 인쇄용 주보 면은 pt 단위로 예외
+- 터치 영역 최소 44px (`h-11`)
+- 공개 화면은 로그인 없이 읽기 전용, 편집은 로그인한 편집자만
+
+## 개발 명령어
+```bash
+pnpm dev    # 개발 서버
+pnpm build  # 프로덕션 빌드
+pnpm lint   # 린트 + 자동 수정
+pnpm type   # 라우트 타입 생성 + 타입 체크
+pnpm test   # 단위 테스트
+```

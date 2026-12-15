@@ -327,3 +327,39 @@ console.log(
     volunteerDates: dates.get('volunteer')!.size,
   }),
 )
+
+const dayZero = Date.UTC(2020, 0, 1)
+const dayIndex = (date: string) => Math.round((Date.parse(`${date}T00:00:00Z`) - dayZero) / 86400000)
+const personIndex = new Map([...people.values()].map((id, i) => [id, i]))
+const unitIndex = new Map([...units.values()].map((u, i) => [u.id, i]))
+const roleIndex = new Map(roles.map((r, i) => [r.id, i]))
+const ux = (id: string | null | undefined) => (id ? unitIndex.get(id)! : -1)
+const compact: Record<string, unknown[]> = {
+  P: [...people.keys()],
+  U: [...units.entries()].map(([name, u]) => [name, u.kind]),
+  R: roles.map((r) => [r.board, r.name, r.group, r.dayOffset, r.weekOffset, r.scheduled ? 1 : 0, r.sort]),
+  M: memberships.map((m) => [unitIndex.get(m.unitId), personIndex.get(m.personId), m.from, m.to]),
+  C: candidates.map((c) => [
+    roleIndex.get(c.roleId),
+    c.personId ? 'p' : c.unitId ? 'u' : 'l',
+    c.personId ? personIndex.get(c.personId) : c.unitId ? unitIndex.get(c.unitId) : c.label,
+    c.position,
+    c.from,
+    c.to,
+  ]),
+  D: [...dates.entries()].flatMap(([board, map]) => [...map.entries()].map(([date, label]) => [board, date, label])),
+}
+const personNames = [...people.keys()]
+const cellList = [...cells.values()].map((c) => {
+  const pids = c.personIds.map((id) => personIndex.get(id)!)
+  const derived = pids.length > 0 && pids.map((i) => personNames[i]).join('/') === c.value
+  const row: unknown[] = [roleIndex.get(c.roleId), dayIndex(c.date), derived ? pids : c.value]
+  if (!derived && pids.length) row.push(pids)
+  else if (c.unitId || c.originalUnitId || c.actualDate) row.push(0)
+  if (c.unitId || c.originalUnitId || c.actualDate) row.push(ux(c.unitId), ux(c.originalUnitId), c.actualDate ? dayIndex(c.actualDate) : -1)
+  return row
+})
+const chunk = 1400
+for (let i = 0; i < cellList.length; i += chunk) compact[`X${i / chunk}`] = cellList.slice(i, i + chunk)
+const compactFile = outFile.replace(/\.sql$/, '') + '.compact.json'
+writeFileSync(compactFile, JSON.stringify(compact))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createBlock, duplicateBlock, findBlock, moveBlock, parseDoc, retargetDoc, shiftBlock } from './doc'
-import { issueFor } from './issue'
+import { issueDisplay, issueFor } from './issue'
 import { templateDoc } from './template'
 import { parseVerseLines, splitVerses } from './verses'
 
@@ -10,6 +10,14 @@ describe('issueFor', () => {
     expect(issueFor('2026-12-13')).toBe('2026-50')
     expect(issueFor('2026-12-20')).toBe('2026-51')
     expect(issueFor('2026-01-04')).toBe('2026-01')
+  })
+})
+
+describe('issueDisplay', () => {
+  it('formats year-week labels', () => {
+    expect(issueDisplay('2026-50')).toBe('제 50호')
+    expect(issueDisplay('2026-05')).toBe('제 5호')
+    expect(issueDisplay('제 1452호')).toBe('제 1452호')
   })
 })
 

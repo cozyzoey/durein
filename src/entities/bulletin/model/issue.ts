@@ -26,3 +26,8 @@ export function longKoreanDate(date: string) {
   const day = parseDate(date)
   return `${day.getUTCFullYear()}년 ${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일`
 }
+
+export function issueDisplay(label: string) {
+  const week = label.trim().match(/^\d{4}-(\d{1,2})$/)?.[1]
+  return week ? `제 ${Number(week)}호` : label.trim()
+}

@@ -1,4 +1,3 @@
-'use client'
 
 import {
   type CollisionDetection,
@@ -18,7 +17,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { ArrowLeft, Eye, Redo2, Undo2 } from 'lucide-react'
-import Link from 'next/link'
+import { AppLink } from '@/shared/ui/app-link'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import {
@@ -210,9 +209,9 @@ export function BulletinEditor({
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur lg:px-6">
         <Button asChild variant="ghost" size="icon" className="size-11" aria-label="주보 목록">
-          <Link href="/bulletins">
+          <AppLink href="/bulletins">
             <ArrowLeft />
-          </Link>
+          </AppLink>
         </Button>
         <div className="mr-auto min-w-0">
           <div className="truncate text-lg font-bold">{longKoreanDate(date)} 주보</div>

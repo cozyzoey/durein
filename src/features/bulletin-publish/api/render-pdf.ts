@@ -1,4 +1,4 @@
-import 'server-only'
+import '@tanstack/react-start/server-only'
 
 import chromium from '@sparticuz/chromium'
 import puppeteer from 'puppeteer-core'

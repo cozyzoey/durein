@@ -1,7 +1,7 @@
-import { issueFor, koreanDateLabel } from './issue'
 import { newId } from './ids'
-import type { Block, BlockType, BulletinDoc, PanelKey, RichNode } from './types'
-import { docSchema, PANEL_KEYS } from './types'
+import { issueFor, koreanDateLabel } from './issue'
+import { docSchema } from './schema'
+import { type Block, type BlockType, type BulletinDoc, PANEL_KEYS, type PanelKey, type RichNode } from './types'
 
 export type BlockLocation = { panel: PanelKey; index: number }
 

@@ -1,6 +1,5 @@
-'use client'
 
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -14,16 +13,16 @@ export function VersionActions({ versionId, pdfUrl }: { versionId: string; pdfUr
 
   function handleRegenerate() {
     start(async () => {
-      const result = await regeneratePdf(versionId)
+      const result = await regeneratePdf({ data: versionId })
       if (result.ok) toast.success('PDF를 만들었어요.')
       else toast.error(result.message)
-      router.refresh()
+      router.invalidate()
     })
   }
 
   function handleRestore() {
     start(async () => {
-      const result = await restoreVersion(versionId)
+      const result = await restoreVersion({ data: versionId })
       if (result.ok) toast.success('초안을 이 판 내용으로 되돌렸어요.')
       else toast.error(result.message)
     })

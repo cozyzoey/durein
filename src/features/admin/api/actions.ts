@@ -1,38 +1,34 @@
-'use server'
+import { createServerFn } from '@tanstack/react-start'
 
-import { revalidatePath } from 'next/cache'
-
+import { requireAdmin } from '@/entities/viewer/api/viewer.server'
 import type { AppRole } from '@/entities/viewer/model/types'
-import { getViewer } from '@/entities/viewer/api/get-viewer'
-import { createClient } from '@/shared/lib/supabase/server'
+import { formData } from '@/shared/lib/form-data'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 const STATUSES = ['new', 'reviewing', 'planned', 'done', 'hold']
 
-export async function setMemberRole(formData: FormData) {
-  const viewer = await getViewer()
-  if (!viewer.isAdmin) return
-  const role = String(formData.get('role')) as AppRole
-  if (!ROLES.includes(role)) return
-  const supabase = await createClient()
-  await supabase.rpc('admin_set_member_role', { p_user_id: String(formData.get('id')), p_role: role })
-  revalidatePath('/settings/members')
-}
+export const setMemberRole = createServerFn({ method: 'POST' })
+  .validator(formData)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin()
+    const role = String(data.get('role')) as AppRole
+    if (!ROLES.includes(role)) return
+    await supabase.rpc('admin_set_member_role', { p_user_id: String(data.get('id')), p_role: role })
+  })
 
-export async function updateFeedback(formData: FormData) {
-  const viewer = await getViewer()
-  if (!viewer.isAdmin) return
-  const status = String(formData.get('status'))
-  if (!STATUSES.includes(status)) return
-  const tags = String(formData.get('tags') ?? '')
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 10)
-  const supabase = await createClient()
-  await supabase
-    .from('feedback')
-    .update({ status, tags, admin_note: String(formData.get('admin_note') ?? '').slice(0, 2000) || null })
-    .eq('id', String(formData.get('id')))
-  revalidatePath('/settings/feedback')
-}
+export const updateFeedback = createServerFn({ method: 'POST' })
+  .validator(formData)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin()
+    const status = String(data.get('status'))
+    if (!STATUSES.includes(status)) return
+    const tags = String(data.get('tags') ?? '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 10)
+    await supabase
+      .from('feedback')
+      .update({ status, tags, admin_note: String(data.get('admin_note') ?? '').slice(0, 2000) || null })
+      .eq('id', String(data.get('id')))
+  })

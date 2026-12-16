@@ -1,4 +1,3 @@
-'use client'
 
 import TextAlign from '@tiptap/extension-text-align'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'

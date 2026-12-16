@@ -1,8 +1,11 @@
-import { z } from 'zod'
+import type { z } from 'zod'
+
+import type { JsonValue } from '@/shared/lib/json'
+
+import type * as schema from './schema'
 
 export const PANEL_KEYS = ['notice', 'cover', 'day', 'pm'] as const
-export const panelKeySchema = z.enum(PANEL_KEYS)
-export type PanelKey = z.infer<typeof panelKeySchema>
+export type PanelKey = (typeof PANEL_KEYS)[number]
 
 export const PANEL_LABELS: Record<PanelKey, string> = {
   notice: '공지',
@@ -25,166 +28,30 @@ export type SideKey = (typeof SIDES)[number]['key']
 
 export const READ_ORDER: PanelKey[] = ['cover', 'day', 'pm', 'notice']
 
-const id = z.string().min(1)
-const text = z.string().default('')
-
-export const coverBlockSchema = z.object({
-  id,
-  type: z.literal('cover'),
-  denomination: text,
-  churchName: text,
-  dateLabel: text,
-  issueLabel: text,
-  motto: text,
-  footer: text,
-})
-
-export const headerBlockSchema = z.object({
-  id,
-  type: z.literal('header'),
-  title: text,
-  time: text,
-  lines: text,
-})
-
-export const orderRowSchema = z.object({
-  id,
-  stand: z.boolean().default(false),
-  name: text,
-  content: text,
-  by: text,
-})
-
-export const orderBlockSchema = z.object({
-  id,
-  type: z.literal('order'),
-  rows: z.array(orderRowSchema).default([]),
-})
-
-export const passageSchema = z.object({
-  id,
-  label: text,
-  verses: text,
-})
-
-export const scriptureBlockSchema = z.object({
-  id,
-  type: z.literal('scripture'),
-  passages: z.array(passageSchema).default([]),
-})
-
 export type RichNode = {
   type: string
   text?: string
-  attrs?: Record<string, unknown>
-  marks?: { type: string; attrs?: Record<string, unknown> }[]
+  attrs?: Record<string, JsonValue>
+  marks?: { type: string; attrs?: Record<string, JsonValue> }[]
   content?: RichNode[]
 }
 
-export const richDocSchema: z.ZodType<RichNode> = z.lazy(() =>
-  z.object({
-    type: z.string(),
-    text: z.string().optional(),
-    attrs: z.record(z.string(), z.unknown()).optional(),
-    marks: z
-      .array(z.object({ type: z.string(), attrs: z.record(z.string(), z.unknown()).optional() }))
-      .optional(),
-    content: z.array(richDocSchema).optional(),
-  }),
-)
-
-export const textBlockSchema = z.object({
-  id,
-  type: z.literal('text'),
-  content: richDocSchema,
-  boxed: z.boolean().default(false),
-})
-
-export const rosterRowSchema = z.object({
-  id,
-  role: text,
-  d1: text,
-  p1: text,
-  d2: text,
-  p2: text,
-})
-
-export const rosterBlockSchema = z.object({
-  id,
-  type: z.literal('roster'),
-  label: text,
-  boardId: z.enum(['serving', 'volunteer']).optional(),
-  rows: z.array(rosterRowSchema).default([]),
-})
-
-export const newsItemSchema = z.object({ id, text })
-
-export const newsBlockSchema = z.object({
-  id,
-  type: z.literal('news'),
-  title: text,
-  items: z.array(newsItemSchema).default([]),
-})
-
-export const scheduleRowSchema = z.object({
-  id,
-  name: text,
-  time: text,
-  place: text,
-})
-
-export const scheduleBlockSchema = z.object({
-  id,
-  type: z.literal('schedule'),
-  title: text,
-  rows: z.array(scheduleRowSchema).default([]),
-})
-
-export const blockSchema = z.discriminatedUnion('type', [
-  coverBlockSchema,
-  headerBlockSchema,
-  orderBlockSchema,
-  scriptureBlockSchema,
-  textBlockSchema,
-  rosterBlockSchema,
-  newsBlockSchema,
-  scheduleBlockSchema,
-])
-
-export const docSchema = z.object({
-  version: z.literal(1),
-  panels: z.object({
-    notice: z.array(blockSchema),
-    cover: z.array(blockSchema),
-    day: z.array(blockSchema),
-    pm: z.array(blockSchema),
-  }),
-  scale: z
-    .object({
-      notice: z.number(),
-      cover: z.number(),
-      day: z.number(),
-      pm: z.number(),
-    })
-    .default({ notice: 1, cover: 1, day: 1, pm: 1 }),
-})
-
-export type CoverBlock = z.infer<typeof coverBlockSchema>
-export type HeaderBlock = z.infer<typeof headerBlockSchema>
-export type OrderRow = z.infer<typeof orderRowSchema>
-export type OrderBlock = z.infer<typeof orderBlockSchema>
-export type Passage = z.infer<typeof passageSchema>
-export type ScriptureBlock = z.infer<typeof scriptureBlockSchema>
-export type TextBlock = z.infer<typeof textBlockSchema>
-export type RosterRow = z.infer<typeof rosterRowSchema>
-export type RosterBlock = z.infer<typeof rosterBlockSchema>
-export type NewsItem = z.infer<typeof newsItemSchema>
-export type NewsBlock = z.infer<typeof newsBlockSchema>
-export type ScheduleRow = z.infer<typeof scheduleRowSchema>
-export type ScheduleBlock = z.infer<typeof scheduleBlockSchema>
-export type Block = z.infer<typeof blockSchema>
+export type CoverBlock = z.infer<typeof schema.coverBlockSchema>
+export type HeaderBlock = z.infer<typeof schema.headerBlockSchema>
+export type OrderRow = z.infer<typeof schema.orderRowSchema>
+export type OrderBlock = z.infer<typeof schema.orderBlockSchema>
+export type Passage = z.infer<typeof schema.passageSchema>
+export type ScriptureBlock = z.infer<typeof schema.scriptureBlockSchema>
+export type TextBlock = z.infer<typeof schema.textBlockSchema>
+export type RosterRow = z.infer<typeof schema.rosterRowSchema>
+export type RosterBlock = z.infer<typeof schema.rosterBlockSchema>
+export type NewsItem = z.infer<typeof schema.newsItemSchema>
+export type NewsBlock = z.infer<typeof schema.newsBlockSchema>
+export type ScheduleRow = z.infer<typeof schema.scheduleRowSchema>
+export type ScheduleBlock = z.infer<typeof schema.scheduleBlockSchema>
+export type Block = z.infer<typeof schema.blockSchema>
 export type BlockType = Block['type']
-export type BulletinDoc = z.infer<typeof docSchema>
+export type BulletinDoc = z.infer<typeof schema.docSchema>
 
 export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   cover: '표지',

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { AppLink } from '@/shared/ui/app-link'
 import type { ReactNode } from 'react'
 
 import { ROLE_LABELS, type Viewer } from '@/entities/viewer/model/types'
@@ -21,9 +21,9 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
-        <Link href="/bulletins" className="px-5 py-5 text-xl font-extrabold tracking-tight">
+        <AppLink href="/bulletins" className="px-5 py-5 text-xl font-extrabold tracking-tight">
           두레인
-        </Link>
+        </AppLink>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           <NavLinks items={items} />
         </nav>
@@ -48,16 +48,16 @@ function ViewerBox({ viewer }: { viewer: Viewer }) {
   if (!viewer.userId) {
     return (
       <Button asChild variant="outline" className="h-11 text-base">
-        <Link href="/login">로그인</Link>
+        <AppLink href="/login">로그인</AppLink>
       </Button>
     )
   }
   return (
     <div className="flex flex-col gap-2">
-      <Link href="/me" className="flex items-center justify-between gap-2 rounded-md px-1 py-1 hover:bg-accent">
+      <AppLink href="/me" className="flex items-center justify-between gap-2 rounded-md px-1 py-1 hover:bg-accent">
         <span className="truncate text-base font-semibold">{viewer.displayName || '이름을 정해 주세요'}</span>
         {viewer.role && <Badge variant={viewer.role === 'pending' ? 'outline' : 'secondary'}>{ROLE_LABELS[viewer.role]}</Badge>}
-      </Link>
+      </AppLink>
       <form action="/auth/signout" method="post">
         <Button type="submit" variant="ghost" className="h-11 w-full justify-start text-base text-muted-foreground">
           로그아웃

@@ -1,4 +1,3 @@
-'use client'
 
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { useId } from 'react'

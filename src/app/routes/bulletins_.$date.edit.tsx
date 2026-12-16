@@ -1,0 +1,44 @@
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+
+import { getBulletinByDate, getDraft } from '@/entities/bulletin/api/queries'
+import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { isIsoDate } from '@/shared/lib/dates'
+import { pageHead } from '@/shared/lib/head'
+import { BulletinWorkspace } from '@/widgets/bulletin-workspace/ui/bulletin-workspace'
+
+const loadDraft = createServerFn()
+  .validator((date: string) => String(date))
+  .handler(async ({ data: date }) => {
+    const { supabase } = await guardPage(`/bulletins/${date}/edit`, 'editor')
+    const bulletin = await getBulletinByDate(supabase, date)
+    if (!bulletin) return null
+    const draft = await getDraft(supabase, bulletin.id)
+    if (!draft) return null
+    return { bulletin, draft }
+  })
+
+export const Route = createFileRoute('/bulletins_/$date/edit')({
+  loader: async ({ params }) => {
+    if (!isIsoDate(params.date)) throw notFound()
+    const result = await loadDraft({ data: params.date })
+    if (!result) throw notFound()
+    return result
+  },
+  head: () => pageHead('주보 편집'),
+  component: EditBulletinPage,
+})
+
+function EditBulletinPage() {
+  const { bulletin, draft } = Route.useLoaderData()
+  return (
+    <BulletinWorkspace
+      key={bulletin.id}
+      bulletinId={bulletin.id}
+      date={bulletin.date}
+      issue={bulletin.issue}
+      initialDoc={draft.doc}
+      initialRevision={draft.revision}
+    />
+  )
+}

@@ -1,7 +1,5 @@
 # 두레인 - 개발 가이드라인
 
-@AGENTS.md
-
 ## 핵심 원칙
 **최신 베스트 프랙티스를 항상 우선한다**
 
@@ -12,7 +10,7 @@
 - **패키지 매니저**: pnpm (npm이나 yarn 사용 금지)
 
 ## 기술 스택
-- Next.js 16 (App Router, `src/proxy.ts`) + React 19 + TypeScript
+- TanStack Start (Vite, Nitro) + TanStack Router + React 19 + TypeScript
 - Tailwind CSS 4 + shadcn/ui (`@/shared/ui`), 주보 인쇄면은 CSS Modules(mm, pt 단위)
 - Supabase (Postgres, Auth, Storage) + `@supabase/ssr`
 - dnd-kit (블록 이동), Tiptap (본문 서식), zod, rrule
@@ -21,16 +19,23 @@
 
 ## 아키텍처: FSD (Feature-Sliced Design)
 
-Next.js 라우트는 `src/app`에 두고, 화면 로직은 아래 계층에 둔다.
+라우트는 `src/app/routes`(파일 기반, `route-tree.gen.ts`는 자동 생성)에 두고, 화면 로직은 아래 계층에 둔다.
 ```
 src/
-├── app/       # 라우트(page, layout, route), 서버에서 데이터 읽어 위젯에 전달
+├── app/       # router.tsx, start.ts, routes/. 로더용 서버 함수로 데이터 읽어 위젯에 전달
 ├── widgets/   # 큰 UI 블록 (주보 면, 섬김표 표, 앱 셸, 변경 이력)
-├── features/  # 사용자 행동 단위 (편집, 발행, 규칙 실행). 서버 액션은 api/actions.ts
+├── features/  # 사용자 행동 단위 (편집, 발행, 규칙 실행). 서버 함수(createServerFn)는 api/actions.ts
 ├── entities/  # 도메인 모델(model/)과 조회(api/queries.ts)
 └── shared/    # 공통 유틸(lib/), UI(ui/), 설정(config/)
 ```
 아래 계층은 위 계층을 import 하지 않는다.
+
+## 서버와 캐시
+- 서버 전용 코드는 `*.server.ts` 파일에 두고 `import '@tanstack/react-start/server-only'`를 붙인다. 서버 함수 handler 안에서만 부른다.
+- 공개 화면 로더는 `createPublicClient()`(쿠키 없음, `public, s-maxage` 캐시)만 쓴다. 쿠키를 읽는 `createClient()`를 공개 로더에서 부르지 않는다.
+- 편집 화면 로더는 `guardPage(next, 'editor' | 'admin' | 'member')`로 시작한다. 쓰기 서버 함수는 `requireEditor()`, `requireAdmin()`으로 시작한다.
+- 쓰기 뒤 화면 갱신은 `router.invalidate()`. 폼은 `ActionForm` 또는 `useFormAction`.
+- 로그인 상태는 `useViewer()`로 브라우저에서 읽는다. 편집 전용 코드와 Supabase 브라우저 클라이언트는 공개 화면에서 동적 import 한다.
 
 ## 데이터 원칙
 - 쓰기 권한은 RLS와 RPC(`set_assignments`, `save_bulletin_draft`, `publish_bulletin` 등)가 지킨다. 화면 검사만 믿지 않는다.
@@ -58,6 +63,7 @@ src/
 
 ## UI 규칙
 - 클래스 합성은 `cn` (`@/shared/lib/utils`)
+- 앱 안 링크는 `AppLink` (`@/shared/ui/app-link`)
 - 최소 글자 크기 16px (`text-base`). 인쇄용 주보 면은 pt 단위로 예외
 - 터치 영역 최소 44px (`h-11`)
 - 공개 화면은 로그인 없이 읽기 전용, 편집은 로그인한 편집자만
@@ -67,6 +73,6 @@ src/
 pnpm dev    # 개발 서버
 pnpm build  # 프로덕션 빌드
 pnpm lint   # 린트 + 자동 수정
-pnpm type   # 라우트 타입 생성 + 타입 체크
+pnpm type   # 타입 체크
 pnpm test   # 단위 테스트
 ```

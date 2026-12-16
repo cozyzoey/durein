@@ -1,17 +1,14 @@
-'use client'
 
-import { usePathname } from 'next/navigation'
+import { useLocation } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
-import { toast } from 'sonner'
 
 import { APP_VERSION } from '@/shared/config/nav'
-import { createClient } from '@/shared/lib/supabase/client'
 import { Button } from '@/shared/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 import { Textarea } from '@/shared/ui/textarea'
 
 export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
-  const pathname = usePathname()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const [open, setOpen] = useState(false)
   const [content, setContent] = useState('')
   const [trap, setTrap] = useState('')
@@ -25,6 +22,7 @@ export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
       return
     }
     setSending(true)
+    const [{ createClient }, { toast }] = await Promise.all([import('@/shared/lib/supabase/client'), import('sonner')])
     const { error } = await createClient().rpc('submit_feedback', {
       p_content: content,
       p_page_url: pathname,

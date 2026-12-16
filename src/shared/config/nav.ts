@@ -26,4 +26,4 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/settings', label: '설정', icon: Settings, match: '/settings', minRole: 'editor' },
 ]
 
-export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0'
+export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0'

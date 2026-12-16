@@ -1,7 +1,6 @@
-'use client'
 
 import { Menu } from 'lucide-react'
-import Link from 'next/link'
+import { AppLink } from '@/shared/ui/app-link'
 import { type ReactNode, useState } from 'react'
 
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
@@ -20,7 +19,7 @@ export function MobileNav({ items, viewerBox }: { items: ShellNavItem[]; viewerB
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {primary.map((item) => (
-          <Link
+          <AppLink
             key={item.href}
             href={item.href}
             className={cn(
@@ -30,7 +29,7 @@ export function MobileNav({ items, viewerBox }: { items: ShellNavItem[]; viewerB
           >
             {item.icon}
             {item.label}
-          </Link>
+          </AppLink>
         ))}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>

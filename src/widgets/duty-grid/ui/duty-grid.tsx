@@ -1,33 +1,33 @@
-'use client'
 
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Pencil, Plus, Search } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useRouter } from '@tanstack/react-router'
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import { actualDate, buildGroups, type GridColumn, matchesQuery, toCsv, valueMap } from '@/entities/duty/model/grid'
 import { PERIOD_LABELS, type Period, periodFor, periodKind } from '@/entities/duty/model/period'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
-import { reorderRoles, setDatesStatus, upsertDate } from '@/features/duty-edit/api/mutations'
 import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
+import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
+import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu'
 import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
 import { Switch } from '@/shared/ui/switch'
 
-import { CellDialog, type CellTarget } from './cell-dialog'
-import { RoleDialog, type RoleDraft } from './role-dialog'
+import type { CellTarget } from './cell-dialog'
+import type { RoleDraft } from './role-dialog'
+
+const CellDialog = lazy(() => import('./cell-dialog').then((m) => ({ default: m.CellDialog })))
+const RoleDialog = lazy(() => import('./role-dialog').then((m) => ({ default: m.RoleDialog })))
+const ColumnMenu = lazy(() => import('./column-menu').then((m) => ({ default: m.ColumnMenu })))
+const DateDialogs = lazy(() => import('./date-dialogs').then((m) => ({ default: m.DateDialogs })))
+
+function mutations() {
+  return import('@/features/duty-edit/api/mutations')
+}
+
+type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
 export type DutyGridProps = {
   boardId: BoardId
@@ -44,12 +44,13 @@ export type DutyGridProps = {
   to: string
 }
 
-function periodHref(boardId: BoardId, year: number, period: Period) {
-  return `/roster/${boardId}?year=${year}&period=${period}`
+function periodHref(base: string, year: number, period: Period) {
+  return `${base}?year=${year}&period=${period}`
 }
 
 export function DutyGrid(props: DutyGridProps) {
   const { boardId, roles, columns, canEdit, today, year, period, from, to } = props
+  const base = canEdit ? `/roster/${boardId}/edit` : `/roster/${boardId}`
   const router = useRouter()
   const [pending, start] = useTransition()
   const [editing, setEditing] = useState(false)
@@ -57,8 +58,7 @@ export function DutyGrid(props: DutyGridProps) {
   const [values, setValues] = useState(() => valueMap(props.assignments))
   const [cell, setCell] = useState<CellTarget | null>(null)
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
-  const [labelFor, setLabelFor] = useState<{ date: string; label: string } | null>(null)
-  const [newColumn, setNewColumn] = useState<{ date: string; label: string } | null>(null)
+  const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
   const [source, setSource] = useState(props.assignments)
@@ -93,7 +93,7 @@ export function DutyGrid(props: DutyGridProps) {
   }
 
   function refresh() {
-    start(() => router.refresh())
+    start(() => router.invalidate())
   }
 
   function applyLocal(items: { role_id: string; date: string; value: string }[]) {
@@ -111,20 +111,20 @@ export function DutyGrid(props: DutyGridProps) {
 
   async function changeStatus(dates: string[], status: 'draft' | 'published') {
     try {
-      await setDatesStatus(boardId, dates, status)
-      toast.success(status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.')
+      await (await mutations()).setDatesStatus(boardId, dates, status)
+      void notify('success', status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.')
       refresh()
     } catch {
-      toast.error('바꾸지 못했어요.')
+      void notify('error', '바꾸지 못했어요.')
     }
   }
 
   async function saveDate(date: string, patch: { label?: string | null; skip?: boolean }) {
     try {
-      await upsertDate(boardId, date, patch)
+      await (await mutations()).upsertDate(boardId, date, patch)
       refresh()
     } catch {
-      toast.error('저장하지 못했어요.')
+      void notify('error', '저장하지 못했어요.')
     }
   }
 
@@ -135,10 +135,10 @@ export function DutyGrid(props: DutyGridProps) {
     if (target < 0 || target >= ordered.length) return
     ;[ordered[index], ordered[target]] = [ordered[target], ordered[index]]
     try {
-      await reorderRoles(ordered.map((r, i) => ({ id: r.id, sort: (i + 1) * 10 })))
+      await (await mutations()).reorderRoles(ordered.map((r, i) => ({ id: r.id, sort: (i + 1) * 10 })))
       refresh()
     } catch {
-      toast.error('순서를 바꾸지 못했어요.')
+      void notify('error', '순서를 바꾸지 못했어요.')
     }
   }
 
@@ -161,31 +161,31 @@ export function DutyGrid(props: DutyGridProps) {
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
         <div className="flex items-center rounded-md border">
           <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
-            <Link href={periodHref(boardId, period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year, prevPeriod(period))}>
+            <AppLink href={periodHref(base, period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year, prevPeriod(period))}>
               <ChevronLeft />
-            </Link>
+            </AppLink>
           </Button>
           <span className="min-w-28 text-center text-base font-semibold">
             {year}년 {PERIOD_LABELS[period]}
           </span>
           <Button asChild variant="ghost" size="icon" className="size-11" aria-label="다음">
-            <Link href={periodHref(boardId, period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year, nextPeriod(period))}>
+            <AppLink href={periodHref(base, period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year, nextPeriod(period))}>
               <ChevronRight />
-            </Link>
+            </AppLink>
           </Button>
         </div>
         <div className="flex rounded-md border p-0.5" role="group" aria-label="기간">
           {(['q', 'h', 'y'] as const).map((k) => (
-            <Link
+            <AppLink
               key={k}
-              href={periodHref(boardId, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
+              href={periodHref(base, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
               className={cn(
                 'flex h-10 items-center rounded px-3 text-base',
                 k === kind ? 'bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground',
               )}
             >
               {k === 'q' ? '분기' : k === 'h' ? '반기' : '1년'}
-            </Link>
+            </AppLink>
           ))}
         </div>
         <div className="relative min-w-48 flex-1 sm:max-w-xs">
@@ -220,7 +220,7 @@ export function DutyGrid(props: DutyGridProps) {
             <Button variant="outline" className="h-11 text-base" onClick={() => setRoleDraft({ board_id: boardId, sort: (roles.at(-1)?.sort ?? 0) + 10 })}>
               <Plus /> 역할 추가
             </Button>
-            <Button variant="outline" className="h-11 text-base" onClick={() => setNewColumn({ date: today, label: '' })}>
+            <Button variant="outline" className="h-11 text-base" onClick={() => setDateDialog({ kind: 'new', date: today, label: '' })}>
               <Plus /> 특별 날짜 열
             </Button>
             <Button className="h-11 text-base" disabled={drafts.length === 0 || pending} onClick={() => changeStatus(drafts, 'published')}>
@@ -265,21 +265,15 @@ export function DutyGrid(props: DutyGridProps) {
                     )}
                   >
                     {editing ? (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger className="w-full rounded px-1 py-0.5 hover:bg-accent">{header}</DropdownMenuTrigger>
-                        <DropdownMenuContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
-                          {column.status === 'draft' ? (
-                            <DropdownMenuItem onSelect={() => changeStatus([column.date], 'published')}>이 주 공개</DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem onSelect={() => changeStatus([column.date], 'draft')}>공개 취소</DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem onSelect={() => setLabelFor({ date: column.date, label: column.label ?? '' })}>
-                            이름 붙이기
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => saveDate(column.date, { skip: true })}>이 열 숨기기</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <Suspense fallback={header}>
+                        <ColumnMenu
+                          header={header}
+                          draft={column.status === 'draft'}
+                          onStatus={(status) => changeStatus([column.date], status)}
+                          onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
+                          onHide={() => saveDate(column.date, { skip: true })}
+                        />
+                      </Suspense>
                     ) : (
                       header
                     )}
@@ -385,81 +379,27 @@ export function DutyGrid(props: DutyGridProps) {
         {canEdit && <Badge variant="outline">편집자에게만 공개 전 주가 보여요</Badge>}
       </div>
 
-      <CellDialog
-        target={cell}
-        onClose={() => setCell(null)}
-        editable={editing}
-        suggestions={cell ? suggestionsFor(cell.role.id, props.suggestions, values) : []}
-        columns={columns}
-        valueAt={valueAt}
-        onSaved={applyLocal}
-      />
-      <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} groups={groupNames} />
-      <Dialog open={!!labelFor} onOpenChange={(open) => !open && setLabelFor(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-lg">{labelFor && shortDateWithDay(labelFor.date)} 이름</DialogTitle>
-          </DialogHeader>
-          <Input
-            value={labelFor?.label ?? ''}
-            onChange={(e) => labelFor && setLabelFor({ ...labelFor, label: e.target.value })}
-            placeholder="예: 성탄절, 신년부흥회"
-            className="h-11 text-base"
+      <Suspense>
+        {cell && (
+          <CellDialog
+            target={cell}
+            onClose={() => setCell(null)}
+            editable={editing}
+            suggestions={suggestionsFor(cell.role.id, props.suggestions, values)}
+            columns={columns}
+            valueAt={valueAt}
+            onSaved={applyLocal}
           />
-          <DialogFooter>
-            <Button
-              className="h-11 text-base"
-              onClick={() => {
-                if (labelFor) void saveDate(labelFor.date, { label: labelFor.label.trim() || null })
-                setLabelFor(null)
-              }}
-            >
-              저장
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={!!newColumn} onOpenChange={(open) => !open && setNewColumn(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-lg">특별 날짜 열 추가</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="new-col-date" className="text-base">
-              날짜
-            </Label>
-            <Input
-              id="new-col-date"
-              type="date"
-              value={newColumn?.date ?? ''}
-              onChange={(e) => newColumn && setNewColumn({ ...newColumn, date: e.target.value })}
-              className="h-11 text-base"
-            />
-            <Label htmlFor="new-col-label" className="text-base">
-              이름
-            </Label>
-            <Input
-              id="new-col-label"
-              value={newColumn?.label ?? ''}
-              onChange={(e) => newColumn && setNewColumn({ ...newColumn, label: e.target.value })}
-              placeholder="예: 송구영신예배"
-              className="h-11 text-base"
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              className="h-11 text-base"
-              disabled={!newColumn?.date}
-              onClick={() => {
-                if (newColumn) void saveDate(newColumn.date, { label: newColumn.label.trim() || null, skip: false })
-                setNewColumn(null)
-              }}
-            >
-              추가
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        )}
+        {roleDraft && <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} groups={groupNames} />}
+        {dateDialog && (
+          <DateDialogs
+            state={dateDialog}
+            onClose={() => setDateDialog(null)}
+            onSave={(date, patch) => void saveDate(date, patch)}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

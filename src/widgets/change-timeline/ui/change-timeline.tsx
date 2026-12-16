@@ -1,13 +1,11 @@
-'use client'
 
 import { Undo2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
-import { toast } from 'sonner'
 
 import { type AssignmentChange, BOARD_LABELS, SOURCE_LABELS } from '@/entities/duty/model/types'
-import { revertChange } from '@/features/duty-edit/api/mutations'
 import { shortDateWithDay } from '@/shared/lib/dates'
+import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -75,11 +73,12 @@ export function ChangeTimeline({
   function handleRevert(change: AssignmentChange) {
     start(async () => {
       try {
+        const { revertChange } = await import('@/features/duty-edit/api/mutations')
         await revertChange(change.id)
-        toast.success('되돌렸어요. 되돌린 것도 이력에 남아요.')
-        router.refresh()
+        void notify('success', '되돌렸어요. 되돌린 것도 이력에 남아요.')
+        router.invalidate()
       } catch {
-        toast.error('되돌리지 못했어요.')
+        void notify('error', '되돌리지 못했어요.')
       }
     })
   }

@@ -1,4 +1,3 @@
-'use client'
 
 import type { Block } from '@/entities/bulletin/model/types'
 

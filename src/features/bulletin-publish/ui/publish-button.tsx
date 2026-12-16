@@ -1,7 +1,6 @@
-'use client'
 
 import { Send } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -37,14 +36,14 @@ export function PublishButton({
   function handlePublish() {
     start(async () => {
       await beforePublish()
-      const result = await publishBulletin(bulletinId)
+      const result = await publishBulletin({ data: bulletinId })
       if (!result.ok) {
         toast.error(result.message)
         return
       }
       if (result.pdfError) toast.warning('발행했지만 PDF를 만들지 못했어요. 발행 이력에서 다시 만들 수 있어요.')
       else toast.success('발행했어요. PDF도 만들었어요.')
-      router.push(`/bulletins/${date}`)
+      router.navigate({ href: `/bulletins/${date}?v=${result.versionNo}` })
     })
   }
 

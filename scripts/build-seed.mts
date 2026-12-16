@@ -9,7 +9,7 @@ if (!servingDir || !volunteerDir || !outFile) {
 }
 
 function parseCsv(path: string) {
-  const text = readFileSync(path, 'utf8').replace(/^﻿/, '')
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
   const rows: string[][] = []
   let row: string[] = []
   let field = ''
@@ -62,7 +62,7 @@ function personId(name: string) {
 function personTokens(value: string) {
   return value
     .replace(/^\d+:\s*/, '')
-    .split(/[\/\n,·]+/)
+    .split(/[/\n,·]+/)
     .map((t) => t.trim().replace(/\s*(기도|목사님)$/, ''))
     .filter((t) => /^[가-힣]{2,4}[ABab]?$/.test(t) && !NOT_PEOPLE.has(t) && !/(부|팀|회|식|절)$/.test(t))
     .map((t) => t.replace(/[ab]$/, (c) => c.toUpperCase()))

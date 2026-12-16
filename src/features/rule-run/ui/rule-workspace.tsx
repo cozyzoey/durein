@@ -1,12 +1,12 @@
-'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import { type RoleRule, type RuleSpec, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-spec/model/schema'
 import { formatDateTime, shortDateWithDay } from '@/shared/lib/dates'
+import type { JsonValue } from '@/shared/lib/json'
 import { cn } from '@/shared/lib/utils'
 import {
   AlertDialog,
@@ -30,7 +30,7 @@ export type SavedSpec = {
   id: string
   name: string
   version: number
-  spec: unknown
+  spec: JsonValue
   created_at: string
 }
 
@@ -130,14 +130,14 @@ export function RuleWorkspace({
 
   function save() {
     startTransition(async () => {
-      const result = await saveSpec({ boardId, name, spec: currentSpec(), validFrom: from })
+      const result = await saveSpec({ data: { boardId, name, spec: currentSpec(), validFrom: from } })
       if (!result.ok) {
         toast.error(result.message)
         return
       }
       toast.success(`${name} v${result.version}로 저장했어요.`)
       setSpecId(result.id)
-      router.refresh()
+      router.invalidate()
     })
   }
 
@@ -147,7 +147,7 @@ export function RuleWorkspace({
       return
     }
     startTransition(async () => {
-      const result = await previewRun({ specId, from, to, seed })
+      const result = await previewRun({ data: { specId, from, to, seed } })
       if (!result.ok) {
         toast.error(result.message)
         return
@@ -159,7 +159,7 @@ export function RuleWorkspace({
 
   function apply() {
     startTransition(async () => {
-      const result = await applyRun({ specId, from, to, seed })
+      const result = await applyRun({ data: { specId, from, to, seed } })
       setConfirmOpen(false)
       if (!result.ok) {
         toast.error(result.message)
@@ -167,7 +167,7 @@ export function RuleWorkspace({
       }
       toast.success(result.applied ? `${result.applied}칸을 바꿨어요.` : '바뀐 칸이 없어요.')
       setPreview(null)
-      router.refresh()
+      router.invalidate()
     })
   }
 

@@ -1,9 +1,9 @@
-'use client'
 
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { refreshViewer } from '@/entities/viewer/model/use-viewer'
 import { createClient } from '@/shared/lib/supabase/client'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -42,8 +42,8 @@ export function LoginForm({ next }: { next: string }) {
       toast.error('코드가 맞지 않거나 만료됐어요.')
       return
     }
-    router.replace(next)
-    router.refresh()
+    await refreshViewer()
+    await router.navigate({ href: next, replace: true })
   }
 
   if (sent) {

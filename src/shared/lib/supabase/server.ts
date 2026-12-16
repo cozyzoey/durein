@@ -1,27 +1,28 @@
-import 'server-only'
+import '@tanstack/react-start/server-only'
 
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { getCookies, setCookie, setResponseHeader } from '@tanstack/react-start/server'
+
+import { PRIVATE_CACHE, PUBLIC_CACHE } from '@/shared/config/cache'
 
 import { supabaseKey, supabaseUrl } from './env'
 
-export async function createClient() {
-  const cookieStore = await cookies()
+export function createClient() {
+  setResponseHeader('Cache-Control', PRIVATE_CACHE)
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
-        return cookieStore.getAll()
+        return Object.entries(getCookies()).map(([name, value]) => ({ name, value }))
       },
       setAll(cookiesToSet) {
-        try {
-          for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, options)
-        } catch {}
+        for (const { name, value, options } of cookiesToSet) setCookie(name, value, options)
       },
     },
   })
 }
 
-export function createAnonClient() {
+export function createPublicClient() {
+  setResponseHeader('Cache-Control', PUBLIC_CACHE)
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
@@ -31,3 +32,5 @@ export function createAnonClient() {
     },
   })
 }
+
+export type ServerSupabase = ReturnType<typeof createClient>

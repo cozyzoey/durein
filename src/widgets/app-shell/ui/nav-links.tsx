@@ -1,7 +1,6 @@
-'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { AppLink } from '@/shared/ui/app-link'
+import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { cn } from '@/shared/lib/utils'
@@ -15,7 +14,7 @@ export type ShellNavItem = {
 }
 
 export function useIsActive() {
-  const pathname = usePathname()
+  const pathname = useLocation({ select: (location) => location.pathname })
   return function isActive(match: string) {
     return pathname === match || pathname.startsWith(`${match}/`)
   }
@@ -24,7 +23,7 @@ export function useIsActive() {
 export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavigate?: () => void }) {
   const isActive = useIsActive()
   return items.map((item) => (
-    <Link
+    <AppLink
       key={item.href}
       href={item.href}
       onClick={onNavigate}
@@ -35,6 +34,6 @@ export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavig
     >
       {item.icon}
       {item.label}
-    </Link>
+    </AppLink>
   ))
 }

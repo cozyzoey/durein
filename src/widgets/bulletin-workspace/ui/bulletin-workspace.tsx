@@ -1,4 +1,3 @@
-'use client'
 
 import type { BulletinDoc } from '@/entities/bulletin/model/types'
 import { BulletinEditor } from '@/features/bulletin-editor/ui/bulletin-editor'

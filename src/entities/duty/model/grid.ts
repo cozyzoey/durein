@@ -61,5 +61,5 @@ export function toCsv(groups: GridGroup[], columns: GridColumn[], values: Map<st
       )
     }
   }
-  return `﻿${lines.join('\n')}`
+  return `\uFEFF${lines.join('\n')}`
 }

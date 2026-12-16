@@ -31,7 +31,7 @@ import {
   shiftBlock,
   updateBlock,
 } from '@/entities/bulletin/model/doc'
-import { longKoreanDate } from '@/entities/bulletin/model/issue'
+import { koreanDateLabel } from '@/entities/bulletin/model/issue'
 import {
   type Block,
   type BlockType,
@@ -60,7 +60,12 @@ const SAVE_LABELS: Record<SaveState, string> = {
   conflict: '다른 곳에서 먼저 저장했어요. 새로고침하세요',
 }
 
-export type EditorToolbarContext = { flush: () => Promise<void>; saveState: SaveState; doc: BulletinDoc }
+export type EditorToolbarContext = {
+  flush: () => Promise<void>
+  saveState: SaveState
+  doc: BulletinDoc
+  placement: 'header' | 'bottom'
+}
 
 const collision: CollisionDetection = (args) => {
   const within = pointerWithin(args)
@@ -206,17 +211,18 @@ export function BulletinEditor({
   const currentSide = SIDES[sideIndex]
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur lg:px-6">
-        <Button asChild variant="ghost" size="icon" className="size-11" aria-label="주보 목록">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-28 md:pb-0">
+      <header className="sticky top-0 z-30 flex h-15 items-center gap-1 bg-canvas/90 px-2 backdrop-blur-md lg:px-6">
+        <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="주보 목록">
           <AppLink href="/bulletins">
-            <ArrowLeft />
+            <ArrowLeft className="size-6" />
           </AppLink>
         </Button>
-        <div className="mr-auto min-w-0">
-          <div className="truncate text-lg font-bold">{longKoreanDate(date)} 주보</div>
-          <div className={cn('text-sm', saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-            {issue}호 · {SAVE_LABELS[saveState]}
+        <div className="mr-auto min-w-0 leading-tight">
+          <div className="truncate text-lg font-bold">{koreanDateLabel(date)} 주보</div>
+          <div className={cn('truncate text-base', saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
+            <span className="hidden sm:inline">{issue}호 · </span>
+            {SAVE_LABELS[saveState]}
           </div>
         </div>
         <div className="hidden items-center md:flex">
@@ -227,11 +233,11 @@ export function BulletinEditor({
             <Redo2 />
           </Button>
         </div>
-        <Button variant="outline" className="h-11 text-base" onClick={() => setPreview(true)}>
+        <Button variant="secondary" className="press h-11 rounded-xl px-3.5 text-base" onClick={() => setPreview(true)}>
           <Eye /> 미리보기
           <kbd className="ml-1 hidden rounded border px-1.5 text-xs text-muted-foreground lg:inline">P</kbd>
         </Button>
-        {toolbar?.({ flush, saveState, doc })}
+        <div className="hidden md:block">{toolbar?.({ flush, saveState, doc, placement: 'header' })}</div>
       </header>
 
       <DndContext
@@ -242,7 +248,7 @@ export function BulletinEditor({
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="sticky top-[61px] z-20 border-b bg-background/95 px-3 py-2 backdrop-blur lg:px-6">
+        <div className="sticky top-15 z-20 bg-canvas/90 px-3 pt-1 pb-2 backdrop-blur-md lg:px-6">
           <div role="tablist" aria-label="면" className="hidden gap-2 md:flex">
             {SIDES.map((side, index) => (
               <TabButton
@@ -317,6 +323,12 @@ export function BulletinEditor({
         </SheetRoot>
       </div>
 
+      {toolbar && (
+        <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-b from-canvas/0 to-canvas to-30% px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden">
+          {toolbar({ flush, saveState, doc, placement: 'bottom' })}
+        </div>
+      )}
+
       <PreviewDialog open={preview} onOpenChange={setPreview} doc={doc} printHref={`/print/draft/${bulletinId}`} />
     </div>
   )
@@ -344,8 +356,8 @@ function TabButton({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-base',
-        active ? 'border-primary bg-primary text-primary-foreground' : 'bg-background',
+        'press flex h-11 shrink-0 items-center gap-2 rounded-full border border-transparent px-4 text-base font-semibold',
+        active ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]' : 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
         warn && !active && 'border-destructive text-destructive',
         warn && active && 'ring-2 ring-destructive ring-offset-1',
         isOver && 'ring-2 ring-ring',

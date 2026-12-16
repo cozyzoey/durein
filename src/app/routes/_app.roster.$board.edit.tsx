@@ -45,7 +45,7 @@ function RosterEditPage() {
               <AppLink href={`/settings/duty-pools?board=${data.boardId}`}>후보 풀</AppLink>
             </Button>
             <Button asChild variant="ghost" className="h-11 text-base">
-              <AppLink href={`/roster/${data.boardId}?year=${data.year}&period=${data.period}`}>읽기 화면</AppLink>
+              <AppLink href={`/roster/${data.boardId}`}>읽기 화면</AppLink>
             </Button>
           </>
         }

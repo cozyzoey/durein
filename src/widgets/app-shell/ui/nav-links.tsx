@@ -28,8 +28,8 @@ export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavig
       href={item.href}
       onClick={onNavigate}
       className={cn(
-        'flex h-11 items-center gap-3 rounded-md px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-        isActive(item.match) && 'bg-accent font-semibold text-foreground',
+        'press flex h-11 items-center gap-3 rounded-xl px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+        isActive(item.match) && 'bg-highlight font-semibold text-primary',
       )}
     >
       {item.icon}

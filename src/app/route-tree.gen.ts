@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppMeRouteImport } from './routes/_app.me'
+import { Route as AppMoreRouteImport } from './routes/_app.more'
 import { Route as AppPeopleRouteImport } from './routes/_app.people'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
@@ -66,6 +67,11 @@ const AppHistoryRoute = AppHistoryRouteImport.update({
 const AppMeRoute = AppMeRouteImport.update({
   id: '/me',
   path: '/me',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPeopleRoute = AppPeopleRouteImport.update({
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
+  '/more': typeof AppMoreRoute
   '/people': typeof AppPeopleRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
+  '/more': typeof AppMoreRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/signout': typeof AuthSignoutRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/_app/history': typeof AppHistoryRoute
   '/_app/me': typeof AppMeRoute
+  '/_app/more': typeof AppMoreRoute
   '/_app/people': typeof AppPeopleRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -283,6 +292,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/history'
     | '/me'
+    | '/more'
     | '/people'
     | '/auth/callback'
     | '/auth/confirm'
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/history'
     | '/me'
+    | '/more'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/signout'
@@ -343,6 +354,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/_app/history'
     | '/_app/me'
+    | '/_app/more'
     | '/_app/people'
     | '/auth/callback'
     | '/auth/confirm'
@@ -425,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof AppMeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/people': {
@@ -608,6 +627,7 @@ const AppPeopleRouteWithChildren = AppPeopleRoute._addFileChildren(
 interface AppRouteChildren {
   AppHistoryRoute: typeof AppHistoryRoute
   AppMeRoute: typeof AppMeRoute
+  AppMoreRoute: typeof AppMoreRoute
   AppPeopleRoute: typeof AppPeopleRouteWithChildren
   AppBulletinsNewRoute: typeof AppBulletinsNewRoute
   AppSettingsDutyPoolsRoute: typeof AppSettingsDutyPoolsRoute
@@ -626,6 +646,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppHistoryRoute: AppHistoryRoute,
   AppMeRoute: AppMeRoute,
+  AppMoreRoute: AppMoreRoute,
   AppPeopleRoute: AppPeopleRouteWithChildren,
   AppBulletinsNewRoute: AppBulletinsNewRoute,
   AppSettingsDutyPoolsRoute: AppSettingsDutyPoolsRoute,

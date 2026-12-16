@@ -10,7 +10,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'theme-color', content: '#ffffff' },
+      { name: 'theme-color', content: '#f2f4f6' },
       { name: 'robots', content: 'noindex, nofollow' },
       { name: 'description', content: '두레교회 주보와 섬김표' },
       { title: '두레인' },

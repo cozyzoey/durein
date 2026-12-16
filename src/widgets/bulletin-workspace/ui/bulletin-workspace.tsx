@@ -13,12 +13,13 @@ export function BulletinWorkspace(props: {
   return (
     <BulletinEditor
       {...props}
-      toolbar={({ flush, saveState }) => (
+      toolbar={({ flush, saveState, placement }) => (
         <PublishButton
           bulletinId={props.bulletinId}
           date={props.date}
           beforePublish={flush}
           disabled={saveState === 'conflict'}
+          className={placement === 'bottom' ? 'h-14 w-full rounded-2xl text-[17px] font-bold shadow-[0_8px_20px_rgb(47_98_234/0.28)]' : undefined}
         />
       )}
     />

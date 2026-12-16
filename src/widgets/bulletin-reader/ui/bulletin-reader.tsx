@@ -1,6 +1,7 @@
 import { ChevronRight, Heart } from 'lucide-react'
 import { useState } from 'react'
 
+import { issueDisplay } from '@/entities/bulletin/model/issue'
 import { type Block, type BulletinDoc, type CoverBlock, PANEL_LABELS, SIDES } from '@/entities/bulletin/model/types'
 import { matchesQuery } from '@/entities/duty/model/grid'
 import type { BoardId } from '@/entities/duty/model/types'
@@ -9,7 +10,9 @@ import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
-import { BlockView, SheetRoot, SpreadView } from '@/widgets/bulletin-sheet'
+import { SheetRoot, SpreadView } from '@/widgets/bulletin-sheet'
+
+import { ScreenBlocks } from './screen-blocks'
 
 export type ReaderDuty = { board: BoardId; group: string; role: string; value: string }
 
@@ -60,13 +63,13 @@ export function BulletinReader({
   const index = Math.max(0, tabs.indexOf(current))
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5">
+    <div className="flex flex-col">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 pt-1">
         <section className="enter relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#dfe8fd_0%,var(--color-primary)_45%,#2246a8_100%)] px-5.5 pt-6 pb-5.5 text-primary-foreground shadow-[0_12px_32px_rgb(47_98_234/0.28)]">
           <div className="hero-light pointer-events-none absolute -top-30 -right-22 size-75 rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.38),transparent_70%)]" />
           <div className="relative flex flex-col gap-1.5">
             <span className="text-base font-semibold opacity-90">
-              {latest ? '이번 주' : '지난 주보'} · {cover?.issueLabel || issueLabel}
+              {latest ? '이번 주' : '지난 주보'} · {issueDisplay(cover?.issueLabel || issueLabel)}
             </span>
             <span className="text-[30px] leading-tight font-extrabold tracking-tight">
               {sermon || cover?.motto || cover?.churchName || '두레교회'}
@@ -77,7 +80,7 @@ export function BulletinReader({
         <MyDutyCard duties={duties} latest={latest} />
       </div>
 
-      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-canvas/90 px-5 pt-1 pb-3 backdrop-blur-md">
+      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-canvas/90 px-5 pt-4 pb-3 backdrop-blur-md">
         {mode === 'flow' && tabs.length > 1 && (
           <div role="tablist" className="relative grid flex-1 rounded-2xl bg-border p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
             <span
@@ -112,13 +115,7 @@ export function BulletinReader({
 
       {mode === 'flow' ? (
         <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5">
-          {current?.blocks.map((block) => (
-            <div key={block.id} className="card enter px-5 py-1">
-              <SheetRoot variant="screen">
-                <BlockView block={block} />
-              </SheetRoot>
-            </div>
-          ))}
+          {current && <ScreenBlocks blocks={current.blocks} />}
         </div>
       ) : (
         <div className="flex flex-col gap-6 px-8 pb-6">

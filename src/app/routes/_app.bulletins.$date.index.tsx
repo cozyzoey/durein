@@ -71,12 +71,12 @@ function BulletinPage() {
   const { date } = Route.useParams()
   const { bulletin, version, pdf, dates, duties } = Route.useLoaderData()
   const { viewer } = useViewer()
-  
+
   return (
     <main className="w-full pb-6">
       <BulletinDatePicker date={date} dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()} />
       {version ? (
-        <BulletinReader doc={version.doc} issueLabel={`${bulletin.issue}호`} latest={dates[0] === date} duties={duties} />
+        <BulletinReader doc={version.doc} issueLabel={bulletin.issue} latest={dates[0] === date} duties={duties} />
       ) : (
         <p className="px-5 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
       )}

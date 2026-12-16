@@ -1,0 +1,323 @@
+.sheet {
+  --ink: #141414;
+  --muted: #555;
+  --line: #bdbdbd;
+  --pill: #1f1f1f;
+  color: var(--ink);
+  font-family: var(--font-pretendard), 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.print .panel {
+  box-sizing: border-box;
+  width: 148.5mm;
+  height: 210mm;
+  padding: 10mm 9mm 9mm;
+  overflow: hidden;
+  font-size: calc(9.5pt * var(--scale, 1));
+  background: #fff;
+}
+
+.screen .panel {
+  font-size: 16px;
+  padding: 4px 0 24px;
+}
+
+.panelInner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  min-height: 100%;
+}
+
+.print .panelInner {
+  height: 100%;
+}
+
+.spread {
+  display: flex;
+  width: 297mm;
+  height: 210mm;
+  background: #fff;
+}
+
+.spread > .panel + .panel {
+  border-left: 0.2mm dashed #d4d4d4;
+}
+
+.printPage .spread > .panel + .panel {
+  border-left: none;
+}
+
+.block {
+  break-inside: avoid;
+}
+
+.header {
+  border-bottom: 0.18em solid var(--ink);
+  padding-bottom: 0.35em;
+}
+
+.headerTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+
+.headerTitle {
+  font-size: 1.45em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.headerTime {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.headerLines {
+  margin-top: 0.15em;
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+.order {
+  display: grid;
+  grid-template-columns: 1em minmax(4.2em, auto) 1fr auto;
+  column-gap: 0.45em;
+}
+
+.orderRow {
+  display: contents;
+}
+
+.orderRow > * {
+  padding: 0.22em 0;
+  border-bottom: 0.08em dotted var(--line);
+}
+
+.stand {
+  font-weight: 700;
+  text-align: center;
+}
+
+.orderName {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.orderContent {
+  white-space: pre-line;
+}
+
+.orderBy {
+  text-align: right;
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+.pill {
+  display: inline-block;
+  background: var(--pill);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.1em 0.85em;
+  font-weight: 700;
+  margin-bottom: 0.45em;
+}
+
+.passage + .passage {
+  margin-top: 0.8em;
+}
+
+.verses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12em;
+}
+
+.verse {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+}
+
+.verseNo {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.85em;
+  padding-top: 0.12em;
+}
+
+.text p,
+.text h2,
+.text h3,
+.text ul,
+.text ol {
+  margin: 0;
+}
+
+.text p + p,
+.text ul,
+.text ol {
+  margin-top: 0.3em;
+}
+
+.text h2 {
+  font-size: 1.25em;
+  font-weight: 800;
+}
+
+.text h3 {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.text ul,
+.text ol {
+  padding-left: 1.3em;
+}
+
+.text ul {
+  list-style: disc;
+}
+
+.text ol {
+  list-style: decimal;
+}
+
+.boxed {
+  border: 0.1em solid var(--ink);
+  border-radius: 0.3em;
+  padding: 0.8em 0.9em;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.table th,
+.table td {
+  border: 0.08em solid var(--line);
+  padding: 0.2em 0.35em;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table th {
+  background: #f1f1f1;
+  font-weight: 700;
+}
+
+.table .roleCell {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.blockTitle {
+  font-weight: 800;
+  font-size: 1.15em;
+  margin-bottom: 0.4em;
+}
+
+.news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.newsItem {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+}
+
+.newsNo {
+  font-weight: 700;
+}
+
+.newsSub {
+  color: var(--muted);
+  padding-left: 0.6em;
+  white-space: pre-line;
+}
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.2em;
+  flex: 1;
+}
+
+.denomination {
+  margin-top: 2.5em;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.churchName {
+  font-size: 3.2em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+
+.dateBox {
+  border: 0.14em solid var(--ink);
+  padding: 0.45em 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+}
+
+.dateLabel {
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.motto {
+  max-width: 85%;
+  font-weight: 600;
+  white-space: pre-line;
+}
+
+.coverFooter {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.9em;
+  white-space: pre-line;
+}
+
+.screen .cover {
+  padding: 24px 0;
+}
+
+.screen .denomination {
+  margin-top: 0;
+}
+
+.screen .churchName {
+  font-size: 2.2em;
+}
+
+.empty {
+  color: #a3a3a3;
+}
+
+.measuring .panelInner {
+  height: auto;
+  min-height: 0;
+}
+
+.measuring .cover {
+  flex: none;
+}

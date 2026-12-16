@@ -1,0 +1,25 @@
+export type AppRole = 'pending' | 'editor' | 'admin'
+
+export type Viewer = {
+  userId: string | null
+  email: string | null
+  displayName: string
+  role: AppRole | null
+  isEditor: boolean
+  isAdmin: boolean
+}
+
+export const ANONYMOUS: Viewer = {
+  userId: null,
+  email: null,
+  displayName: '',
+  role: null,
+  isEditor: false,
+  isAdmin: false,
+}
+
+export const ROLE_LABELS: Record<AppRole, string> = {
+  pending: '승인 대기',
+  editor: '편집자',
+  admin: '관리자',
+}

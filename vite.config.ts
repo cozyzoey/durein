@@ -1,17 +1,26 @@
 import tailwindcss from '@tailwindcss/vite'
-import react from '@vitejs/plugin-react'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import viteReact from '@vitejs/plugin-react'
+import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': '/src',
-    },
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-  },
+  server: { port: 3000 },
+  resolve: { tsconfigPaths: true },
+  ssr: { external: ['@sparticuz/chromium', 'puppeteer-core'] },
+  plugins: [
+    tailwindcss(),
+    tanstackStart({
+      router: {
+        entry: 'app/router',
+        routesDirectory: 'app/routes',
+        generatedRouteTree: 'app/route-tree.gen.ts',
+        quoteStyle: 'single',
+        semicolons: false,
+      },
+      start: { entry: 'app/start' },
+    }),
+    nitro({ traceDeps: ['@sparticuz/chromium*', 'puppeteer-core'] }),
+    viteReact(),
+  ],
 })

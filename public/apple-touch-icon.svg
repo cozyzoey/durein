@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
-  <rect width="180" height="180" rx="40" fill="#fde68a"/>
-  <!-- 둥글둥글한 하트 -->
-  <path d="M90 60 C78 48 55 48 55 68 C55 88 74 108 90 125 C106 108 125 88 125 68 C125 48 102 48 90 60 Z" fill="#f59e0b" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-</svg>

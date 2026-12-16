@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { addDays, sundayOnOrBefore } from '@/shared/lib/dates'
+
 import { buildColumns } from '../model/grid'
 import { defaultPeriod, isPeriod, type Period, periodRange } from '../model/period'
 import { type BoardId, cellKey } from '../model/types'
@@ -15,17 +17,22 @@ export function parseBoardSearch(search: Record<string, unknown>): BoardSearch {
   }
 }
 
+export function rollingRange(today: string) {
+  const start = sundayOnOrBefore(today)
+  return { from: addDays(start, -12 * 7), to: addDays(start, 26 * 7) }
+}
+
 export async function loadBoard(
   supabase: SupabaseClient,
   board: BoardId,
-  search: BoardSearch,
+  search: BoardSearch | 'rolling',
   today: string,
   withCandidates: boolean,
 ) {
   const fallback = defaultPeriod(today)
-  const year = search.year ?? fallback.year
-  const period = search.period ?? fallback.period
-  const { from, to } = periodRange(year, period)
+  const year = (search !== 'rolling' && search.year) || fallback.year
+  const period = (search !== 'rolling' && search.period) || fallback.period
+  const { from, to } = search === 'rolling' ? rollingRange(today) : periodRange(year, period)
   const roles = await listRoles(supabase, board)
   const roleIds = roles.map((r) => r.id)
   const [dates, assignments, changed, candidates] = await Promise.all([

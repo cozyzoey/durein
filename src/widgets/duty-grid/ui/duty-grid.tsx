@@ -42,6 +42,7 @@ export type DutyGridProps = {
   period: Period
   from: string
   to: string
+  highlight?: string
 }
 
 function periodHref(base: string, year: number, period: Period) {
@@ -49,7 +50,7 @@ function periodHref(base: string, year: number, period: Period) {
 }
 
 export function DutyGrid(props: DutyGridProps) {
-  const { boardId, roles, columns, canEdit, today, year, period, from, to } = props
+  const { boardId, roles, columns, canEdit, today, year, period, from, to, highlight = '' } = props
   const base = canEdit ? `/roster/${boardId}/edit` : `/roster/${boardId}`
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -158,59 +159,61 @@ export function DutyGrid(props: DutyGridProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
-        <div className="flex items-center rounded-md border">
-          <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
-            <AppLink href={periodHref(base, period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year, prevPeriod(period))}>
-              <ChevronLeft />
-            </AppLink>
-          </Button>
-          <span className="min-w-28 text-center text-base font-semibold">
-            {year}년 {PERIOD_LABELS[period]}
-          </span>
-          <Button asChild variant="ghost" size="icon" className="size-11" aria-label="다음">
-            <AppLink href={periodHref(base, period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year, nextPeriod(period))}>
-              <ChevronRight />
-            </AppLink>
-          </Button>
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
+          <div className="flex items-center rounded-md border">
+            <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
+              <AppLink href={periodHref(base, period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year, prevPeriod(period))}>
+                <ChevronLeft />
+              </AppLink>
+            </Button>
+            <span className="min-w-28 text-center text-base font-semibold">
+              {year}년 {PERIOD_LABELS[period]}
+            </span>
+            <Button asChild variant="ghost" size="icon" className="size-11" aria-label="다음">
+              <AppLink href={periodHref(base, period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year, nextPeriod(period))}>
+                <ChevronRight />
+              </AppLink>
+            </Button>
+          </div>
+          <div className="flex rounded-md border p-0.5" role="group" aria-label="기간">
+            {(['q', 'h', 'y'] as const).map((k) => (
+              <AppLink
+                key={k}
+                href={periodHref(base, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
+                className={cn(
+                  'flex h-10 items-center rounded px-3 text-base',
+                  k === kind ? 'bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {k === 'q' ? '분기' : k === 'h' ? '반기' : '1년'}
+              </AppLink>
+            ))}
+          </div>
+          <div className="relative min-w-48 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="이름으로 내 섬김 찾기"
+              className="h-11 pl-9 text-base"
+              aria-label="이름 찾기"
+            />
+          </div>
+          {searching && <span className="text-base font-semibold">{matchCount}칸</span>}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button variant="ghost" className="h-11 text-base" onClick={downloadCsv}>
+              <Download /> 엑셀(CSV)
+            </Button>
+            {canEdit && (
+              <label className="flex h-11 items-center gap-2 rounded-md border px-3 text-base">
+                <Pencil className="size-4" /> 편집
+                <Switch checked={editing} onCheckedChange={setEditing} aria-label="편집 모드" />
+              </label>
+            )}
+          </div>
         </div>
-        <div className="flex rounded-md border p-0.5" role="group" aria-label="기간">
-          {(['q', 'h', 'y'] as const).map((k) => (
-            <AppLink
-              key={k}
-              href={periodHref(base, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
-              className={cn(
-                'flex h-10 items-center rounded px-3 text-base',
-                k === kind ? 'bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {k === 'q' ? '분기' : k === 'h' ? '반기' : '1년'}
-            </AppLink>
-          ))}
-        </div>
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="이름으로 내 섬김 찾기"
-            className="h-11 pl-9 text-base"
-            aria-label="이름 찾기"
-          />
-        </div>
-        {searching && <span className="text-base font-semibold">{matchCount}칸</span>}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button variant="ghost" className="h-11 text-base" onClick={downloadCsv}>
-            <Download /> 엑셀(CSV)
-          </Button>
-          {canEdit && (
-            <label className="flex h-11 items-center gap-2 rounded-md border px-3 text-base">
-              <Pencil className="size-4" /> 편집
-              <Switch checked={editing} onCheckedChange={setEditing} aria-label="편집 모드" />
-            </label>
-          )}
-        </div>
-      </div>
+      )}
       {editing && (
         <div className="flex flex-wrap items-center gap-2 border-y bg-muted/50 px-4 py-2 lg:px-8">
           <span className="text-base text-muted-foreground">
@@ -231,7 +234,10 @@ export function DutyGrid(props: DutyGridProps) {
       )}
       <div
         ref={scroller}
-        className="relative max-h-[calc(100dvh-12rem)] overflow-auto overscroll-contain border-t lg:max-h-[calc(100dvh-9rem)]"
+        className={cn(
+          'relative overflow-auto overscroll-contain',
+          canEdit ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]' : 'max-h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-12rem)]',
+        )}
       >
         <table className="border-separate border-spacing-0 text-base">
           <thead>
@@ -260,7 +266,7 @@ export function DutyGrid(props: DutyGridProps) {
                     data-date={column.date}
                     className={cn(
                       'sticky top-0 z-20 min-w-[5.5rem] border-b bg-background px-2 py-2 font-normal',
-                      isCurrent && 'bg-highlight',
+                      isCurrent && 'bg-highlight text-primary',
                       isPast && 'text-muted-foreground',
                     )}
                   >
@@ -323,6 +329,7 @@ export function DutyGrid(props: DutyGridProps) {
                       const isCurrent = column.date === currentDate
                       const isPast = column.date < today && !isCurrent
                       const hit = searching && matchesQuery(value, query)
+                      const mine = !canEdit && matchesQuery(value, highlight)
                       const interactive = editing || changed.has(key) || !!value
                       return (
                         <td
@@ -343,13 +350,14 @@ export function DutyGrid(props: DutyGridProps) {
                             className={cn(
                               'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
                               hit && 'bg-highlight font-bold text-highlight-foreground',
+                              mine && 'rounded-lg bg-primary font-bold text-primary-foreground',
                               editing && 'hover:bg-accent',
                               assignment?.out_of_pool && 'italic',
                             )}
                           >
                             {value}
                           </button>
-                          {changed.has(key) && (
+                          {canEdit && changed.has(key) && (
                             <span className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500" aria-label="공개 후 변경됨" />
                           )}
                         </td>
@@ -369,15 +377,14 @@ export function DutyGrid(props: DutyGridProps) {
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm text-muted-foreground lg:px-8">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-sm bg-highlight" /> 이번 주
-        </span>
-        {canEdit && <Badge variant="outline">편집자에게만 공개 전 주가 보여요</Badge>}
-      </div>
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-base text-muted-foreground lg:px-8">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
+          </span>
+          <Badge variant="outline">편집자에게만 공개 전 주가 보여요</Badge>
+        </div>
+      )}
 
       <Suspense>
         {cell && (

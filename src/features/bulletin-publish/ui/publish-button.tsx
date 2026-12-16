@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 import { publishBulletin } from '../api/actions'
@@ -24,11 +25,13 @@ export function PublishButton({
   date,
   beforePublish,
   disabled,
+  className,
 }: {
   bulletinId: string
   date: string
   beforePublish: () => Promise<void>
   disabled?: boolean
+  className?: string
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -50,8 +53,8 @@ export function PublishButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button className="h-11 text-base" disabled={disabled || pending}>
-          <Send /> {pending ? '발행 중' : '발행'}
+        <Button className={cn('press h-11 rounded-xl text-base', className)} disabled={disabled || pending}>
+          <Send /> {pending ? '발행 중' : '발행하기'}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

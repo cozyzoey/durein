@@ -58,12 +58,12 @@ export function BlockCard({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        'group relative rounded-lg border bg-card transition-shadow',
-        open ? 'shadow-md ring-2 ring-ring/40' : 'hover:shadow-sm',
+        'card group relative transition-shadow',
+        open && 'ring-2 ring-ring/40',
         isDragging && 'opacity-40',
       )}
     >
-      <div className="flex items-center gap-1 border-b px-1.5 py-1">
+      <div className="flex items-center gap-1 px-1.5 pt-1">
         <button
           ref={setActivatorNodeRef}
           type="button"
@@ -127,7 +127,7 @@ export function BlockCard({
 
 export function BlockCardOverlay({ block }: { block: Block }) {
   return (
-    <div className="w-80 rounded-lg border bg-card p-3 shadow-xl">
+    <div className="w-80 rounded-[20px] bg-card p-3 shadow-xl">
       <div className="text-base font-semibold">{BLOCK_TYPE_LABELS[block.type]}</div>
     </div>
   )

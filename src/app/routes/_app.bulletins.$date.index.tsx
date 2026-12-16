@@ -1,7 +1,9 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { getBulletinByDate, getVersion, getVersionByNo, pdfPublicUrl } from '@/entities/bulletin/api/queries'
+import { getBulletinByDate, getVersion, getVersionByNo, listBulletins, pdfPublicUrl } from '@/entities/bulletin/api/queries'
+import { listAssignments, listRoles } from '@/entities/duty/api/queries'
+import { BOARD_IDS } from '@/entities/duty/model/types'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
 import { PUBLIC_CACHE } from '@/shared/config/cache'
@@ -10,8 +12,8 @@ import { pageHead } from '@/shared/lib/head'
 import { createPublicClient } from '@/shared/lib/supabase/server'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
-import { BulletinReader } from '@/widgets/bulletin-reader/ui/bulletin-reader'
+import { BulletinDatePicker } from '@/widgets/bulletin-reader/ui/date-picker'
+import { BulletinReader, type ReaderDuty } from '@/widgets/bulletin-reader/ui/bulletin-reader'
 
 const loadBulletin = createServerFn()
   .validator((input: { date: string; v?: number }) => ({
@@ -28,8 +30,25 @@ const loadBulletin = createServerFn()
         : bulletin.current_version_id
           ? await getVersion(supabase, bulletin.current_version_id)
           : null
-    return { bulletin, version, pdf: pdfPublicUrl(supabase, version?.pdf_path ?? null) }
+    const [list, duties] = await Promise.all([listBulletins(supabase), dutiesOn(supabase, date)])
+    return {
+      bulletin,
+      version,
+      pdf: pdfPublicUrl(supabase, version?.pdf_path ?? null),
+      dates: list.filter((b) => b.status === 'published').map((b) => b.date),
+      duties,
+    }
   })
+
+async function dutiesOn(supabase: ReturnType<typeof createPublicClient>, date: string): Promise<ReaderDuty[]> {
+  const roles = (await Promise.all(BOARD_IDS.map((board) => listRoles(supabase, board)))).flat()
+  const byId = new Map(roles.map((r) => [r.id, r]))
+  const assignments = await listAssignments(supabase, roles.map((r) => r.id), date, date)
+  return assignments.flatMap((a) => {
+    const role = byId.get(a.role_id)
+    return role && a.value ? [{ board: role.board_id, group: role.group_name, role: role.name, value: a.value }] : []
+  })
+}
 
 export const Route = createFileRoute('/_app/bulletins/$date/')({
   validateSearch: (search: Record<string, unknown>): { v?: number } => {
@@ -50,46 +69,33 @@ export const Route = createFileRoute('/_app/bulletins/$date/')({
 
 function BulletinPage() {
   const { date } = Route.useParams()
-  const { v } = Route.useSearch()
-  const { bulletin, version, pdf } = Route.useLoaderData()
-  const { viewer, ready } = useViewer()
-
+  const { bulletin, version, pdf, dates, duties } = Route.useLoaderData()
+  const { viewer } = useViewer()
+  
   return (
-    <main className="w-full">
-      <PageHeader
-        title={`${longKoreanDate(date)} 주보`}
-        description={`${bulletin.issue}호${version && v !== undefined ? ` · ${version.version_no}판` : ''}`}
-        actions={
-          <>
-            {pdf && (
-              <Button asChild variant="outline" className="h-11 text-base">
-                <a href={pdf} target="_blank" rel="noreferrer">
-                  인쇄본 PDF
-                </a>
-              </Button>
-            )}
-            {viewer.isEditor && (
-              <>
-                <Button asChild variant="outline" className="h-11 text-base">
-                  <AppLink href={`/bulletins/${date}/history`}>발행 이력</AppLink>
-                </Button>
-                <Button asChild className="h-11 text-base">
-                  <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
-                </Button>
-              </>
-            )}
-            {ready && !viewer.userId && (
-              <Button asChild variant="ghost" className="h-11 text-base">
-                <AppLink href={`/login?next=/bulletins/${date}/edit`}>수정</AppLink>
-              </Button>
-            )}
-          </>
-        }
-      />
+    <main className="w-full pb-6">
+      <BulletinDatePicker date={date} dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()} />
       {version ? (
-        <BulletinReader doc={version.doc} />
+        <BulletinReader doc={version.doc} issueLabel={`${bulletin.issue}호`} latest={dates[0] === date} duties={duties} />
       ) : (
-        <p className="px-4 py-10 text-center text-base text-muted-foreground lg:px-8">아직 발행하지 않은 주보예요.</p>
+        <p className="px-5 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
+      )}
+      {viewer.isEditor && (
+        <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-5">
+          <Button asChild className="press h-11 rounded-xl text-base">
+            <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
+          </Button>
+          <Button asChild variant="secondary" className="press h-11 rounded-xl text-base">
+            <AppLink href={`/bulletins/${date}/history`}>발행 이력</AppLink>
+          </Button>
+          {pdf && (
+            <Button asChild variant="secondary" className="press h-11 rounded-xl text-base">
+              <a href={pdf} target="_blank" rel="noreferrer">
+                인쇄용 PDF
+              </a>
+            </Button>
+          )}
+        </div>
       )}
     </main>
   )

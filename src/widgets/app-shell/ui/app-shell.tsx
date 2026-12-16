@@ -19,8 +19,8 @@ function visibleItems(viewer: Viewer) {
 export function AppShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   const items = visibleItems(viewer).map(({ Icon, ...rest }) => ({ ...rest, icon: <Icon className="size-5" /> }))
   return (
-    <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
+    <div className="flex min-h-dvh bg-canvas">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar shadow-[1px_0_0_var(--border)] lg:flex">
         <AppLink href="/bulletins" className="px-5 py-5 text-xl font-extrabold tracking-tight">
           두레인
         </AppLink>
@@ -38,8 +38,8 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           />
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">{children}</div>
-      <MobileNav items={items} viewerBox={<ViewerBox viewer={viewer} />} />
+      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">{children}</div>
+      <MobileNav items={items} />
     </div>
   )
 }

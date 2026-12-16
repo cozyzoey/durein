@@ -1,0 +1,130 @@
+import { createFileRoute } from '@tanstack/react-router'
+import {
+  CalendarDays,
+  ChevronRight,
+  HandHeart,
+  History,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  Newspaper,
+  Settings,
+  Users,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+
+import { useMyName } from '@/entities/viewer/model/use-my-name'
+import { ROLE_LABELS } from '@/entities/viewer/model/types'
+import { useViewer } from '@/entities/viewer/model/use-viewer'
+import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
+import { NameSheet } from '@/features/my-name/ui/name-sheet'
+import { PUBLIC_CACHE } from '@/shared/config/cache'
+import { pageHead } from '@/shared/lib/head'
+import { cn } from '@/shared/lib/utils'
+import { AppLink } from '@/shared/ui/app-link'
+
+export const Route = createFileRoute('/_app/more')({
+  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
+  head: () => pageHead('전체'),
+  component: MorePage,
+})
+
+const ROW = 'press flex min-h-14 w-full items-center gap-3.5 px-5 text-left text-[17px]'
+
+function RowIcon({ children, tone }: { children: ReactNode; tone: string }) {
+  return <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5', tone)}>{children}</span>
+}
+
+function Chevron() {
+  return <ChevronRight className="size-5 text-muted-foreground/50" aria-hidden />
+}
+
+function LinkRow({ href, icon, tone, label }: { href: string; icon: ReactNode; tone: string; label: string }) {
+  return (
+    <AppLink href={href} className={ROW}>
+      <RowIcon tone={tone}>{icon}</RowIcon>
+      <span className="flex-1">{label}</span>
+      <Chevron />
+    </AppLink>
+  )
+}
+
+function MorePage() {
+  const { viewer, ready } = useViewer()
+  const { name } = useMyName()
+  const initial = name ? name.slice(0, 1) : '?'
+  const profileBody = (
+    <>
+      <span className="flex size-13 shrink-0 items-center justify-center rounded-full bg-highlight text-xl font-extrabold text-primary">{initial}</span>
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className="text-lg font-bold">{name ? `${name}님` : '이름을 알려 주세요'}</span>
+        <span className="text-base text-muted-foreground">
+          {viewer.userId && viewer.role ? `${ROLE_LABELS[viewer.role]} · 내 정보` : '섬김표에서 내 이름을 찾아요'}
+        </span>
+      </span>
+      <Chevron />
+    </>
+  )
+
+  return (
+    <main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-5 pb-8">
+      <h1 className="pt-5 pb-1 text-[28px] font-extrabold tracking-tight">전체</h1>
+      {viewer.userId ? (
+        <AppLink href="/me" className="press card enter flex items-center gap-3.5 px-5 py-4.5">
+          {profileBody}
+        </AppLink>
+      ) : (
+        <NameSheet
+          trigger={
+            <button type="button" className="press card enter flex w-full items-center gap-3.5 px-5 py-4.5 text-left">
+              {profileBody}
+            </button>
+          }
+        />
+      )}
+      {viewer.isEditor && (
+        <section className="card enter py-1.5">
+          <h2 className="px-5 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
+          <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
+          <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
+          <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
+          <LinkRow href="/history" icon={<History />} tone="bg-muted text-muted-foreground" label="변경 이력" />
+          <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
+          <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+        </section>
+      )}
+      <section className="card enter py-1.5">
+        <FeedbackSheet
+          trigger={
+            <button type="button" className={ROW}>
+              <RowIcon tone="bg-orange-50 text-orange-700">
+                <MessageSquare />
+              </RowIcon>
+              <span className="flex-1">의견 보내기</span>
+              <Chevron />
+            </button>
+          }
+        />
+        {ready &&
+          (viewer.userId ? (
+            <form action="/auth/signout" method="post">
+              <button type="submit" className={ROW}>
+                <RowIcon tone="bg-muted text-muted-foreground">
+                  <LogOut />
+                </RowIcon>
+                <span className="flex-1">로그아웃</span>
+              </button>
+            </form>
+          ) : (
+            <AppLink href="/login" className={ROW}>
+              <RowIcon tone="bg-muted text-muted-foreground">
+                <LogIn />
+              </RowIcon>
+              <span className="flex-1">로그인</span>
+              <span className="text-base text-muted-foreground">편집자만</span>
+            </AppLink>
+          ))}
+      </section>
+    </main>
+  )
+}

@@ -10,16 +10,21 @@ import { Button } from '@/shared/ui/button'
 import { AddBlockMenu } from './add-block-menu'
 import { type BlockActions, BlockCard } from './block-card'
 
+function fillLabel(fill: number) {
+  if (fill > 100) return '넘쳐요'
+  if (fill > 95) return '꽉 찼어요'
+  if (fill > 80) return '거의 찼어요'
+  return '여유 있어요'
+}
+
 export function FillBar({ fill }: { fill: number }) {
-  const color = fill > 100 ? 'bg-destructive' : fill > 90 ? 'bg-amber-500' : 'bg-emerald-600'
+  const color = fill > 100 ? 'bg-destructive' : fill > 80 ? 'bg-amber-500' : 'bg-primary'
   return (
-    <div className="flex items-center gap-2" title="A4 인쇄 기준 채움 정도">
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-        <div className={cn('h-full rounded-full', color)} style={{ width: `${Math.min(100, fill)}%` }} />
+    <div className="flex items-center gap-2" title={`A4 한 면 기준 ${fill}% 찼어요`}>
+      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-border">
+        <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${Math.min(100, fill)}%` }} />
       </div>
-      <span className={cn('text-base tabular-nums', fill > 100 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-        {fill}%
-      </span>
+      <span className={cn('text-base', fill > 100 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{fillLabel(fill)}</span>
     </div>
   )
 }
@@ -54,7 +59,7 @@ export function PanelColumn({
     <section
       aria-label={PANEL_LABELS[panel]}
       className={cn(
-        'flex min-w-0 flex-1 flex-col gap-3 rounded-xl border-2 bg-muted/40 p-3',
+        'flex min-w-0 flex-1 flex-col gap-3 rounded-3xl border-2 p-1 md:p-3',
         overflow ? 'border-destructive/60' : 'border-transparent',
         isOver && 'border-dashed border-ring',
       )}
@@ -63,7 +68,7 @@ export function PanelColumn({
         <h2 className="text-lg font-bold">{PANEL_LABELS[panel]}</h2>
         <div className="flex items-center gap-2">
           <FillBar fill={fill} />
-          <div className="flex items-center rounded-md border bg-background">
+          <div className="flex items-center rounded-xl bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]" title="글자 크기">
             <Button variant="ghost" size="icon" className="size-11" aria-label="글자 줄이기" onClick={() => onScale(scale - 0.05)}>
               <Minus />
             </Button>
@@ -107,7 +112,7 @@ export function PanelColumn({
       <AddBlockMenu
         onPick={(type) => onAdd(blocks.length, type)}
         trigger={
-          <Button variant="outline" className="h-11 border-dashed text-base">
+          <Button variant="outline" className="press h-14 rounded-[20px] border-2 border-dashed bg-transparent text-base font-semibold text-muted-foreground shadow-none">
             <Plus /> 블록 추가
           </Button>
         }

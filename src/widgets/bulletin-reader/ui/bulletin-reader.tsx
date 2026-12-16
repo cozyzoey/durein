@@ -26,6 +26,13 @@ function readerTabs(doc: BulletinDoc): Tab[] {
   ].filter((tab) => tab.blocks.length > 0)
 }
 
+function orderContent(doc: BulletinDoc, name: string) {
+  return doc.panels.day
+    .flatMap((b) => (b.type === 'order' ? b.rows : []))
+    .find((r) => r.name.replace(/\s/g, '') === name && r.content.trim())
+    ?.content.trim()
+}
+
 function coverOf(doc: BulletinDoc) {
   return Object.values(doc.panels)
     .flat()
@@ -47,6 +54,8 @@ export function BulletinReader({
   const [active, setActive] = useState(tabs[0]?.key ?? 'day')
   const [mode, setMode] = useState<'flow' | 'a4'>('flow')
   const cover = coverOf(doc)
+  const sermon = orderContent(doc, '설교')
+  const subline = sermon ? orderContent(doc, '성경봉독') : cover?.motto && cover.churchName
   const current = tabs.find((t) => t.key === active) ?? tabs[0]
   const index = Math.max(0, tabs.indexOf(current))
 
@@ -59,8 +68,10 @@ export function BulletinReader({
             <span className="text-base font-semibold opacity-90">
               {latest ? '이번 주' : '지난 주보'} · {cover?.issueLabel || issueLabel}
             </span>
-            <span className="text-[30px] leading-tight font-extrabold tracking-tight">{cover?.motto || cover?.churchName || '두레교회'}</span>
-            {cover?.motto && <span className="text-base opacity-90">{cover.churchName}</span>}
+            <span className="text-[30px] leading-tight font-extrabold tracking-tight">
+              {sermon || cover?.motto || cover?.churchName || '두레교회'}
+            </span>
+            {subline && <span className="text-base opacity-90">{subline}</span>}
           </div>
         </section>
         <MyDutyCard duties={duties} latest={latest} />

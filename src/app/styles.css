@@ -102,14 +102,38 @@
 }
 
 @utility enter {
-  animation: enter 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  &:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  &:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  &:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  &:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  &:nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+}
+
+@utility hero-tint {
+  background: linear-gradient(180deg, var(--highlight) 0%, var(--background) 100%);
+}
+
+@utility sheet-spring {
+  --tw-ease: cubic-bezier(0.32, 1.2, 0.5, 1);
+  --tw-animation-duration: 460ms;
 }
 
 @utility hero-light {
   animation: hero-light 12s ease-in-out infinite;
 }
 
-@keyframes enter {
+@keyframes rise {
   from {
     opacity: 0;
     transform: translateY(10px);

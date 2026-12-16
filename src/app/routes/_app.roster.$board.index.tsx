@@ -30,10 +30,10 @@ function RosterPage() {
   const { viewer } = useViewer()
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col pb-6">
-      <header className="flex items-center justify-between px-5 pt-5 pb-3">
+      <header className="flex items-center justify-between px-4 pt-5 pb-3">
         <h1 className="text-[28px] font-extrabold tracking-tight">{BOARD_LABELS[data.boardId]}</h1>
         {viewer.isEditor && (
-          <AppLink href={`/roster/${data.boardId}/edit`} className="press flex h-10 items-center rounded-xl bg-card px-4 text-base font-semibold shadow-[0_1px_3px_rgb(25_31_40/0.08)]">
+          <AppLink href={`/roster/${data.boardId}/edit`} className="press flex h-11 items-center rounded-xl bg-muted px-4 text-base font-semibold">
             편집
           </AppLink>
         )}

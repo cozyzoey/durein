@@ -76,12 +76,12 @@ function BulletinPage() {
     <main className="w-full pb-6">
       <BulletinDatePicker date={date} dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()} />
       {version ? (
-        <BulletinReader doc={version.doc} issueLabel={bulletin.issue} latest={dates[0] === date} duties={duties} />
+        <BulletinReader key={version.id} doc={version.doc} issueLabel={bulletin.issue} latest={dates[0] === date} duties={duties} />
       ) : (
-        <p className="px-5 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
+        <p className="px-4 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
       )}
       {viewer.isEditor && (
-        <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-5">
+        <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4">
           <Button asChild className="press h-11 rounded-xl text-base">
             <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
           </Button>

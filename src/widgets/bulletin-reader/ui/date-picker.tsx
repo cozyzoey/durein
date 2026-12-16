@@ -37,7 +37,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
   }
 
   return (
-    <div className="sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-canvas/90 px-2 backdrop-blur-md">
+    <div className="sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background/95 px-2 backdrop-blur-md">
       <button
         type="button"
         onClick={() => go(older)}
@@ -52,13 +52,13 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
           <button
             type="button"
             aria-label="주보 날짜 고르기"
-            className="press flex h-11 items-center gap-1.5 rounded-xl bg-card px-3.5 text-lg font-bold shadow-[0_1px_3px_rgb(25_31_40/0.08)]"
+            className="press flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-lg font-bold"
           >
             {m}월 {d}일
             <ChevronDown className="size-4.5 text-muted-foreground" />
           </button>
         </SheetTrigger>
-        <SheetContent side="bottom" showCloseButton={false} className="mx-auto max-w-lg gap-0 rounded-t-[28px] border-0 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <SheetContent side="bottom" showCloseButton={false} className="mx-auto max-w-lg gap-0 rounded-t-[28px] border-0 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" />
           <div className="mb-3 flex items-center justify-between">
             <SheetTitle className="text-[22px] font-bold">주보 고르기</SheetTitle>

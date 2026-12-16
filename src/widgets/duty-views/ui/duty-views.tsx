@@ -7,6 +7,7 @@ import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { parseIsoDate, shortDate } from '@/shared/lib/dates'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
+import { ChoiceTabs } from '@/shared/ui/choice-tabs'
 import { DutyGrid, type DutyGridProps } from '@/widgets/duty-grid/ui/duty-grid'
 
 type View = 'mine' | 'week' | 'table'
@@ -29,33 +30,17 @@ function daysBetween(from: string, to: string) {
 export function DutyViews(props: DutyGridProps) {
   const [view, setView] = useState<View>('mine')
   const word = props.boardId === 'serving' ? '섬김' : '봉사'
-  const index = VIEWS.findIndex((v) => v.key === view)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-5 pb-3">
-        <div role="tablist" className="relative grid grid-cols-3 rounded-2xl bg-border p-1">
-          <span
-            aria-hidden
-            className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl bg-card shadow-[0_1px_3px_rgb(25_31_40/0.12)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-            style={{ transform: `translateX(${index * 100}%)` }}
-          />
-          {VIEWS.map((v) => (
-            <button
-              key={v.key}
-              role="tab"
-              aria-selected={v.key === view}
-              onClick={() => setView(v.key)}
-              className={cn('relative h-10 text-base font-medium text-muted-foreground', v.key === view && 'font-bold text-foreground')}
-            >
-              {v.label(word)}
-            </button>
-          ))}
-        </div>
+      <div className="sticky top-0 z-20 bg-background/95 px-4 pt-1 pb-3 backdrop-blur-md">
+        <ChoiceTabs items={VIEWS.map((v) => ({ key: v.key, label: v.label(word) }))} value={view} onChange={setView} />
       </div>
-      {view === 'mine' && <MineView {...props} word={word} />}
-      {view === 'week' && <WeekView {...props} />}
-      {view === 'table' && <TableView {...props} />}
+      <div key={view} className="flex min-h-0 flex-1 flex-col">
+        {view === 'mine' && <MineView {...props} word={word} />}
+        {view === 'week' && <WeekView {...props} />}
+        {view === 'table' && <TableView {...props} />}
+      </div>
     </div>
   )
 }
@@ -77,8 +62,8 @@ function MineView({ roles, assignments, today, boardId, word }: DutyGridProps & 
 
   if (!name) {
     return (
-      <div className="px-5">
-        <div className="card enter flex flex-col items-center gap-2 px-5 py-7 text-center">
+      <div className="px-4">
+        <div className="enter flex flex-col items-center gap-2 py-14 text-center">
           <span className="text-xl font-bold">이름을 알려 주세요</span>
           <span className="text-base text-muted-foreground">{BOARD_LABELS[boardId]}에서 내 이름을 찾아 드려요</span>
           <NameSheet
@@ -109,15 +94,15 @@ function MineView({ roles, assignments, today, boardId, word }: DutyGridProps & 
   )
 
   return (
-    <div className="flex flex-col gap-3 px-5">
+    <div className="flex flex-col">
       {next ? (
-        <section className="enter relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#dfe8fd_0%,var(--color-primary)_45%,#2246a8_100%)] p-5.5 text-primary-foreground shadow-[0_12px_32px_rgb(47_98_234/0.28)]">
-          <div className="hero-light pointer-events-none absolute -top-28 -right-20 size-65 rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.35),transparent_70%)]" />
+        <section className="enter hero-tint relative overflow-hidden px-4 pt-6 pb-6.5">
+          <div className="hero-light pointer-events-none absolute -top-30 -right-20 size-65 rounded-full bg-[radial-gradient(circle,rgb(47_98_234/0.22),transparent_70%)]" />
           <div className="relative flex flex-col gap-1">
-            <span className="text-base opacity-90">
+            <span className="text-base text-muted-foreground">
               {name}님의 다음 {word}
             </span>
-            <span className="text-[34px] font-extrabold tracking-tight">
+            <span className="text-[40px] leading-tight font-extrabold tracking-tight text-primary">
               {daysBetween(today, next.date) === 0 ? '오늘' : `${daysBetween(today, next.date)}일 뒤`}
             </span>
             <span className="text-[17px] font-semibold">
@@ -126,18 +111,18 @@ function MineView({ roles, assignments, today, boardId, word }: DutyGridProps & 
           </div>
         </section>
       ) : (
-        <div className="card enter px-5 py-6 text-center text-base text-muted-foreground">
+        <div className="enter px-4 py-8 text-center text-base text-muted-foreground">
           {name}님의 다가오는 {word}이 아직 없어요
         </div>
       )}
       {upcoming.length > 0 && (
-        <section className="card enter py-2">
-          <div className="flex items-center justify-between px-5 pt-3 pb-1">
-            <h2 className="text-lg font-bold">다가오는 {word}</h2>
+        <section className="enter pt-5 pb-3">
+          <div className="flex items-center justify-between px-4 pb-2">
+            <h2 className="text-[22px] font-extrabold tracking-tight">다가오는 {word}</h2>
             {rename}
           </div>
           {upcoming.map((item, i) => (
-            <div key={item.key} className="flex items-center gap-3.5 px-5 py-3">
+            <div key={item.key} className="flex items-center gap-3.5 px-4 py-3">
               <span
                 className={cn(
                   'flex size-13 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted leading-tight',
@@ -155,14 +140,14 @@ function MineView({ roles, assignments, today, boardId, word }: DutyGridProps & 
           ))}
         </section>
       )}
-      {upcoming.length === 0 && <div className="flex justify-end px-1">{rename}</div>}
+      {upcoming.length === 0 && <div className="flex justify-end px-4">{rename}</div>}
       {past.length > 0 && (
         <>
           <button
             type="button"
             onClick={() => setShowPast(!showPast)}
             aria-expanded={showPast}
-            className="press card enter flex items-center justify-between px-5 py-4.5 text-[17px] font-semibold"
+            className="press enter flex items-center justify-between border-t-12 border-muted px-4 py-5.5 text-[17px] font-semibold"
           >
             <span>
               지난 {word} {past.length}번
@@ -170,7 +155,7 @@ function MineView({ roles, assignments, today, boardId, word }: DutyGridProps & 
             <span className="text-base font-normal text-muted-foreground">{showPast ? '접기' : '펼치기'}</span>
           </button>
           {showPast && (
-            <div className="card enter px-5 py-2">
+            <div className="enter px-4 pb-4">
               {past.map((item) => (
                 <div key={item.key} className="flex min-h-12 items-center justify-between border-t border-muted text-base first:border-0">
                   <span className="text-muted-foreground">
@@ -200,7 +185,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
     chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [])
 
-  if (!column) return <p className="px-5 py-10 text-center text-base text-muted-foreground">공개된 주가 없어요.</p>
+  if (!column) return <p className="px-4 py-10 text-center text-base text-muted-foreground">공개된 주가 없어요.</p>
 
   const offset = (c: string) => {
     const weeks = Math.round(daysBetween(initial, c) / 7)
@@ -211,7 +196,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 
   return (
     <div className="flex flex-col">
-      <div ref={chips} className="flex gap-2 overflow-x-auto px-5 pt-1 pb-3.5 [scrollbar-width:none]">
+      <div ref={chips} className="flex gap-2 overflow-x-auto px-4 pt-1 pb-5 [scrollbar-width:none]">
         {columns.map((c) => {
           const active = c.date === date
           return (
@@ -221,7 +206,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
               aria-pressed={active}
               onClick={() => setDate(c.date)}
               className={cn(
-                'press flex h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-card px-2 shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
+                'press flex h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted px-2',
                 active && 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]',
               )}
             >
@@ -231,9 +216,9 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
           )
         })}
       </div>
-      <div key={date} className="flex flex-col gap-3 px-5">
-        <div className="flex items-baseline gap-2">
-          <span className="text-[22px] font-bold">
+      <div key={date} className="flex flex-col">
+        <div className="flex items-baseline gap-2 px-4 pb-2">
+          <span className="text-2xl font-extrabold tracking-tight">
             {monthDay(date).m}월 {monthDay(date).d}일
           </span>
           {column.label && <span className="text-base font-semibold text-primary">{column.label}</span>}
@@ -242,8 +227,8 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
           const rows = group.roles.filter((r) => roleActiveOn(r, date))
           if (rows.length === 0) return null
           return (
-            <section key={group.name + rows[0].id} className="card enter px-5 py-2">
-              {group.name && <h2 className="pt-2.5 pb-1 text-base font-bold text-muted-foreground">{group.name}</h2>}
+            <section key={group.name + rows[0].id} className="enter px-4 pt-5 pb-3 [&+&]:border-t-12 [&+&]:border-muted">
+              {group.name && <h2 className="pb-1 text-base font-bold text-muted-foreground">{group.name}</h2>}
               {rows.map((role) => {
                 const value = values.get(cellKey(role.id, date)) ?? ''
                 const mine = matchesQuery(value, name)
@@ -273,7 +258,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 function TableView(props: DutyGridProps) {
   const { name } = useMyName()
   return (
-    <div className="card enter mx-5 overflow-hidden">
+    <div className="enter overflow-hidden">
       <DutyGrid {...props} canEdit={false} highlight={name} />
     </div>
   )

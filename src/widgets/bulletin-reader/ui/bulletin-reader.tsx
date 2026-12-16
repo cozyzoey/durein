@@ -7,8 +7,8 @@ import { matchesQuery } from '@/entities/duty/model/grid'
 import type { BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
-import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
+import { ChoiceTabs } from '@/shared/ui/choice-tabs'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
 import { SheetRoot, SpreadView } from '@/widgets/bulletin-sheet'
 
@@ -60,61 +60,40 @@ export function BulletinReader({
   const sermon = orderContent(doc, '설교')
   const subline = sermon ? orderContent(doc, '성경봉독') : cover?.motto && cover.churchName
   const current = tabs.find((t) => t.key === active) ?? tabs[0]
-  const index = Math.max(0, tabs.indexOf(current))
 
   return (
     <div className="flex flex-col">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 pt-1">
-        <section className="enter relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#dfe8fd_0%,var(--color-primary)_45%,#2246a8_100%)] px-5.5 pt-6 pb-5.5 text-primary-foreground shadow-[0_12px_32px_rgb(47_98_234/0.28)]">
-          <div className="hero-light pointer-events-none absolute -top-30 -right-22 size-75 rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.38),transparent_70%)]" />
+      <div className="mx-auto flex w-full max-w-xl flex-col">
+        <section className="enter hero-tint relative overflow-hidden px-4 pt-7 pb-7.5">
+          <div className="hero-light pointer-events-none absolute -top-32 -right-22 size-70 rounded-full bg-[radial-gradient(circle,rgb(47_98_234/0.22),transparent_70%)]" />
           <div className="relative flex flex-col gap-1.5">
-            <span className="text-base font-semibold opacity-90">
+            <span className="flex h-7.5 items-center self-start rounded-full bg-primary px-3 text-base font-bold text-primary-foreground">
               {latest ? '이번 주' : '지난 주보'} · {issueDisplay(cover?.issueLabel || issueLabel)}
             </span>
-            <span className="text-[30px] leading-tight font-extrabold tracking-tight">
+            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight">
               {sermon || cover?.motto || cover?.churchName || '두레교회'}
             </span>
-            {subline && <span className="text-base opacity-90">{subline}</span>}
+            {subline && <span className="text-base text-muted-foreground">{subline}</span>}
           </div>
         </section>
-        <MyDutyCard duties={duties} latest={latest} />
+        <MyDutyRow duties={duties} latest={latest} />
       </div>
 
-      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-canvas/90 px-5 pt-4 pb-3 backdrop-blur-md">
+      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/95 px-4 pt-4 pb-3 backdrop-blur-md">
         {mode === 'flow' && tabs.length > 1 && (
-          <div role="tablist" className="relative grid flex-1 rounded-2xl bg-border p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-            <span
-              aria-hidden
-              className="absolute inset-y-1 left-1 rounded-xl bg-card shadow-[0_1px_3px_rgb(25_31_40/0.12)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-              style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${index * 100}%)` }}
-            />
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                role="tab"
-                aria-selected={tab.key === current?.key}
-                onClick={() => setActive(tab.key)}
-                className={cn(
-                  'relative h-10 text-base font-medium text-muted-foreground transition-colors',
-                  tab.key === current?.key && 'font-bold text-foreground',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <ChoiceTabs className="flex-1" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={setActive} />
         )}
         <button
           type="button"
           onClick={() => setMode(mode === 'flow' ? 'a4' : 'flow')}
-          className="press ml-auto hidden h-11 rounded-xl bg-card px-4 text-base font-semibold shadow-[0_1px_3px_rgb(25_31_40/0.08)] lg:block"
+          className="press ml-auto hidden h-12 rounded-[14px] bg-muted px-4 text-base font-semibold lg:block"
         >
           {mode === 'flow' ? 'A4 펼침면' : '한 줄 보기'}
         </button>
       </div>
 
       {mode === 'flow' ? (
-        <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5">
+        <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col divide-y-12 divide-muted">
           {current && <ScreenBlocks blocks={current.blocks} />}
         </div>
       ) : (
@@ -122,7 +101,7 @@ export function BulletinReader({
           {SIDES.map((side) => (
             <div key={side.key} className="mx-auto w-full max-w-5xl">
               <p className="mb-2 text-base font-semibold">{side.label}</p>
-              <div className="card overflow-hidden">
+              <div className="overflow-hidden rounded-2xl shadow-[0_0_0_1px_var(--border)]">
                 <ScaledBox width={297 * MM} height={210 * MM}>
                   <SheetRoot variant="print">
                     <SpreadView doc={doc} side={side.key} />
@@ -137,13 +116,15 @@ export function BulletinReader({
   )
 }
 
-function MyDutyCard({ duties, latest }: { duties: ReaderDuty[]; latest: boolean }) {
+const DUTY_ROW = 'press enter flex w-full items-center gap-3.5 border-b border-muted px-4 py-5 text-left'
+
+function MyDutyRow({ duties, latest }: { duties: ReaderDuty[]; latest: boolean }) {
   const { name } = useMyName()
   if (!name) {
     return (
       <NameSheet
         trigger={
-          <button type="button" className="press card enter flex w-full items-center gap-3.5 px-5 py-4.5 text-left">
+          <button type="button" className={DUTY_ROW}>
             <span className="flex flex-1 flex-col gap-0.5">
               <span className="text-lg font-bold">내 섬김을 먼저 볼까요?</span>
               <span className="text-base text-muted-foreground">이름을 알려 주시면 찾아 드려요</span>
@@ -157,7 +138,7 @@ function MyDutyCard({ duties, latest }: { duties: ReaderDuty[]; latest: boolean 
   const mine = duties.filter((d) => matchesQuery(d.value, name))
   if (mine.length === 0) return null
   return (
-    <AppLink href={`/roster/${mine[0].board}`} className="press card enter flex items-center gap-3.5 px-5 py-4.5">
+    <AppLink href={`/roster/${mine[0].board}`} className={DUTY_ROW}>
       <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-highlight text-primary">
         <Heart className="size-5.5" />
       </span>

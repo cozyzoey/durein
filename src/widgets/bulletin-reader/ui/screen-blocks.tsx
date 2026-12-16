@@ -21,7 +21,7 @@ function groupBlocks(blocks: Block[]) {
 
 export function ScreenBlocks({ blocks }: { blocks: Block[] }) {
   return groupBlocks(blocks).map((group) => (
-    <section key={group.id} className="card enter p-5">
+    <section key={group.id} className="enter px-4 pt-7 pb-8">
       {group.other ? <OtherCard block={group.other} /> : <ServiceCard header={group.header} order={group.order} />}
     </section>
   ))
@@ -58,7 +58,7 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
       {header && (
         <>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[22px] leading-snug font-bold">{header.title}</h2>
+            <h2 className="text-2xl leading-snug font-extrabold tracking-tight">{header.title}</h2>
             {header.time && <span className="shrink-0 text-base font-semibold text-primary">{header.time}</span>}
           </div>
           {header.lines.trim() && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground">{header.lines.trim()}</p>}
@@ -92,7 +92,7 @@ function ScriptureCard({ block }: { block: ScriptureBlock }) {
       {block.passages.map((passage, i) => (
         <div key={passage.id}>
           {i === 0 && <p className="text-base font-semibold text-primary">오늘의 말씀</p>}
-          {passage.label && <h2 className="mt-1 text-xl font-bold">{passage.label}</h2>}
+          {passage.label && <h2 className="mt-1 text-2xl font-extrabold tracking-tight">{passage.label}</h2>}
           <div className="mt-3 flex flex-col gap-2.5">
             {parseVerseLines(passage.verses).map((verse, n) => (
               <p key={n} className="flex gap-2.5 text-[17px] leading-[1.65]">
@@ -111,7 +111,7 @@ function NewsCard({ block }: { block: NewsBlock }) {
   const items = block.items.filter((item) => item.text.trim())
   return (
     <>
-      <h2 className="text-[22px] font-bold">{block.title || '교회소식'}</h2>
+      <h2 className="text-2xl font-extrabold tracking-tight">{block.title || '교회소식'}</h2>
       <ol className="mt-3.5 flex flex-col gap-3.5">
         {items.map((item, i) => {
           const [head, ...rest] = item.text.trim().split('\n')

@@ -24,7 +24,7 @@ export function NameSheet({ trigger }: { trigger: ReactNode }) {
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="bottom" showCloseButton={false} className="mx-auto max-w-lg gap-0 rounded-t-[28px] border-0 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <SheetContent side="bottom" showCloseButton={false} className="mx-auto max-w-lg gap-0 rounded-t-[28px] border-0 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">

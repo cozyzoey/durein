@@ -29,7 +29,7 @@ export const Route = createFileRoute('/_app/more')({
   component: MorePage,
 })
 
-const ROW = 'press flex min-h-14 w-full items-center gap-3.5 px-5 text-left text-[17px]'
+const ROW = 'press flex min-h-15 w-full items-center gap-3.5 px-4 text-left text-[17px]'
 
 function RowIcon({ children, tone }: { children: ReactNode; tone: string }) {
   return <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5', tone)}>{children}</span>
@@ -67,24 +67,24 @@ function MorePage() {
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-5 pb-8">
-      <h1 className="pt-5 pb-1 text-[28px] font-extrabold tracking-tight">전체</h1>
+    <main className="mx-auto flex w-full max-w-lg flex-col pb-8">
+      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight">전체</h1>
       {viewer.userId ? (
-        <AppLink href="/me" className="press card enter flex items-center gap-3.5 px-5 py-4.5">
+        <AppLink href="/me" className="press enter flex items-center gap-3.5 px-4 py-5">
           {profileBody}
         </AppLink>
       ) : (
         <NameSheet
           trigger={
-            <button type="button" className="press card enter flex w-full items-center gap-3.5 px-5 py-4.5 text-left">
+            <button type="button" className="press enter flex w-full items-center gap-3.5 px-4 py-5 text-left">
               {profileBody}
             </button>
           }
         />
       )}
       {viewer.isEditor && (
-        <section className="card enter py-1.5">
-          <h2 className="px-5 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
+        <section className="enter border-t-12 border-muted py-2">
+          <h2 className="px-4 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
           <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
           <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
           <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
@@ -93,7 +93,7 @@ function MorePage() {
           <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
         </section>
       )}
-      <section className="card enter py-1.5">
+      <section className="enter border-t-12 border-muted py-2">
         <FeedbackSheet
           trigger={
             <button type="button" className={ROW}>

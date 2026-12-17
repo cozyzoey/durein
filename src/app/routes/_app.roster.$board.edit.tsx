@@ -44,6 +44,9 @@ function RosterEditPage() {
             <Button asChild variant="outline" className="h-11 text-base">
               <AppLink href={`/settings/duty-pools?board=${data.boardId}`}>후보 풀</AppLink>
             </Button>
+            <Button asChild variant="outline" className="h-11 text-base">
+              <AppLink href={`/roster/${data.boardId}/history`}>변경 이력</AppLink>
+            </Button>
             <Button asChild variant="ghost" className="h-11 text-base">
               <AppLink href={`/roster/${data.boardId}`}>읽기 화면</AppLink>
             </Button>

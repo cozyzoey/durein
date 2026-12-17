@@ -3,7 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
 
-import { type AssignmentChange, BOARD_LABELS, SOURCE_LABELS } from '@/entities/duty/model/types'
+import { type AssignmentChange, SOURCE_LABELS } from '@/entities/duty/model/types'
 import { shortDateWithDay } from '@/shared/lib/dates'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
@@ -58,15 +58,7 @@ function ValueChange({ change }: { change: AssignmentChange }) {
   )
 }
 
-export function ChangeTimeline({
-  changes,
-  canRevert,
-  showBoard = false,
-}: {
-  changes: AssignmentChange[]
-  canRevert: boolean
-  showBoard?: boolean
-}) {
+export function ChangeTimeline({ changes, canRevert }: { changes: AssignmentChange[]; canRevert: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
 
@@ -110,7 +102,6 @@ export function ChangeTimeline({
                         {SOURCE_LABELS[first.source] ?? first.source} {entry.changes.length}칸
                       </span>
                     )}
-                    {showBoard && <Badge variant="outline">{BOARD_LABELS[first.board_id]}</Badge>}
                     {!first.was_published && canRevert && <Badge variant="outline">공개 전</Badge>}
                   </div>
                   <div className="flex flex-col gap-0.5">

@@ -88,7 +88,8 @@ function MorePage() {
           <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
           <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
           <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
-          <LinkRow href="/history" icon={<History />} tone="bg-muted text-muted-foreground" label="변경 이력" />
+          <LinkRow href="/roster/serving/history" icon={<History />} tone="bg-muted text-muted-foreground" label="섬김표 변경 이력" />
+          <LinkRow href="/roster/volunteer/history" icon={<History />} tone="bg-muted text-muted-foreground" label="봉사표 변경 이력" />
           <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
           <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
         </section>

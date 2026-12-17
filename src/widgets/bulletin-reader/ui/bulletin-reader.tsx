@@ -8,6 +8,8 @@ import { BOARD_IDS, type BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { parseIsoDate, shortDate } from '@/shared/lib/dates'
+import { useScrollHidden } from '@/shared/lib/use-scroll-hidden'
+import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
 import { ChoiceTabs } from '@/shared/ui/choice-tabs'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
@@ -67,6 +69,7 @@ export function BulletinReader({
   const sermon = orderContent(doc, '설교')
   const subline = sermon ? orderContent(doc, '성경봉독') : cover?.motto && cover.churchName
   const current = tabs.find((t) => t.key === active) ?? tabs[0]
+  const hidden = useScrollHidden()
 
   return (
     <div className="flex flex-col">
@@ -88,7 +91,12 @@ export function BulletinReader({
         </div>
       </div>
 
-      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/95 px-4 pt-4 pb-3 backdrop-blur-md md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0 lg:backdrop-blur-none">
+      <div
+        className={cn(
+          'sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/80 px-4 py-2 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0 lg:backdrop-blur-none',
+          hidden && '-top-24 md:-top-24',
+        )}
+      >
         {mode === 'flow' && tabs.length > 1 && (
           <ChoiceTabs className="flex-1 md:max-w-140 lg:hidden" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={setActive} />
         )}

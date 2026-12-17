@@ -116,7 +116,7 @@ function Tool({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent [&_svg]:size-5',
+        'flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent [&_svg]:size-5 max-md:[&_svg]:size-6',
         active && 'bg-accent text-foreground',
       )}
     >

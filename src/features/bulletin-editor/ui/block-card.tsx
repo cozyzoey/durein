@@ -72,7 +72,7 @@ export function BlockCard({
           {...attributes}
           {...listeners}
         >
-          <GripVertical className="size-5" />
+          <GripVertical className="size-5 max-md:size-6" />
         </button>
         <button type="button" onClick={onToggle} className="flex h-11 flex-1 items-center gap-2 text-left text-base font-semibold">
           {BLOCK_TYPE_LABELS[block.type]}
@@ -81,7 +81,7 @@ export function BlockCard({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-11" aria-label="블록 메뉴">
-              <MoreHorizontal className="size-5" />
+              <MoreHorizontal className="size-5 max-md:size-6" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">

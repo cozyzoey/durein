@@ -1,0 +1,70 @@
+import { type ReactNode, useRef, useState } from 'react'
+
+import { listChanges } from '@/entities/duty/api/queries'
+import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
+import { useViewer } from '@/entities/viewer/model/use-viewer'
+import { notify } from '@/shared/lib/notify'
+import { Button } from '@/shared/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+
+import { ChangeTimeline } from './change-timeline'
+
+const PAGE = 50
+
+export function HistorySheet({ board, trigger }: { board: BoardId; trigger: ReactNode }) {
+  const { viewer } = useViewer()
+  const [changes, setChanges] = useState<AssignmentChange[] | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const requestId = useRef(0)
+
+  async function load(before?: number) {
+    const id = ++requestId.current
+    setLoading(true)
+    try {
+      const { createClient } = await import('@/shared/lib/supabase/client')
+      const rows = await listChanges(createClient(), { boardId: board, before, limit: PAGE })
+      if (id !== requestId.current) return
+      setChanges((prev) => (before && prev ? [...prev, ...rows] : rows))
+      setHasMore(rows.length === PAGE)
+    } catch {
+      if (id !== requestId.current) return
+      setChanges((prev) => prev ?? [])
+      void notify('error', '변경 이력을 불러오지 못했어요.')
+    } finally {
+      if (id === requestId.current) setLoading(false)
+    }
+  }
+
+  function handleOpenChange(open: boolean) {
+    if (open) void load()
+  }
+
+  return (
+    <Sheet onOpenChange={handleOpenChange}>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetContent className="w-full gap-0 sm:max-w-lg" aria-describedby={undefined}>
+        <SheetHeader className="border-b">
+          <SheetTitle className="text-lg">{BOARD_LABELS[board]} 변경 이력</SheetTitle>
+        </SheetHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          {changes ? (
+            <ChangeTimeline changes={changes} canRevert={viewer.isEditor} onChanged={() => load()} />
+          ) : (
+            <p className="m-auto text-base text-muted-foreground">불러오는 중이에요.</p>
+          )}
+          {changes && hasMore && (
+            <Button
+              variant="outline"
+              className="h-11 self-center text-base"
+              disabled={loading}
+              onClick={() => load(changes.at(-1)!.id)}
+            >
+              더 보기
+            </Button>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

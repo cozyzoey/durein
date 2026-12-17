@@ -70,7 +70,7 @@ export function BulletinReader({
             <span className="flex h-7.5 items-center self-start rounded-full bg-primary px-3 text-base font-bold text-primary-foreground">
               {latest ? '이번 주' : '지난 주보'} · {issueDisplay(cover?.issueLabel || issueLabel)}
             </span>
-            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight">
+            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight break-keep text-balance wrap-break-word">
               {sermon || cover?.motto || cover?.churchName || '두레교회'}
             </span>
             {subline && <span className="text-base text-muted-foreground">{subline}</span>}

@@ -101,7 +101,7 @@ function DutyPoolsPage() {
                     <form action={actions.togglePrimary}>
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="value" value={String(!c.is_primary)} />
-                      <Button variant="ghost" size="icon" className="size-9" aria-label="주담당" title="주담당">
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="주담당" title="주담당">
                         <Star className={cn(c.is_primary && 'fill-amber-400 text-amber-500')} />
                       </Button>
                     </form>
@@ -109,7 +109,7 @@ function DutyPoolsPage() {
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="role_id" value={role.id} />
                       <input type="hidden" name="delta" value="-1" />
-                      <Button variant="ghost" size="icon" className="size-9" aria-label="앞으로" disabled={i === 0}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="앞으로" disabled={i === 0}>
                         <ArrowUp />
                       </Button>
                     </form>
@@ -117,13 +117,13 @@ function DutyPoolsPage() {
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="role_id" value={role.id} />
                       <input type="hidden" name="delta" value="1" />
-                      <Button variant="ghost" size="icon" className="size-9" aria-label="뒤로" disabled={i === list.length - 1}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="뒤로" disabled={i === list.length - 1}>
                         <ArrowDown />
                       </Button>
                     </form>
                     <form action={actions.endCandidate}>
                       <input type="hidden" name="id" value={c.id} />
-                      <Button variant="ghost" size="icon" className="size-9" aria-label="빼기">
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="빼기">
                         <X />
                       </Button>
                     </form>

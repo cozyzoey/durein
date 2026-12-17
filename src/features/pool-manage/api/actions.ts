@@ -12,21 +12,34 @@ export const addCandidate = createServerFn({ method: 'POST' })
   .handler(async ({ data: formData }): Promise<Result> => {
     const { supabase } = await requireEditor()
     const roleId = String(formData.get('role_id') ?? '')
-    const name = String(formData.get('name') ?? '').trim().slice(0, 30)
-    if (!roleId || !name) return { ok: false, message: '이름을 입력해 주세요.' }
-    const { data: unitName } = await supabase.from('unit_names').select('unit_id').eq('name', name).limit(1).maybeSingle()
+    const kind = String(formData.get('kind') ?? '')
+    const value = String(formData.get('value') ?? '').trim().slice(0, 30)
+    if (!roleId || !value) return { ok: false, message: '후보를 골라 주세요.' }
     let ref: { person_id?: string; unit_id?: string; label?: string }
-    if (unitName) ref = { unit_id: unitName.unit_id }
-    else {
-      const { data: person } = await supabase.from('people').select('id').eq('name', name).limit(1).maybeSingle()
-      if (person) ref = { person_id: person.id }
-      else if (formData.get('as') === 'label') ref = { label: name }
-      else {
-        const created = await supabase.from('people').insert({ name }).select('id').single()
-        if (created.error) return { ok: false, message: '사람을 만들지 못했어요.' }
-        ref = { person_id: created.data.id }
-      }
-    }
+    let name = value
+    if (kind === 'person') {
+      const { data: person } = await supabase.from('people').select('id, name').eq('id', value).maybeSingle()
+      if (!person) return { ok: false, message: '등록된 사람이 아니에요.' }
+      ref = { person_id: person.id }
+      name = person.name
+    } else if (kind === 'unit') {
+      const { data: unit } = await supabase.from('units').select('id').eq('id', value).maybeSingle()
+      if (!unit) return { ok: false, message: '등록된 팀·부서가 아니에요.' }
+      ref = { unit_id: unit.id }
+      name = String(formData.get('name') ?? '팀·부서')
+    } else if (kind === 'label') {
+      ref = { label: value }
+    } else return { ok: false, message: '후보를 골라 주세요.' }
+    const column = Object.keys(ref)[0] as keyof typeof ref
+    const { data: existing } = await supabase
+      .from('duty_role_candidates')
+      .select('id')
+      .eq('role_id', roleId)
+      .eq(column, ref[column] as string)
+      .or(`valid_to.is.null,valid_to.gte.${seoulToday()}`)
+      .limit(1)
+      .maybeSingle()
+    if (existing) return { ok: false, message: `${name}은 이미 후보예요.` }
     const { data: last } = await supabase
       .from('duty_role_candidates')
       .select('position')

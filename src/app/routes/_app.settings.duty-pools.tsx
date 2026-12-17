@@ -5,29 +5,36 @@ import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import { listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS, BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { addCandidate, endCandidate, moveCandidate } from '@/features/pool-manage/api/actions'
+import { endCandidate, moveCandidate } from '@/features/pool-manage/api/actions'
+import { type CandidateOption, CandidatePicker } from '@/features/pool-manage/ui/candidate-picker'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { useFormAction } from '@/shared/lib/use-form-action'
 import { cn } from '@/shared/lib/utils'
-import { ActionForm } from '@/shared/ui/action-form'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
 import { PageHeader } from '@/shared/ui/page-header'
 
 type CandidateRow = {
   id: string
   role_id: string
+  person_id: string | null
+  unit_id: string | null
   label: string | null
   position: number
   people: { name: string } | null
   units: { unit_names: { name: string; valid_from: string }[] } | null
 }
 
+const KIND_HINTS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
+
+function latestName(names: { name: string; valid_from: string }[]) {
+  return [...names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0]?.name ?? '?'
+}
+
 function candidateName(c: CandidateRow) {
   if (c.people) return c.people.name
-  if (c.units) return [...c.units.unit_names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0]?.name ?? '?'
+  if (c.units) return latestName(c.units.unit_names)
   return c.label ?? '?'
 }
 
@@ -37,17 +44,31 @@ const loadPools = createServerFn()
     const { supabase } = await guardPage(`/settings/duty-pools?board=${board}`, 'editor')
     const today = seoulToday()
     const roles = await listRoles(supabase, board)
-    const { data } = await supabase
+    const [{ data }, { data: people }, { data: units }] = await Promise.all([
+      supabase
       .from('duty_role_candidates')
-      .select('id, role_id, label, position, people(name), units(unit_names(name, valid_from))')
+      .select('id, role_id, person_id, unit_id, label, position, people(name), units(unit_names(name, valid_from))')
       .in(
         'role_id',
         roles.map((r) => r.id),
       )
       .lte('valid_from', today)
       .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .order('position')
-    return { board, roles, candidates: (data ?? []) as unknown as CandidateRow[] }
+      .order('position'),
+      supabase.from('people').select('id, name').eq('active', true).order('name'),
+      supabase.from('units').select('id, kind, active_to, unit_names(name, valid_from)').or(`active_to.is.null,active_to.gte.${today}`),
+    ])
+    const options: CandidateOption[] = [
+      ...((units ?? []) as { id: string; kind: string; unit_names: { name: string; valid_from: string }[] }[]).map((u) => ({
+        key: `u:${u.id}`,
+        kind: 'unit' as const,
+        id: u.id,
+        name: latestName(u.unit_names),
+        hint: KIND_HINTS[u.kind],
+      })),
+      ...(people ?? []).map((p) => ({ key: `p:${p.id}`, kind: 'person' as const, id: p.id as string, name: p.name as string })),
+    ]
+    return { board, roles, options, candidates: (data ?? []) as unknown as CandidateRow[] }
   })
 
 export const Route = createFileRoute('/_app/settings/duty-pools')({
@@ -59,7 +80,7 @@ export const Route = createFileRoute('/_app/settings/duty-pools')({
 })
 
 function DutyPoolsPage() {
-  const { board, roles, candidates } = Route.useLoaderData()
+  const { board, roles, options, candidates } = Route.useLoaderData()
   const actions = {
     moveCandidate: useFormAction(moveCandidate),
     endCandidate: useFormAction(endCandidate),
@@ -122,13 +143,10 @@ function DutyPoolsPage() {
                 ))}
                 {list.length === 0 && <li className="text-base text-muted-foreground">후보가 없어요.</li>}
               </ol>
-              <ActionForm action={addCandidate} submit="추가">
-                <input type="hidden" name="role_id" value={role.id} />
-                <Input name="name" placeholder="이름이나 팀·부서" className="h-11 w-56 text-base" aria-label="추가할 후보" />
-                <label className="flex h-11 items-center gap-2 text-base">
-                  <input type="checkbox" name="as" value="label" className="size-5" /> 사람이 아닌 글자로
-                </label>
-              </ActionForm>
+              <CandidatePicker
+                roleId={role.id}
+                options={options.filter((o) => !list.some((c) => (o.kind === 'person' ? c.person_id : c.unit_id) === o.id))}
+              />
             </section>
           )
         })}

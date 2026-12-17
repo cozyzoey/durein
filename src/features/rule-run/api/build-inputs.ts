@@ -20,7 +20,7 @@ type CandidateRow = {
   candidate_absences: { date_from: string; date_to: string }[]
 }
 
-export async function buildInputs(supabase: SupabaseClient, boardId: BoardId, spec: RuleSpec, from: string, to: string) {
+export async function loadRoster(supabase: SupabaseClient, boardId: BoardId, from: string) {
   const roles = await listRoles(supabase, boardId)
   const roleIds = roles.map((r) => r.id)
   const { data } = await supabase
@@ -44,6 +44,12 @@ export async function buildInputs(supabase: SupabaseClient, boardId: BoardId, sp
     }
     for (const absence of row.candidate_absences) roster.absences.push({ key, from: absence.date_from, to: absence.date_to })
   }
+  return { roles, roster }
+}
+
+export async function buildInputs(supabase: SupabaseClient, boardId: BoardId, spec: RuleSpec, from: string, to: string) {
+  const { roles, roster } = await loadRoster(supabase, boardId, from)
+  const roleIds = roles.map((r) => r.id)
   for (const rule of spec.roles) {
     if (rule.pool.kind !== 'explicit') continue
     for (const ref of rule.pool.refs) {

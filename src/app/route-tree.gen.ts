@@ -17,6 +17,7 @@ import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppMeRouteImport } from './routes/_app.me'
 import { Route as AppMoreRouteImport } from './routes/_app.more'
 import { Route as AppPeopleRouteImport } from './routes/_app.people'
+import { Route as ApiRuleAssistRouteImport } from './routes/api.rule-assist'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
 import { Route as AuthSignoutRouteImport } from './routes/auth.signout'
@@ -78,6 +79,11 @@ const AppPeopleRoute = AppPeopleRouteImport.update({
   id: '/people',
   path: '/people',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiRuleAssistRoute = ApiRuleAssistRouteImport.update({
+  id: '/api/rule-assist',
+  path: '/api/rule-assist',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
   '/people': typeof AppPeopleRouteWithChildren
+  '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/signout': typeof AuthSignoutRoute
@@ -228,6 +235,7 @@ export interface FileRoutesByTo {
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
+  '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/signout': typeof AuthSignoutRoute
@@ -261,6 +269,7 @@ export interface FileRoutesById {
   '/_app/me': typeof AppMeRoute
   '/_app/more': typeof AppMoreRoute
   '/_app/people': typeof AppPeopleRouteWithChildren
+  '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/auth/signout': typeof AuthSignoutRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/more'
     | '/people'
+    | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/signout'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/me'
     | '/more'
+    | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/signout'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/_app/me'
     | '/_app/more'
     | '/_app/people'
+    | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
     | '/auth/signout'
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  ApiRuleAssistRoute: typeof ApiRuleAssistRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   AuthSignoutRoute: typeof AuthSignoutRoute
@@ -452,6 +465,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/people'
       preLoaderRoute: typeof AppPeopleRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/rule-assist': {
+      id: '/api/rule-assist'
+      path: '/api/rule-assist'
+      fullPath: '/api/rule-assist'
+      preLoaderRoute: typeof ApiRuleAssistRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
       id: '/auth/callback'
@@ -669,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  ApiRuleAssistRoute: ApiRuleAssistRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   AuthSignoutRoute: AuthSignoutRoute,

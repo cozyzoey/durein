@@ -1,0 +1,61 @@
+import type { Provider } from '@supabase/supabase-js'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+
+import { cn } from '@/shared/lib/utils'
+import { createClient } from '@/shared/lib/supabase/client'
+import { supabaseKey, supabaseUrl } from '@/shared/lib/supabase/env'
+import { Button } from '@/shared/ui/button'
+
+const providers = [
+  { id: 'kakao', label: '카카오로 계속하기', className: 'bg-[#FEE500] text-black/85 hover:bg-[#FEE500]/90' },
+  { id: 'google', label: 'Google로 계속하기', className: 'border bg-white text-[#1f1f1f] hover:bg-neutral-50' },
+] as const satisfies { id: Provider; label: string; className: string }[]
+
+export function OAuthButtons({ next }: { next: string }) {
+  const [enabled, setEnabled] = useState<Record<string, boolean>>({})
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey } })
+      .then((res) => (res.ok ? res.json() : { external: {} }))
+      .then((settings: { external?: Record<string, boolean> }) => setEnabled(settings.external ?? {}))
+      .catch(() => setEnabled({}))
+  }, [])
+
+  async function handleSignIn(provider: Provider) {
+    setBusy(true)
+    const redirect = new URL('/auth/callback', window.location.origin)
+    redirect.searchParams.set('next', next)
+    const { error } = await createClient().auth.signInWithOAuth({ provider, options: { redirectTo: redirect.toString() } })
+    if (error) {
+      setBusy(false)
+      toast.error('로그인을 시작하지 못했어요.')
+    }
+  }
+
+  const visible = providers.filter((p) => enabled[p.id])
+  if (visible.length === 0) return null
+
+  return (
+    <div className="flex flex-col gap-3">
+      {visible.map((p) => (
+        <Button
+          key={p.id}
+          type="button"
+          size="lg"
+          disabled={busy}
+          onClick={() => handleSignIn(p.id)}
+          className={cn('h-12 text-base', p.className)}
+        >
+          {p.label}
+        </Button>
+      ))}
+      <div className="flex items-center gap-3 text-base text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        또는 이메일로
+        <span className="h-px flex-1 bg-border" />
+      </div>
+    </div>
+  )
+}

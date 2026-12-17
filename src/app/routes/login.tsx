@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { LoginForm } from '@/features/auth/ui/login-form'
+import { OAuthButtons } from '@/features/auth/ui/oauth-buttons'
 import { pageHead } from '@/shared/lib/head'
 import { safeNext } from '@/shared/lib/safe-next'
 import { AppLink } from '@/shared/ui/app-link'
@@ -22,7 +23,8 @@ function LoginPage() {
         두레인
       </AppLink>
       <h1 className="text-xl font-bold">로그인</h1>
-      {error && <p className="rounded-md bg-destructive/10 p-3 text-base text-destructive">링크가 만료됐어요. 다시 받아 주세요.</p>}
+      {error && <p className="rounded-md bg-destructive/10 p-3 text-base text-destructive">로그인하지 못했어요. 다시 시도해 주세요.</p>}
+      <OAuthButtons next={safeNext(next)} />
       <LoginForm next={safeNext(next)} />
     </main>
   )

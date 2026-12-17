@@ -66,9 +66,13 @@ export const addMember = createServerFn({ method: 'POST' })
   .handler(async ({ data: formData }): Promise<Result> => {
     const { supabase } = await requireEditor()
     const unitId = text(formData, 'unit_id', 40)
+    const personId = text(formData, 'person_id', 40)
     const name = text(formData, 'person', 30)
-    if (!unitId || !name) return { ok: false, message: '이름을 입력해 주세요.' }
-    let { data: person } = await supabase.from('people').select('id').eq('name', name).limit(1).maybeSingle()
+    if (!unitId || (!name && !personId)) return { ok: false, message: '이름을 입력해 주세요.' }
+    let { data: person } = personId
+      ? await supabase.from('people').select('id').eq('id', personId).maybeSingle()
+      : await supabase.from('people').select('id').eq('name', name).limit(1).maybeSingle()
+    if (!person && personId) return { ok: false, message: '등록된 사람이 아니에요.' }
     if (!person) {
       const created = await supabase.from('people').insert({ name }).select('id').single()
       if (created.error) return { ok: false, message: '사람을 만들지 못했어요.' }
@@ -80,7 +84,7 @@ export const addMember = createServerFn({ method: 'POST' })
       valid_from: dateOr(formData, 'from', seoulToday()),
       is_leader: formData.get('leader') === 'on',
   })
-  return error ? { ok: false, message: '추가하지 못했어요.' } : done(`${name}을 추가했어요.`)
+  return error ? { ok: false, message: '추가하지 못했어요.' } : done(name ? `${name}을 추가했어요.` : '소속을 추가했어요.')
   })
 
 export const endMembership = createServerFn({ method: 'POST' })

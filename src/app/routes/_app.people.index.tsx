@@ -3,6 +3,8 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { savePerson } from '@/features/people-manage/api/actions'
+import { type Membership, MembershipEditor, type UnitOption } from '@/features/people-manage/ui/membership-editor'
+import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ActionForm } from '@/shared/ui/action-form'
 import { Badge } from '@/shared/ui/badge'
@@ -14,9 +16,47 @@ const loadPeople = createServerFn()
     const { supabase } = await guardPage('/people', 'editor')
     let request = supabase.from('people').select('id, name, title, active').order('name').limit(500)
     if (q) request = request.ilike('name', `%${q.replace(/[%_]/g, '')}%`)
-    const { data } = await request
-    return (data ?? []) as { id: string; name: string; title: string | null; active: boolean }[]
+    const today = seoulToday()
+    const [{ data }, { data: units }] = await Promise.all([
+      request,
+      supabase
+        .from('units')
+        .select('id, kind, active_to, unit_names(name, valid_from), unit_members(id, person_id, is_leader, valid_from, valid_to)')
+        .or(`active_to.is.null,active_to.gte.${today}`),
+    ])
+    const unitRows = (units ?? []) as unknown as UnitRow[]
+    const memberships = new Map<string, Membership[]>()
+    const options: UnitOption[] = []
+    for (const unit of unitRows) {
+      const name = currentName(unit.unit_names, today)
+      options.push({ key: unit.id, id: unit.id, name, hint: KIND_HINTS[unit.kind] })
+      for (const m of unit.unit_members) {
+        if (m.valid_from > today || (m.valid_to && m.valid_to < today)) continue
+        const list = memberships.get(m.person_id) ?? []
+        list.push({ id: m.id, unitName: name, kind: unit.kind, isLeader: m.is_leader })
+        memberships.set(m.person_id, list)
+      }
+    }
+    const people = (data ?? []) as { id: string; name: string; title: string | null; active: boolean }[]
+    return {
+      units: options.sort((a, b) => a.name.localeCompare(b.name)),
+      people: people.map((p) => ({ ...p, memberships: memberships.get(p.id) ?? [] })),
+    }
   })
+
+type UnitRow = {
+  id: string
+  kind: string
+  unit_names: { name: string; valid_from: string }[]
+  unit_members: { id: string; person_id: string; is_leader: boolean; valid_from: string; valid_to: string | null }[]
+}
+
+const KIND_HINTS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
+
+function currentName(names: { name: string; valid_from: string }[], on: string) {
+  const sorted = [...names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))
+  return (sorted.find((n) => n.valid_from <= on) ?? sorted.at(-1))?.name ?? '이름 없음'
+}
 
 export const Route = createFileRoute('/_app/people/')({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
@@ -28,7 +68,7 @@ export const Route = createFileRoute('/_app/people/')({
 })
 
 function PeoplePage() {
-  const people = Route.useLoaderData()
+  const { people, units } = Route.useLoaderData()
   const { q = '' } = Route.useSearch()
   return (
     <div className="flex flex-col gap-6">
@@ -60,6 +100,7 @@ function PeoplePage() {
               </select>
             </ActionForm>
             {!person.active && <Badge variant="outline">쉼</Badge>}
+            <MembershipEditor personId={person.id} memberships={person.memberships} units={units} />
           </li>
         ))}
       </ul>

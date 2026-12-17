@@ -9,6 +9,13 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant focus-visible {
+  @media (pointer: fine) {
+    &:focus-visible {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -86,6 +93,12 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+  }
+  @media (pointer: coarse) {
+    :focus,
+    :focus-visible {
+      outline: none;
+    }
   }
   body {
     @apply bg-background text-foreground antialiased;

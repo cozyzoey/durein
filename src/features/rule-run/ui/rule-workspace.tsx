@@ -1,6 +1,6 @@
 
-import { useMemo, useState, useTransition } from 'react'
-import { useRouter } from '@tanstack/react-router'
+import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useRouter, useRouterState } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
@@ -25,6 +25,7 @@ import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 
 import { applyRun, previewDraft, saveSpec } from '../api/actions'
+import type { RuleDraftState } from './rule-assistant-sheet'
 import { type Adoption, RuleChat } from './rule-chat'
 
 export type SavedSpec = {
@@ -81,9 +82,10 @@ export function RuleWorkspace({
   const router = useRouter()
   const scheduled = useMemo(() => roles.filter((r) => r.scheduled && !r.valid_to), [roles])
   const roleName = useMemo(() => new Map(roles.map((r) => [r.id, `${r.group_name} ${r.name}`])), [roles])
+  const incoming = useRouterState({ select: (s) => (s.location.state as RuleDraftState).ruleDraft })
   const [specId, setSpecId] = useState(specs[0]?.id ?? '')
   const [name, setName] = useState(specs[0]?.name ?? '기본 규칙')
-  const [spec, setSpec] = useState<RuleSpec>(() => normalize(specs[0]?.spec, scheduled))
+  const [spec, setSpec] = useState<RuleSpec>(() => normalize(incoming?.spec ?? specs[0]?.spec, scheduled))
   const [jsonMode, setJsonMode] = useState(false)
   const [json, setJson] = useState('')
   const [from, setFrom] = useState(defaultFrom)
@@ -91,7 +93,9 @@ export function RuleWorkspace({
   const [seed, setSeed] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [aiNote, setAiNote] = useState<{ prompt: string; summary: string } | null>(null)
+  const [aiNote, setAiNote] = useState<{ prompt: string; summary: string } | null>(
+    incoming ? { prompt: incoming.prompt, summary: incoming.summary } : null,
+  )
   const [pending, startTransition] = useTransition()
 
   function selectSpec(id: string) {
@@ -196,6 +200,14 @@ export function RuleWorkspace({
     return { published, current, next, changes, roleIds }
   }
 
+  useEffect(() => {
+    if (!incoming) return
+    window.history.replaceState({ ...window.history.state, ruleDraft: undefined }, '')
+    runPreview(normalize(incoming.spec, scheduled))
+    document.getElementById('rule-preview')?.scrollIntoView({ behavior: 'smooth' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const diff = buildDiff()
 
   const savedSpec = specs.find((s) => s.id === specId)
@@ -224,7 +236,7 @@ export function RuleWorkspace({
         </p>
       </section>
 
-      <RuleChat boardId={boardId} spec={spec} onAdopt={adopt} />
+      <RuleChat boardId={boardId} spec={spec} onAdopt={adopt} initialMessages={incoming?.messages} />
 
       <section className="flex flex-col gap-4 rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

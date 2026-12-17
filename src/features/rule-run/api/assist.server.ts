@@ -88,6 +88,17 @@ const assignmentsTool = {
   input_schema: toolInputSchema(assignmentsInput),
 } satisfies Anthropic.Beta.BetaTool
 
+async function latestSpec(supabase: Awaited<ReturnType<typeof requireEditor>>['supabase'], boardId: string) {
+  const { data } = await supabase
+    .from('rule_specs')
+    .select('spec')
+    .eq('board_id', boardId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return data?.spec ?? null
+}
+
 async function loadAliases(supabase: Awaited<ReturnType<typeof requireEditor>>['supabase'], today: string) {
   const [{ data: people }, { data: units }] = await Promise.all([
     supabase.from('people').select('id, name'),
@@ -132,7 +143,7 @@ export async function handleAssist(request: Request): Promise<Response> {
   const today = seoulToday()
   const [{ roles, roster }, aliases] = await Promise.all([loadRoster(supabase, boardId, today), loadAliases(supabase, today)])
   const roleIds = roles.map((r) => r.id)
-  const current = ruleSpecSchema.safeParse(parsed.data.spec)
+  const current = ruleSpecSchema.safeParse(parsed.data.spec ?? (await latestSpec(supabase, boardId)))
   const context = buildContext({
     board: BOARD_LABELS[boardId],
     today,

@@ -36,15 +36,9 @@ function RosterEditPage() {
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <PageHeader
         title={`${BOARD_LABELS[data.boardId]} 편집`}
-        description="편집을 켜고 칸을 누르면 고칠 수 있어요. 공개 전 주는 편집자에게만 보여요."
+        description="편집을 켜면 칸 고치기, AI 도우미, 후보 풀, 배정 규칙이 나와요. 공개 전 주는 편집자에게만 보여요."
         actions={
           <>
-            <Button asChild variant="outline" className="h-11 text-base">
-              <AppLink href={`/roster/${data.boardId}/rules`}>배정 규칙</AppLink>
-            </Button>
-            <Button asChild variant="outline" className="h-11 text-base">
-              <AppLink href={`/settings/duty-pools?board=${data.boardId}`}>후보 풀</AppLink>
-            </Button>
             <HistorySheet
               board={data.boardId}
               trigger={

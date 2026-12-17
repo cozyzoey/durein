@@ -1,11 +1,12 @@
 
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Pencil, Plus, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Pencil, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import { actualDate, buildGroups, type GridColumn, matchesQuery, toCsv, valueMap } from '@/entities/duty/model/grid'
 import { PERIOD_LABELS, type Period, periodFor, periodKind } from '@/entities/duty/model/period'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
+import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
@@ -220,6 +221,24 @@ export function DutyGrid(props: DutyGridProps) {
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
           <div className="ml-auto flex flex-wrap gap-2">
+            <RuleAssistantSheet
+              board={boardId}
+              trigger={
+                <Button className="h-11 text-base">
+                  <Sparkles /> AI 도우미
+                </Button>
+              }
+            />
+            <Button asChild variant="outline" className="h-11 text-base">
+              <AppLink href={`/settings/duty-pools?board=${boardId}`}>
+                <Users /> 후보 풀
+              </AppLink>
+            </Button>
+            <Button asChild variant="outline" className="h-11 text-base">
+              <AppLink href={`/roster/${boardId}/rules`}>
+                <ListOrdered /> 배정 규칙
+              </AppLink>
+            </Button>
             <Button variant="outline" className="h-11 text-base" onClick={() => setRoleDraft({ board_id: boardId, sort: (roles.at(-1)?.sort ?? 0) + 10 })}>
               <Plus /> 역할 추가
             </Button>

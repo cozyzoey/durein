@@ -7,6 +7,8 @@ import { Button } from '@/shared/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 import { Textarea } from '@/shared/ui/textarea'
 
+const MAX_LENGTH = 4000
+
 export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const [open, setOpen] = useState(false)
@@ -48,15 +50,21 @@ export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
             <SheetTitle className="text-lg">의견 보내기</SheetTitle>
             <SheetDescription className="text-base">불편한 점이나 바라는 기능을 자유롭게 적어 주세요.</SheetDescription>
           </SheetHeader>
-          <Textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            maxLength={4000}
-            rows={6}
-            className="text-base"
-            aria-label="의견"
-            autoFocus
-          />
+          <div className="flex flex-col gap-1.5">
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              maxLength={MAX_LENGTH}
+              placeholder="예: 섬김표에서 내 이름만 모아 보고 싶어요."
+              className="field-sizing-fixed h-[min(16rem,40dvh)] resize-none rounded-xl px-4 py-3 text-base leading-relaxed md:text-base"
+              aria-label="의견"
+              aria-describedby="feedback-count"
+              autoFocus
+            />
+            <p id="feedback-count" className="text-right text-base text-muted-foreground tabular-nums">
+              {content.length.toLocaleString()} / {MAX_LENGTH.toLocaleString()}
+            </p>
+          </div>
           <input
             tabIndex={-1}
             aria-hidden="true"

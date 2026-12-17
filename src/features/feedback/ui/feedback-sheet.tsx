@@ -56,7 +56,7 @@ export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
               onChange={(e) => setContent(e.target.value)}
               maxLength={MAX_LENGTH}
               placeholder="예: 섬김표에서 내 이름만 모아 보고 싶어요."
-              className="field-sizing-fixed h-[min(16rem,40dvh)] resize-none rounded-xl px-4 py-3 text-base leading-relaxed md:text-base"
+              className="field-sizing-fixed h-[min(10.5rem,27dvh)] resize-none rounded-xl px-4 py-3 text-base leading-relaxed md:text-base"
               aria-label="의견"
               aria-describedby="feedback-count"
               autoFocus

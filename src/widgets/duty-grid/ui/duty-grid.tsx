@@ -156,7 +156,6 @@ export function DutyGrid(props: DutyGridProps) {
 
   const kind = periodKind(period)
   const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
-  const groupNames = [...new Set(roles.map((r) => r.group_name).filter(Boolean))]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -417,7 +416,7 @@ export function DutyGrid(props: DutyGridProps) {
             onSaved={applyLocal}
           />
         )}
-        {roleDraft && <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} groups={groupNames} />}
+        {roleDraft && <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} />}
         {dateDialog && (
           <DateDialogs
             state={dateDialog}

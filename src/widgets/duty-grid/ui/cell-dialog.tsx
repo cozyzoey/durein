@@ -110,7 +110,6 @@ export function CellDialog({
                   onChange={(e) => setValue(e.target.value)}
                   className="h-11 text-base"
                   autoFocus
-                  autoComplete="off"
                 />
                 <Button type="submit" className="h-11 text-base" disabled={busy || value === target.value}>
                   저장

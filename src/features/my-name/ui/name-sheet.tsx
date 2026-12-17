@@ -36,7 +36,6 @@ export function NameSheet({ trigger }: { trigger: ReactNode }) {
             onChange={(e) => setDraft(e.target.value)}
             placeholder="섬김표에 적힌 이름"
             aria-label="이름"
-            autoComplete="name"
             className="h-14 rounded-xl border-0 bg-muted px-4 text-lg shadow-none"
           />
           <Button type="submit" className="press h-14 rounded-2xl text-[17px] font-bold">

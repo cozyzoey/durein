@@ -72,12 +72,3 @@ export const moveCandidate = createServerFn({ method: 'POST' })
     ;[list[index], list[target]] = [list[target], list[index]]
     await Promise.all(list.map((c, i) => supabase.from('duty_role_candidates').update({ position: i }).eq('id', c.id)))
   })
-
-export const togglePrimary = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }) => {
-    const { supabase } = await requireEditor()
-    const id = String(formData.get('id') ?? '')
-    const value = formData.get('value') === 'true'
-    await supabase.from('duty_role_candidates').update({ is_primary: value }).eq('id', id)
-  })

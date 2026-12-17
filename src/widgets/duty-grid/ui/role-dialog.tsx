@@ -27,12 +27,10 @@ export function RoleDialog({
   draft,
   onClose,
   onSaved,
-  groups,
 }: {
   draft: RoleDraft | null
   onClose: () => void
   onSaved: () => void
-  groups: string[]
 }) {
   const [form, setForm] = useState<RoleDraft | null>(draft)
   const [busy, setBusy] = useState(false)
@@ -107,16 +105,10 @@ export function RoleDialog({
             </Label>
             <Input
               id="role-group"
-              list="role-groups"
               value={form.group_name ?? ''}
               onChange={(e) => setForm({ ...form, group_name: e.target.value })}
               className="h-11 text-base"
             />
-            <datalist id="role-groups">
-              {groups.map((g) => (
-                <option key={g} value={g} />
-              ))}
-            </datalist>
           </div>
           <NumberField
             id="role-day"

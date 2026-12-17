@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { ArrowDown, ArrowUp, Star, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, X } from 'lucide-react'
 
 import { listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS, BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { addCandidate, endCandidate, moveCandidate, togglePrimary } from '@/features/pool-manage/api/actions'
+import { addCandidate, endCandidate, moveCandidate } from '@/features/pool-manage/api/actions'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { useFormAction } from '@/shared/lib/use-form-action'
@@ -21,7 +21,6 @@ type CandidateRow = {
   role_id: string
   label: string | null
   position: number
-  is_primary: boolean
   people: { name: string } | null
   units: { unit_names: { name: string; valid_from: string }[] } | null
 }
@@ -40,7 +39,7 @@ const loadPools = createServerFn()
     const roles = await listRoles(supabase, board)
     const { data } = await supabase
       .from('duty_role_candidates')
-      .select('id, role_id, label, position, is_primary, people(name), units(unit_names(name, valid_from))')
+      .select('id, role_id, label, position, people(name), units(unit_names(name, valid_from))')
       .in(
         'role_id',
         roles.map((r) => r.id),
@@ -62,7 +61,6 @@ export const Route = createFileRoute('/_app/settings/duty-pools')({
 function DutyPoolsPage() {
   const { board, roles, candidates } = Route.useLoaderData()
   const actions = {
-    togglePrimary: useFormAction(togglePrimary),
     moveCandidate: useFormAction(moveCandidate),
     endCandidate: useFormAction(endCandidate),
   }
@@ -98,13 +96,6 @@ function DutyPoolsPage() {
                   <li key={c.id} className="flex items-center rounded-full border py-0.5 pl-3 text-base">
                     <span className="mr-1 text-sm text-muted-foreground">{i + 1}</span>
                     {candidateName(c)}
-                    <form action={actions.togglePrimary}>
-                      <input type="hidden" name="id" value={c.id} />
-                      <input type="hidden" name="value" value={String(!c.is_primary)} />
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="주담당" title="주담당">
-                        <Star className={cn(c.is_primary && 'fill-amber-400 text-amber-500')} />
-                      </Button>
-                    </form>
                     <form action={actions.moveCandidate}>
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="role_id" value={role.id} />

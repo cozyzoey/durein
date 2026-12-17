@@ -8,7 +8,7 @@ import { useViewer } from '@/entities/viewer/model/use-viewer'
 import { PUBLIC_CACHE } from '@/shared/config/cache'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
-import { AppLink } from '@/shared/ui/app-link'
+import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { createPublicClient } from '@/shared/lib/supabase/server'
 import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyViews } from '@/widgets/duty-views/ui/duty-views'
@@ -47,14 +47,7 @@ function RosterPage() {
               </button>
             }
           />
-          {viewer.isEditor && (
-            <AppLink
-              href={`/roster/${data.boardId}/edit`}
-              className="press flex h-11 items-center rounded-xl bg-muted px-4 text-base font-semibold md:h-12 md:rounded-[14px] md:bg-highlight md:px-4.5 md:text-[17px] md:font-bold md:text-primary"
-            >
-              편집
-            </AppLink>
-          )}
+          {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
         </div>
       </header>
       <DutyViews key={data.boardId} {...data} canEdit={false} />

@@ -1,5 +1,5 @@
 
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Pencil, Plus, Search, Sparkles, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
@@ -14,7 +14,6 @@ import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { Switch } from '@/shared/ui/switch'
 
 import type { CellTarget } from './cell-dialog'
 import type { RoleDraft } from './role-dialog'
@@ -55,7 +54,7 @@ export function DutyGrid(props: DutyGridProps) {
   const base = canEdit ? `/roster/${boardId}/edit` : `/roster/${boardId}`
   const router = useRouter()
   const [pending, start] = useTransition()
-  const [editing, setEditing] = useState(false)
+  const editing = canEdit
   const [query, setQuery] = useState('')
   const [values, setValues] = useState(() => valueMap(props.assignments))
   const [cell, setCell] = useState<CellTarget | null>(null)
@@ -205,12 +204,6 @@ export function DutyGrid(props: DutyGridProps) {
             <Button variant="ghost" className="h-11 text-base" onClick={downloadCsv}>
               <Download /> 엑셀(CSV)
             </Button>
-            {canEdit && (
-              <label className="flex h-11 items-center gap-2 rounded-md border px-3 text-base">
-                <Pencil className="size-4 max-md:size-5" /> 편집
-                <Switch checked={editing} onCheckedChange={setEditing} aria-label="편집 모드" />
-              </label>
-            )}
           </div>
         </div>
       )}

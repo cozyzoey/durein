@@ -9,9 +9,9 @@ import { Textarea } from '@/shared/ui/textarea'
 import type { AssistEvent } from '../api/assist.server'
 
 type Proposal = Extract<AssistEvent, { type: 'proposal' }>
-type ChatMessage = { role: 'user' | 'assistant'; text: string; proposal?: Proposal; error?: string }
+export type ChatMessage = { role: 'user' | 'assistant'; text: string; proposal?: Proposal; error?: string }
 
-export type Adoption = { spec: RuleSpec; summary: string; prompt: string }
+export type Adoption = { spec: RuleSpec; summary: string; prompt: string; messages: ChatMessage[] }
 
 const EXAMPLES = ['기도는 사회 다음 사람이 맡게 해 줘', '매달 마지막 주일은 연합예배로 비워 줘', '다음 달 반주는 누구야?']
 
@@ -19,8 +19,24 @@ function historyText(message: ChatMessage) {
   return message.proposal ? `${message.text}\n\n[제안한 규칙]\n${message.proposal.summary}` : message.text
 }
 
-export function RuleChat({ boardId, spec, onAdopt }: { boardId: BoardId; spec: RuleSpec; onAdopt: (adoption: Adoption) => void }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+export function RuleChat({
+  boardId,
+  spec,
+  onAdopt,
+  adoptLabel = '이 규칙으로 바꾸고 미리 보기',
+  inSheet = false,
+  initialMessages = [],
+  onMessagesChange,
+}: {
+  boardId: BoardId
+  spec: RuleSpec | null
+  onAdopt: (adoption: Adoption) => void
+  adoptLabel?: string
+  inSheet?: boolean
+  initialMessages?: ChatMessage[]
+  onMessagesChange?: (messages: ChatMessage[]) => void
+}) {
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
@@ -31,6 +47,10 @@ export function RuleChat({ boardId, spec, onAdopt }: { boardId: BoardId; spec: R
   }, [messages])
 
   useEffect(() => () => abortRef.current?.abort(), [])
+
+  useEffect(() => {
+    if (!streaming) onMessagesChange?.(messages.slice(-30))
+  }, [messages, streaming, onMessagesChange])
 
   function updateLast(update: (message: ChatMessage) => ChatMessage) {
     setMessages((prev) => [...prev.slice(0, -1), update(prev[prev.length - 1])])
@@ -89,18 +109,22 @@ export function RuleChat({ boardId, spec, onAdopt }: { boardId: BoardId; spec: R
       .filter((m) => m.role === 'user')
       .map((m) => m.text)
       .join('\n')
-    onAdopt({ spec: proposal.spec, summary: proposal.summary, prompt })
+    onAdopt({ spec: proposal.spec, summary: proposal.summary, prompt, messages })
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
-      <h2 className="text-lg font-semibold">도우미</h2>
+    <section className={cn('flex flex-col gap-3', inSheet ? 'min-h-0 flex-1 p-4' : 'rounded-lg border p-4')}>
+      {!inSheet && <h2 className="text-lg font-semibold">도우미</h2>}
       <p className="text-muted-foreground text-base">
         규칙을 말로 설명하면 규칙을 제안해요. 제안은 저장 전에 미리 볼 수 있어요. 배정이나 사용법도 물어볼 수 있어요. 이름은 가려서 보내요.
       </p>
 
       {messages.length > 0 && (
-        <div ref={listRef} className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto" aria-live="polite">
+        <div
+          ref={listRef}
+          className={cn('flex flex-col gap-3 overflow-y-auto', inSheet ? 'min-h-0 flex-1' : 'max-h-[60vh]')}
+          aria-live="polite"
+        >
           {messages.map((message, index) => (
             <div
               key={index}
@@ -125,7 +149,7 @@ export function RuleChat({ boardId, spec, onAdopt }: { boardId: BoardId; spec: R
                     </ul>
                   )}
                   <Button className="h-11 text-base" onClick={() => adopt(index)} disabled={streaming}>
-                    이 규칙으로 바꾸고 미리 보기
+                    {adoptLabel}
                   </Button>
                 </div>
               )}
@@ -135,8 +159,14 @@ export function RuleChat({ boardId, spec, onAdopt }: { boardId: BoardId; spec: R
         </div>
       )}
 
+      {messages.length > 0 && !streaming && (
+        <Button variant="ghost" className="h-11 self-start text-base" onClick={() => setMessages([])}>
+          대화 지우기
+        </Button>
+      )}
+
       {messages.length === 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className={cn('flex flex-wrap gap-2', inSheet && 'mt-auto')}>
           {EXAMPLES.map((example) => (
             <Button key={example} variant="outline" className="h-11 text-base" onClick={() => send(example)}>
               {example}

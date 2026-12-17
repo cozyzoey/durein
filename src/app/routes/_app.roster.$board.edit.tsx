@@ -6,7 +6,7 @@ import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/typ
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
-import { AppLink } from '@/shared/ui/app-link'
+import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
 import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
@@ -36,7 +36,7 @@ function RosterEditPage() {
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <PageHeader
         title={`${BOARD_LABELS[data.boardId]} 편집`}
-        description="편집을 켜면 칸 고치기, AI 도우미, 후보 풀, 배정 규칙이 나와요. 공개 전 주는 편집자에게만 보여요."
+        description="칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 편집자에게만 보여요."
         actions={
           <>
             <HistorySheet
@@ -47,9 +47,7 @@ function RosterEditPage() {
                 </Button>
               }
             />
-            <Button asChild variant="ghost" className="h-11 text-base">
-              <AppLink href={`/roster/${data.boardId}`}>읽기 화면</AppLink>
-            </Button>
+            <ModeToggle editing href={`/roster/${data.boardId}`} />
           </>
         }
       />

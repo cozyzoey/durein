@@ -1,5 +1,5 @@
 
-import { Undo2 } from 'lucide-react'
+import { Inbox, Undo2 } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
 
@@ -85,7 +85,12 @@ export function ChangeTimeline({
   }
 
   if (changes.length === 0) {
-    return <p className="py-10 text-center text-base text-muted-foreground">변경 이력이 없어요.</p>
+    return (
+      <div className="m-auto flex flex-col items-center gap-3 py-10 text-muted-foreground">
+        <Inbox className="size-10" aria-hidden />
+        <p className="text-base">아직 바뀐 내용이 없어요.</p>
+      </div>
+    )
   }
 
   return (

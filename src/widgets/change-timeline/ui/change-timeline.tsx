@@ -58,7 +58,15 @@ function ValueChange({ change }: { change: AssignmentChange }) {
   )
 }
 
-export function ChangeTimeline({ changes, canRevert }: { changes: AssignmentChange[]; canRevert: boolean }) {
+export function ChangeTimeline({
+  changes,
+  canRevert,
+  onChanged,
+}: {
+  changes: AssignmentChange[]
+  canRevert: boolean
+  onChanged?: () => void
+}) {
   const router = useRouter()
   const [pending, start] = useTransition()
 
@@ -69,6 +77,7 @@ export function ChangeTimeline({ changes, canRevert }: { changes: AssignmentChan
         await revertChange(change.id)
         void notify('success', '되돌렸어요. 되돌린 것도 이력에 남아요.')
         router.invalidate()
+        onChanged?.()
       } catch {
         void notify('error', '되돌리지 못했어요.')
       }

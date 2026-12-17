@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
 import { ROLE_LABELS } from '@/entities/viewer/model/types'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
@@ -22,6 +23,7 @@ import { PUBLIC_CACHE } from '@/shared/config/cache'
 import { pageHead } from '@/shared/lib/head'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
+import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 
 export const Route = createFileRoute('/_app/more')({
   headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
@@ -46,6 +48,23 @@ function LinkRow({ href, icon, tone, label }: { href: string; icon: ReactNode; t
       <span className="flex-1">{label}</span>
       <Chevron />
     </AppLink>
+  )
+}
+
+function HistoryRow({ board }: { board: BoardId }) {
+  return (
+    <HistorySheet
+      board={board}
+      trigger={
+        <button type="button" className={ROW}>
+          <RowIcon tone="bg-muted text-muted-foreground">
+            <History />
+          </RowIcon>
+          <span className="flex-1">{BOARD_LABELS[board]} 변경 이력</span>
+          <Chevron />
+        </button>
+      }
+    />
   )
 }
 
@@ -88,8 +107,8 @@ function MorePage() {
           <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
           <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
           <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
-          <LinkRow href="/roster/serving/history" icon={<History />} tone="bg-muted text-muted-foreground" label="섬김표 변경 이력" />
-          <LinkRow href="/roster/volunteer/history" icon={<History />} tone="bg-muted text-muted-foreground" label="봉사표 변경 이력" />
+          <HistoryRow board="serving" />
+          <HistoryRow board="volunteer" />
           <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
           <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
         </section>

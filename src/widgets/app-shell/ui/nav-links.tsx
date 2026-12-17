@@ -22,10 +22,6 @@ export function useIsActive() {
 
 export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavigate?: () => void }) {
   const isActive = useIsActive()
-  const activeMatch = items
-    .map((item) => item.match)
-    .filter(isActive)
-    .sort((a, b) => b.length - a.length)[0]
   return items.map((item) => (
     <AppLink
       key={item.href}
@@ -33,7 +29,7 @@ export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavig
       onClick={onNavigate}
       className={cn(
         'press flex h-11 items-center gap-3 rounded-xl px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-        item.match === activeMatch && 'bg-highlight font-semibold text-primary',
+        isActive(item.match) && 'bg-highlight font-semibold text-primary',
       )}
     >
       {item.icon}

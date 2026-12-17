@@ -9,6 +9,7 @@ import { pageHead } from '@/shared/lib/head'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
+import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyGrid } from '@/widgets/duty-grid/ui/duty-grid'
 
 const loadEditableBoard = createServerFn()
@@ -44,9 +45,14 @@ function RosterEditPage() {
             <Button asChild variant="outline" className="h-11 text-base">
               <AppLink href={`/settings/duty-pools?board=${data.boardId}`}>후보 풀</AppLink>
             </Button>
-            <Button asChild variant="outline" className="h-11 text-base">
-              <AppLink href={`/roster/${data.boardId}/history`}>변경 이력</AppLink>
-            </Button>
+            <HistorySheet
+              board={data.boardId}
+              trigger={
+                <Button variant="outline" className="h-11 text-base">
+                  변경 이력
+                </Button>
+              }
+            />
             <Button asChild variant="ghost" className="h-11 text-base">
               <AppLink href={`/roster/${data.boardId}`}>읽기 화면</AppLink>
             </Button>

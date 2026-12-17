@@ -38,7 +38,6 @@ import { Route as AppBulletinsDateIndexRouteImport } from './routes/_app.bulleti
 import { Route as AppBulletinsDateHistoryRouteImport } from './routes/_app.bulletins.$date.history'
 import { Route as AppRosterBoardIndexRouteImport } from './routes/_app.roster.$board.index'
 import { Route as AppRosterBoardEditRouteImport } from './routes/_app.roster.$board.edit'
-import { Route as AppRosterBoardHistoryRouteImport } from './routes/_app.roster.$board.history'
 import { Route as AppRosterBoardRulesRouteImport } from './routes/_app.roster.$board.rules'
 
 const IndexRoute = IndexRouteImport.update({
@@ -185,11 +184,6 @@ const AppRosterBoardEditRoute = AppRosterBoardEditRouteImport.update({
   path: '/roster/$board/edit',
   getParentRoute: () => AppRoute,
 } as any)
-const AppRosterBoardHistoryRoute = AppRosterBoardHistoryRouteImport.update({
-  id: '/roster/$board/history',
-  path: '/roster/$board/history',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppRosterBoardRulesRoute = AppRosterBoardRulesRouteImport.update({
   id: '/roster/$board/rules',
   path: '/roster/$board/rules',
@@ -223,7 +217,6 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AppSettingsIndexRoute
   '/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
-  '/roster/$board/history': typeof AppRosterBoardHistoryRoute
   '/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/bulletins/$date/': typeof AppBulletinsDateIndexRoute
   '/roster/$board/': typeof AppRosterBoardIndexRoute
@@ -254,7 +247,6 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsIndexRoute
   '/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
-  '/roster/$board/history': typeof AppRosterBoardHistoryRoute
   '/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/bulletins/$date': typeof AppBulletinsDateIndexRoute
   '/roster/$board': typeof AppRosterBoardIndexRoute
@@ -288,7 +280,6 @@ export interface FileRoutesById {
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/_app/roster/$board/edit': typeof AppRosterBoardEditRoute
-  '/_app/roster/$board/history': typeof AppRosterBoardHistoryRoute
   '/_app/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/_app/bulletins/$date/': typeof AppBulletinsDateIndexRoute
   '/_app/roster/$board/': typeof AppRosterBoardIndexRoute
@@ -322,7 +313,6 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/bulletins/$date/history'
     | '/roster/$board/edit'
-    | '/roster/$board/history'
     | '/roster/$board/rules'
     | '/bulletins/$date/'
     | '/roster/$board/'
@@ -353,7 +343,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/bulletins/$date/history'
     | '/roster/$board/edit'
-    | '/roster/$board/history'
     | '/roster/$board/rules'
     | '/bulletins/$date'
     | '/roster/$board'
@@ -386,7 +375,6 @@ export interface FileRouteTypes {
     | '/_app/settings/'
     | '/_app/bulletins/$date/history'
     | '/_app/roster/$board/edit'
-    | '/_app/roster/$board/history'
     | '/_app/roster/$board/rules'
     | '/_app/bulletins/$date/'
     | '/_app/roster/$board/'
@@ -612,13 +600,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRosterBoardEditRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/roster/$board/history': {
-      id: '/_app/roster/$board/history'
-      path: '/roster/$board/history'
-      fullPath: '/roster/$board/history'
-      preLoaderRoute: typeof AppRosterBoardHistoryRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/roster/$board/rules': {
       id: '/_app/roster/$board/rules'
       path: '/roster/$board/rules'
@@ -657,7 +638,6 @@ interface AppRouteChildren {
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppBulletinsDateHistoryRoute: typeof AppBulletinsDateHistoryRoute
   AppRosterBoardEditRoute: typeof AppRosterBoardEditRoute
-  AppRosterBoardHistoryRoute: typeof AppRosterBoardHistoryRoute
   AppRosterBoardRulesRoute: typeof AppRosterBoardRulesRoute
   AppBulletinsDateIndexRoute: typeof AppBulletinsDateIndexRoute
   AppRosterBoardIndexRoute: typeof AppRosterBoardIndexRoute
@@ -677,7 +657,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppBulletinsDateHistoryRoute: AppBulletinsDateHistoryRoute,
   AppRosterBoardEditRoute: AppRosterBoardEditRoute,
-  AppRosterBoardHistoryRoute: AppRosterBoardHistoryRoute,
   AppRosterBoardRulesRoute: AppRosterBoardRulesRoute,
   AppBulletinsDateIndexRoute: AppBulletinsDateIndexRoute,
   AppRosterBoardIndexRoute: AppRosterBoardIndexRoute,

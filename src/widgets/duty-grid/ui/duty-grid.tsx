@@ -207,7 +207,7 @@ export function DutyGrid(props: DutyGridProps) {
             </Button>
             {canEdit && (
               <label className="flex h-11 items-center gap-2 rounded-md border px-3 text-base">
-                <Pencil className="size-4" /> 편집
+                <Pencil className="size-4 max-md:size-5" /> 편집
                 <Switch checked={editing} onCheckedChange={setEditing} aria-label="편집 모드" />
               </label>
             )}
@@ -311,10 +311,10 @@ export function DutyGrid(props: DutyGridProps) {
                           <button type="button" className="h-11 flex-1 text-left underline-offset-4 hover:underline" onClick={() => setRoleDraft(role)}>
                             {role.name}
                           </button>
-                          <Button variant="ghost" size="icon" className="size-9" aria-label="위로" onClick={() => moveRole(role, -1)}>
+                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="위로" onClick={() => moveRole(role, -1)}>
                             <ArrowUp />
                           </Button>
-                          <Button variant="ghost" size="icon" className="size-9" aria-label="아래로" onClick={() => moveRole(role, 1)}>
+                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="아래로" onClick={() => moveRole(role, 1)}>
                             <ArrowDown />
                           </Button>
                         </div>

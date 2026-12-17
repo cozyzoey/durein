@@ -1,9 +1,9 @@
 
-import { Undo2 } from 'lucide-react'
+import { Inbox, Undo2 } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
 
-import { type AssignmentChange, BOARD_LABELS, SOURCE_LABELS } from '@/entities/duty/model/types'
+import { type AssignmentChange, SOURCE_LABELS } from '@/entities/duty/model/types'
 import { shortDateWithDay } from '@/shared/lib/dates'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
@@ -61,11 +61,11 @@ function ValueChange({ change }: { change: AssignmentChange }) {
 export function ChangeTimeline({
   changes,
   canRevert,
-  showBoard = false,
+  onChanged,
 }: {
   changes: AssignmentChange[]
   canRevert: boolean
-  showBoard?: boolean
+  onChanged?: () => void
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -77,6 +77,7 @@ export function ChangeTimeline({
         await revertChange(change.id)
         void notify('success', '되돌렸어요. 되돌린 것도 이력에 남아요.')
         router.invalidate()
+        onChanged?.()
       } catch {
         void notify('error', '되돌리지 못했어요.')
       }
@@ -84,7 +85,12 @@ export function ChangeTimeline({
   }
 
   if (changes.length === 0) {
-    return <p className="py-10 text-center text-base text-muted-foreground">변경 이력이 없어요.</p>
+    return (
+      <div className="m-auto flex flex-col items-center gap-3 py-10 text-muted-foreground">
+        <Inbox className="size-10" aria-hidden />
+        <p className="text-base">아직 바뀐 내용이 없어요.</p>
+      </div>
+    )
   }
 
   return (
@@ -110,7 +116,6 @@ export function ChangeTimeline({
                         {SOURCE_LABELS[first.source] ?? first.source} {entry.changes.length}칸
                       </span>
                     )}
-                    {showBoard && <Badge variant="outline">{BOARD_LABELS[first.board_id]}</Badge>}
                     {!first.was_published && canRevert && <Badge variant="outline">공개 전</Badge>}
                   </div>
                   <div className="flex flex-col gap-0.5">

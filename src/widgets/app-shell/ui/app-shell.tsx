@@ -17,7 +17,7 @@ function visibleItems(viewer: Viewer) {
 }
 
 export function AppShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
-  const items = visibleItems(viewer).map(({ Icon, ...rest }) => ({ ...rest, icon: <Icon className="size-5" /> }))
+  const items = visibleItems(viewer).map(({ Icon, ...rest }) => ({ ...rest, icon: <Icon className="size-6 lg:size-5" aria-hidden /> }))
   return (
     <div className="flex min-h-dvh bg-background">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar shadow-[1px_0_0_var(--border)] lg:flex">

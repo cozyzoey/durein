@@ -28,15 +28,20 @@ export function DutyViews(props: DutyGridProps) {
   const [view, setView] = useState<View>('week')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="sticky top-0 z-20 bg-background/95 px-4 pt-1 pb-3 backdrop-blur-md">
-        <ChoiceTabs items={VIEWS} value={view} onChange={setView} />
+    <>
+      <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+        <div className="sticky top-0 z-20 bg-background/95 px-4 pt-1 pb-3 backdrop-blur-md md:px-8 md:pb-4">
+          <ChoiceTabs className="md:max-w-100" items={VIEWS} value={view} onChange={setView} />
+        </div>
+        <div key={view} className="flex min-h-0 flex-1 flex-col">
+          {view === 'week' && <WeekView {...props} />}
+          {view === 'table' && <TableView {...props} />}
+        </div>
       </div>
-      <div key={view} className="flex min-h-0 flex-1 flex-col">
-        {view === 'week' && <WeekView {...props} />}
-        {view === 'table' && <TableView {...props} />}
+      <div className="hidden min-h-0 flex-1 flex-col px-12 lg:flex">
+        <TableView {...props} />
       </div>
-    </div>
+    </>
   )
 }
 
@@ -64,7 +69,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 
   return (
     <div className="flex flex-col">
-      <div ref={chips} className="flex gap-2 overflow-x-auto px-4 pt-1 pb-5 [scrollbar-width:none]">
+      <div ref={chips} className="flex gap-2 overflow-x-auto px-4 pt-1 pb-5 [scrollbar-width:none] md:px-8">
         {columns.map((c) => {
           const active = c.date === date
           return (
@@ -85,39 +90,41 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
         })}
       </div>
       <div key={date} className="flex flex-col">
-        <div className="flex items-baseline gap-2 px-4 pb-2">
+        <div className="flex items-baseline gap-2 px-4 pb-2 md:px-8">
           <span className="text-2xl font-extrabold tracking-tight">
             {monthDay(date).m}월 {monthDay(date).d}일
           </span>
           {column.label && <span className="text-base font-semibold text-primary">{column.label}</span>}
         </div>
-        {groups.map((group) => {
-          const rows = group.roles.filter((r) => roleActiveOn(r, date))
-          if (rows.length === 0) return null
-          return (
-            <section key={group.name + rows[0].id} className="enter px-4 pt-5 pb-3 [&+&]:border-t-12 [&+&]:border-muted">
-              {group.name && <h2 className="pb-1 text-base font-bold text-muted-foreground">{group.name}</h2>}
-              {rows.map((role) => {
-                const value = values.get(cellKey(role.id, date)) ?? ''
-                const mine = matchesQuery(value, name)
-                return (
-                  <div key={role.id} className="flex min-h-12 items-center justify-between gap-3 border-t border-muted first:border-0">
-                    <span className="text-[17px]">{role.name}</span>
-                    <span
-                      className={cn(
-                        'rounded-lg px-2.5 py-1 text-right text-[17px] font-semibold whitespace-pre-line',
-                        mine && 'bg-highlight text-primary',
-                        !value && 'font-normal text-muted-foreground/60',
-                      )}
-                    >
-                      {value || '-'}
-                    </span>
-                  </div>
-                )
-              })}
-            </section>
-          )
-        })}
+        <div className="flex flex-col md:grid md:grid-cols-2 md:gap-x-10 md:px-8">
+          {groups.map((group) => {
+            const rows = group.roles.filter((r) => roleActiveOn(r, date))
+            if (rows.length === 0) return null
+            return (
+              <section key={group.name + rows[0].id} className="enter px-4 pt-5 pb-3 [&+&]:border-t-12 [&+&]:border-muted md:px-0 md:[&+&]:border-t-0">
+                {group.name && <h2 className="pb-1 text-base font-bold text-muted-foreground">{group.name}</h2>}
+                {rows.map((role) => {
+                  const value = values.get(cellKey(role.id, date)) ?? ''
+                  const mine = matchesQuery(value, name)
+                  return (
+                    <div key={role.id} className="flex min-h-12 items-center justify-between gap-3 border-t border-muted first:border-0">
+                      <span className="text-[17px]">{role.name}</span>
+                      <span
+                        className={cn(
+                          'rounded-lg px-2.5 py-1 text-right text-[17px] font-semibold whitespace-pre-line',
+                          mine && 'bg-highlight text-primary',
+                          !value && 'font-normal text-muted-foreground/60',
+                        )}
+                      >
+                        {value || '-'}
+                      </span>
+                    </div>
+                  )
+                })}
+              </section>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -126,7 +133,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 function TableView(props: DutyGridProps) {
   const { name } = useMyName()
   return (
-    <div className="enter overflow-hidden">
+    <div className="enter overflow-hidden lg:rounded-[20px] lg:shadow-[0_0_0_1px_var(--color-border)]">
       <DutyGrid {...props} canEdit={false} highlight={name} />
     </div>
   )

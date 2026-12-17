@@ -70,25 +70,27 @@ export function BulletinReader({
 
   return (
     <div className="flex flex-col">
-      <div className="mx-auto flex w-full max-w-xl flex-col">
-        <section className="enter hero-tint relative overflow-hidden px-4 pt-7 pb-7.5">
-          <div className="hero-light pointer-events-none absolute -top-32 -right-22 size-70 rounded-full bg-[radial-gradient(circle,rgb(47_98_234/0.22),transparent_70%)]" />
-          <div className="relative flex flex-col gap-1.5">
-            <span className="flex h-7.5 items-center self-start rounded-full bg-primary px-3 text-base font-bold text-primary-foreground">
+      <div className="relative mx-auto flex w-full max-w-xl flex-col overflow-hidden md:max-w-none md:hero-tint">
+        <div className="hero-light pointer-events-none absolute -top-32 -right-22 size-70 rounded-full bg-[radial-gradient(circle,rgb(47_98_234/0.22),transparent_70%)] md:-top-55 md:-right-15 md:size-105" />
+        <div className="relative flex w-full flex-col md:mx-auto md:max-w-320 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-8 md:gap-y-6 md:px-8 md:pt-10 md:pb-11 lg:px-12">
+          <section className="enter hero-tint flex flex-col gap-1.5 px-4 pt-7 pb-7.5 md:min-w-0 md:flex-[1_1_420px] md:bg-none md:p-0">
+            <span className="flex h-7.5 items-center self-start rounded-full bg-primary px-3 text-base font-bold text-primary-foreground md:h-8.5 md:px-3.5 md:text-[17px]">
               {latest ? '이번 주' : '지난 주보'} · {issueDisplay(cover?.issueLabel || issueLabel)}
             </span>
-            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight break-keep wrap-break-word">
+            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight break-keep wrap-break-word md:text-5xl md:leading-[1.2]">
               {sermon || cover?.motto || cover?.churchName || '두레교회'}
             </span>
-            {subline && <span className="text-base text-muted-foreground">{subline}</span>}
+            {subline && <span className="text-base text-muted-foreground md:text-lg">{subline}</span>}
+          </section>
+          <div className="flex flex-col empty:hidden md:grid md:w-full md:grid-cols-2 md:gap-3 lg:w-95 lg:flex-none lg:grid-cols-1">
+            <MyDutyRows duties={duties} when={dutyWhen(latest, dutySunday, today)} sunday={dutySunday} />
           </div>
-        </section>
-        <MyDutyRows duties={duties} when={dutyWhen(latest, dutySunday, today)} sunday={dutySunday} />
+        </div>
       </div>
 
-      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/95 px-4 pt-4 pb-3 backdrop-blur-md">
+      <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/95 px-4 pt-4 pb-3 backdrop-blur-md md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0 lg:backdrop-blur-none">
         {mode === 'flow' && tabs.length > 1 && (
-          <ChoiceTabs className="flex-1" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={setActive} />
+          <ChoiceTabs className="flex-1 md:max-w-140 lg:hidden" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={setActive} />
         )}
         <button
           type="button"
@@ -100,9 +102,14 @@ export function BulletinReader({
       </div>
 
       {mode === 'flow' ? (
-        <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col divide-y-12 divide-muted">
-          {current && <ScreenBlocks blocks={current.blocks} />}
-        </div>
+        <>
+          <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col divide-y-12 divide-muted md:max-w-none lg:hidden">
+            {current && <ScreenBlocks blocks={current.blocks} />}
+          </div>
+          <div className="mx-auto hidden w-full max-w-320 gap-12 px-12 [column-rule:1px_solid_var(--color-border)] lg:block lg:columns-2 min-[1360px]:columns-3">
+            <ScreenBlocks blocks={tabs.flatMap((t) => t.blocks)} />
+          </div>
+        </>
       ) : (
         <div className="flex flex-col gap-6 px-8 pb-6">
           {SIDES.map((side) => (
@@ -123,7 +130,8 @@ export function BulletinReader({
   )
 }
 
-const DUTY_ROW = 'press enter flex w-full items-center gap-3.5 border-b border-muted px-4 py-5 text-left'
+const DUTY_ROW =
+  'press enter flex w-full items-center gap-3.5 border-b border-muted px-4 py-5 text-left md:min-w-0 md:rounded-[20px] md:border-0 md:bg-card md:px-5 md:py-4 md:shadow-[0_1px_2px_rgb(25_31_40/0.04),0_8px_24px_rgb(25_31_40/0.08)]'
 
 function dutyWhen(latest: boolean, sunday: string, today: string) {
   if (!latest) return '이 주'
@@ -162,7 +170,7 @@ function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: stri
           <span className="text-base text-muted-foreground">
             {name}님, {when} {DUTY_WORDS[board]}
           </span>
-          <span className="text-lg font-bold">
+          <span className="text-lg font-bold break-keep">
             {items
               .map((d) => [d.date !== sunday && shortDate(d.date), d.group, d.role].filter(Boolean).join(' '))
               .join(', ')}

@@ -45,7 +45,7 @@ export function HistorySheet({ board, trigger }: { board: BoardId; trigger: Reac
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent className="w-full gap-0 sm:max-w-lg" aria-describedby={undefined}>
         <SheetHeader className="border-b">
-          <SheetTitle className="text-lg">{BOARD_LABELS[board]} 변경 이력</SheetTitle>
+          <SheetTitle className="text-lg md:text-[22px] md:font-extrabold">{BOARD_LABELS[board]} 변경 이력</SheetTitle>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           {changes ? (

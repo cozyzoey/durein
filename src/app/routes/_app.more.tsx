@@ -1,16 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  CalendarDays,
-  ChevronRight,
-  HandHeart,
-  History,
-  LogIn,
-  LogOut,
-  MessageSquare,
-  Newspaper,
-  Settings,
-  Users,
-} from 'lucide-react'
+import { CalendarDays, ChevronRight, HandHeart, History, LogIn, LogOut, MessageSquare, Newspaper, Settings, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
@@ -86,65 +75,70 @@ function MorePage() {
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col pb-8">
-      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight">전체</h1>
-      {viewer.userId ? (
-        <AppLink href="/me" className="press enter flex items-center gap-3.5 px-4 py-5">
-          {profileBody}
-        </AppLink>
-      ) : (
-        <NameSheet
-          trigger={
-            <button type="button" className="press enter flex w-full items-center gap-3.5 px-4 py-5 text-left">
+    <main className="mx-auto w-full max-w-lg pb-8 md:max-w-260 md:px-4 lg:px-8">
+      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight md:pt-8 md:pb-4 md:text-[34px] lg:text-[40px]">전체</h1>
+      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-x-10">
+        <div className="flex flex-col">
+          {viewer.userId ? (
+            <AppLink href="/me" className="press enter flex items-center gap-3.5 px-4 py-5">
               {profileBody}
-            </button>
-          }
-        />
-      )}
-      {viewer.isEditor && (
-        <section className="enter border-t-12 border-muted py-2">
-          <h2 className="px-4 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
-          <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
-          <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
-          <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
-          <HistoryRow board="serving" />
-          <HistoryRow board="volunteer" />
-          <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
-          <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
-        </section>
-      )}
-      <section className="enter border-t-12 border-muted py-2">
-        <FeedbackSheet
-          trigger={
-            <button type="button" className={ROW}>
-              <RowIcon tone="bg-orange-50 text-orange-700">
-                <MessageSquare />
-              </RowIcon>
-              <span className="flex-1">의견 보내기</span>
-              <Chevron />
-            </button>
-          }
-        />
-        {ready &&
-          (viewer.userId ? (
-            <form action="/auth/signout" method="post">
-              <button type="submit" className={ROW}>
-                <RowIcon tone="bg-muted text-muted-foreground">
-                  <LogOut />
-                </RowIcon>
-                <span className="flex-1">로그아웃</span>
-              </button>
-            </form>
-          ) : (
-            <AppLink href="/login" className={ROW}>
-              <RowIcon tone="bg-muted text-muted-foreground">
-                <LogIn />
-              </RowIcon>
-              <span className="flex-1">로그인</span>
-              <span className="text-base text-muted-foreground">편집자만</span>
             </AppLink>
-          ))}
-      </section>
+          ) : (
+            <NameSheet
+              trigger={
+                <button type="button" className="press enter flex w-full items-center gap-3.5 px-4 py-5 text-left">
+                  {profileBody}
+                </button>
+              }
+            />
+          )}
+          {viewer.isEditor && (
+            <section className="enter border-t-12 border-muted py-2 md:border-t-0">
+              <h2 className="px-4 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
+              <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
+              <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
+              <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
+              <HistoryRow board="serving" />
+              <HistoryRow board="volunteer" />
+              <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
+              <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+            </section>
+          )}
+        </div>
+        <section className="enter border-t-12 border-muted py-2 md:border-t-0">
+          <h2 className="hidden px-4 pt-3 pb-1 text-base font-bold text-muted-foreground md:block">도움</h2>
+          <FeedbackSheet
+            trigger={
+              <button type="button" className={ROW}>
+                <RowIcon tone="bg-orange-50 text-orange-700">
+                  <MessageSquare />
+                </RowIcon>
+                <span className="flex-1">의견 보내기</span>
+                <Chevron />
+              </button>
+            }
+          />
+          {ready &&
+            (viewer.userId ? (
+              <form action="/auth/signout" method="post">
+                <button type="submit" className={ROW}>
+                  <RowIcon tone="bg-muted text-muted-foreground">
+                    <LogOut />
+                  </RowIcon>
+                  <span className="flex-1">로그아웃</span>
+                </button>
+              </form>
+            ) : (
+              <AppLink href="/login" className={ROW}>
+                <RowIcon tone="bg-muted text-muted-foreground">
+                  <LogIn />
+                </RowIcon>
+                <span className="flex-1">로그인</span>
+                <span className="text-base text-muted-foreground">편집자만</span>
+              </AppLink>
+            ))}
+        </section>
+      </div>
     </main>
   )
 }

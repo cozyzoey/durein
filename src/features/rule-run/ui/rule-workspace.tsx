@@ -24,7 +24,8 @@ import { Label } from '@/shared/ui/label'
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 
-import { applyRun, previewRun, saveSpec } from '../api/actions'
+import { applyRun, previewDraft, saveSpec } from '../api/actions'
+import { type Adoption, RuleChat } from './rule-chat'
 
 export type SavedSpec = {
   id: string
@@ -34,7 +35,7 @@ export type SavedSpec = {
   created_at: string
 }
 
-type Preview = Extract<Awaited<ReturnType<typeof previewRun>>, { ok: true }>
+type Preview = Extract<Awaited<ReturnType<typeof previewDraft>>, { ok: true }> & { key: string }
 
 const METHOD_LABELS: Record<RoleRule['method'], string> = {
   manual: '직접 입력',
@@ -90,12 +91,14 @@ export function RuleWorkspace({
   const [seed, setSeed] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [aiNote, setAiNote] = useState<{ prompt: string; summary: string } | null>(null)
   const [pending, startTransition] = useTransition()
 
   function selectSpec(id: string) {
     const found = specs.find((s) => s.id === id)
     setSpecId(id)
     setPreview(null)
+    setAiNote(null)
     if (found) {
       setName(found.name)
       setSpec(normalize(found.spec, scheduled))
@@ -130,31 +133,40 @@ export function RuleWorkspace({
 
   function save() {
     startTransition(async () => {
-      const result = await saveSpec({ data: { boardId, name, spec: currentSpec(), validFrom: from } })
+      const result = await saveSpec({
+        data: { boardId, name, spec: currentSpec(), validFrom: from, prompt: aiNote?.prompt, aiSummary: aiNote?.summary },
+      })
       if (!result.ok) {
         toast.error(result.message)
         return
       }
       toast.success(`${name} v${result.version}로 저장했어요.`)
       setSpecId(result.id)
+      setAiNote(null)
       router.invalidate()
     })
   }
 
-  function runPreview() {
-    if (!specId) {
-      toast.error('먼저 규칙을 저장해 주세요.')
-      return
-    }
+  function runPreview(draft: unknown = currentSpec()) {
+    const key = JSON.stringify(draft)
     startTransition(async () => {
-      const result = await previewRun({ data: { specId, from, to, seed } })
+      const result = await previewDraft({ data: { boardId, spec: draft, from, to, seed } })
       if (!result.ok) {
         toast.error(result.message)
         return
       }
-      setPreview(result)
+      setPreview({ ...result, key })
       setSeed(result.seed)
     })
+  }
+
+  function adopt({ spec: proposed, summary, prompt }: Adoption) {
+    const next = normalize(proposed, scheduled)
+    setSpec(next)
+    setJsonMode(false)
+    setAiNote({ prompt, summary })
+    runPreview(next)
+    document.getElementById('rule-preview')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   function apply() {
@@ -187,6 +199,10 @@ export function RuleWorkspace({
   const diff = buildDiff()
 
   const savedSpec = specs.find((s) => s.id === specId)
+  const currentKey = JSON.stringify(currentSpec())
+  const savedKey = savedSpec ? JSON.stringify(normalize(savedSpec.spec, scheduled)) : null
+  const dirty = currentKey !== savedKey
+  const previewFresh = preview?.key === currentKey
 
   return (
     <div className="flex flex-col gap-6 px-4 pb-24 md:px-6">
@@ -207,6 +223,8 @@ export function RuleWorkspace({
           저장할 때마다 새 버전이 생기고, 예전 버전은 그대로 남아요. 같은 규칙과 같은 시드면 언제나 같은 결과가 나와요.
         </p>
       </section>
+
+      <RuleChat boardId={boardId} spec={spec} onAdopt={adopt} />
 
       <section className="flex flex-col gap-4 rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -355,10 +373,11 @@ export function RuleWorkspace({
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-lg border p-4">
+      <section id="rule-preview" className="flex scroll-mt-4 flex-col gap-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">미리 만들어 보기</h2>
         <p className="text-muted-foreground text-base">
-          {savedSpec ? `${savedSpec.name} v${savedSpec.version}` : '저장된 규칙'}으로 만들어요. 공개된 날짜는 바꾸지 않아요.
+          {dirty ? '편집 중인 규칙' : `${savedSpec?.name} v${savedSpec?.version}`}으로 만들어요. 공개된 날짜는 바꾸지 않아요.
+          {dirty && ' 적용하려면 먼저 새 버전으로 저장해 주세요.'}
         </p>
         <div className="grid gap-3 md:grid-cols-3">
           <div className="flex flex-col gap-1.5">
@@ -387,12 +406,16 @@ export function RuleWorkspace({
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" className="h-11 text-base" onClick={runPreview} disabled={pending || !specId}>
+          <Button variant="outline" className="h-11 text-base" onClick={() => runPreview()} disabled={pending}>
             미리 보기
           </Button>
           {preview && diff && (
-            <Button className="h-11 text-base" onClick={() => setConfirmOpen(true)} disabled={pending || diff.changes === 0}>
-              {diff.changes}칸 적용하기
+            <Button
+              className="h-11 text-base"
+              onClick={() => setConfirmOpen(true)}
+              disabled={pending || diff.changes === 0 || dirty || !previewFresh}
+            >
+              {dirty ? '저장한 뒤 적용할 수 있어요' : !previewFresh ? '다시 미리 본 뒤 적용할 수 있어요' : `${diff.changes}칸 적용하기`}
             </Button>
           )}
         </div>

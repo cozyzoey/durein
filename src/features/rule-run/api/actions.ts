@@ -5,14 +5,17 @@ import { ENGINE_VERSION, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-sp
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 
-import { type RunInput, runPreview } from './preview.server'
+import { previewSpec, type RunInput, runPreview } from './preview.server'
 
 function runInput(input: RunInput): RunInput {
   return { specId: String(input.specId), from: String(input.from), to: String(input.to), seed: String(input.seed ?? '') }
 }
 
 export const saveSpec = createServerFn({ method: 'POST' })
-  .validator((input: { boardId: BoardId; name: string; spec: unknown; validFrom: string | null }) => input)
+  .validator(
+    (input: { boardId: BoardId; name: string; spec: unknown; validFrom: string | null; prompt?: string | null; aiSummary?: string | null }) =>
+      input,
+  )
   .handler(async ({ data: input }) => {
     const { supabase, viewer } = await requireEditor()
     if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
@@ -37,6 +40,8 @@ export const saveSpec = createServerFn({ method: 'POST' })
         spec_version: SPEC_VERSION,
         engine_version: ENGINE_VERSION,
         valid_from: input.validFrom && isIsoDate(input.validFrom) ? input.validFrom : null,
+        prompt: input.prompt ? String(input.prompt).slice(0, 8000) : null,
+        ai_summary: input.aiSummary ? String(input.aiSummary).slice(0, 4000) : null,
         created_by: viewer.userId,
       })
       .select('id, version')
@@ -50,6 +55,22 @@ export const previewRun = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { supabase } = await requireEditor()
     return runPreview(supabase, data)
+  })
+
+export const previewDraft = createServerFn({ method: 'POST' })
+  .validator((input: { boardId: BoardId; spec: unknown; from: string; to: string; seed: string }) => input)
+  .handler(async ({ data: input }) => {
+    const { supabase } = await requireEditor()
+    if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
+    const parsed = ruleSpecSchema.safeParse(input.spec)
+    if (!parsed.success) return { ok: false as const, message: `규칙 형식이 맞지 않아요: ${parsed.error.issues[0]?.message}` }
+    return previewSpec(supabase, {
+      boardId: input.boardId,
+      spec: parsed.data,
+      from: String(input.from),
+      to: String(input.to),
+      seed: String(input.seed ?? ''),
+    })
   })
 
 export const applyRun = createServerFn({ method: 'POST' })

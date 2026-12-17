@@ -33,6 +33,14 @@ pnpm dev
 | `SITE_URL` | 배포 주소. PDF 생성 시 이 주소의 `/print/*`를 연다. 비우면 요청 주소를 쓴다 |
 | `CHROME_EXECUTABLE_PATH` | 로컬에서 PDF를 만들 때 쓸 Chrome 경로. Vercel에서는 비운다 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel Deployment Protection을 켠 경우 PDF 렌더러가 통과할 때 쓴다 |
+| `ANTHROPIC_API_KEY` | 배정 규칙 화면의 도우미가 쓰는 Claude API 키. 서버에서만 읽는다. 비우면 도우미가 키가 없다고 답한다 |
+
+## 배정 규칙 도우미
+
+- `/roster/<표>/rules`의 도우미는 `/api/rule-assist`로 Claude(`claude-opus-5-5`)를 부르고 답을 줄 단위 JSON으로 흘려보낸다.
+- Claude는 코드를 만들지 않는다. 규칙 JSON(`RuleSpec`)만 제안하고, 서버가 zod와 역할 id, 별칭을 검사한 뒤 화면에 보낸다. 배정은 언제나 저장소의 엔진이 만든다.
+- 사람과 단위 이름은 `P01`, `U01` 같은 별칭으로 바꿔 보내고, 답과 제안을 화면에 보내기 전에 되돌린다.
+- 편집자 한 명이 24시간에 40번까지 쓸 수 있고, 호출마다 토큰 수가 `rule_assist_calls`에 남는다.
 
 ## Supabase 설정
 

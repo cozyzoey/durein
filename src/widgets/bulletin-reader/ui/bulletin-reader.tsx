@@ -1,12 +1,13 @@
-import { ChevronRight, Heart } from 'lucide-react'
+import { ChevronRight, HandHeart, Heart } from 'lucide-react'
 import { useState } from 'react'
 
 import { issueDisplay } from '@/entities/bulletin/model/issue'
 import { type Block, type BulletinDoc, type CoverBlock, PANEL_LABELS, SIDES } from '@/entities/bulletin/model/types'
 import { matchesQuery } from '@/entities/duty/model/grid'
-import type { BoardId } from '@/entities/duty/model/types'
+import { BOARD_IDS, type BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
+import { parseIsoDate, shortDate } from '@/shared/lib/dates'
 import { AppLink } from '@/shared/ui/app-link'
 import { ChoiceTabs } from '@/shared/ui/choice-tabs'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
@@ -14,7 +15,9 @@ import { SheetRoot, SpreadView } from '@/widgets/bulletin-sheet'
 
 import { ScreenBlocks } from './screen-blocks'
 
-export type ReaderDuty = { board: BoardId; group: string; role: string; value: string }
+export type ReaderDuty = { board: BoardId; date: string; group: string; role: string; value: string }
+
+const DUTY_WORDS: Record<BoardId, string> = { serving: '섬김', volunteer: '봉사' }
 
 type Tab = { key: string; label: string; blocks: Block[] }
 
@@ -47,11 +50,15 @@ export function BulletinReader({
   issueLabel,
   latest,
   duties,
+  dutySunday,
+  today,
 }: {
   doc: BulletinDoc
   issueLabel: string
   latest: boolean
   duties: ReaderDuty[]
+  dutySunday: string
+  today: string
 }) {
   const tabs = readerTabs(doc)
   const [active, setActive] = useState(tabs[0]?.key ?? 'day')
@@ -76,7 +83,7 @@ export function BulletinReader({
             {subline && <span className="text-base text-muted-foreground">{subline}</span>}
           </div>
         </section>
-        <MyDutyRow duties={duties} latest={latest} />
+        <MyDutyRows duties={duties} when={dutyWhen(latest, dutySunday, today)} sunday={dutySunday} />
       </div>
 
       <div className="sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/95 px-4 pt-4 pb-3 backdrop-blur-md">
@@ -118,7 +125,14 @@ export function BulletinReader({
 
 const DUTY_ROW = 'press enter flex w-full items-center gap-3.5 border-b border-muted px-4 py-5 text-left'
 
-function MyDutyRow({ duties, latest }: { duties: ReaderDuty[]; latest: boolean }) {
+function dutyWhen(latest: boolean, sunday: string, today: string) {
+  if (!latest) return '이 주'
+  if (sunday === today) return '오늘'
+  const d = parseIsoDate(sunday)
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`
+}
+
+function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: string; sunday: string }) {
   const { name } = useMyName()
   if (!name) {
     return (
@@ -126,7 +140,7 @@ function MyDutyRow({ duties, latest }: { duties: ReaderDuty[]; latest: boolean }
         trigger={
           <button type="button" className={DUTY_ROW}>
             <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-lg font-bold">내 섬김을 먼저 볼까요?</span>
+              <span className="text-lg font-bold">내 섬김과 봉사를 먼저 볼까요?</span>
               <span className="text-base text-muted-foreground">이름을 알려 주시면 찾아 드려요</span>
             </span>
             <span className="flex h-10 items-center rounded-xl bg-highlight px-3.5 text-base font-bold text-primary">입력</span>
@@ -136,19 +150,26 @@ function MyDutyRow({ duties, latest }: { duties: ReaderDuty[]; latest: boolean }
     )
   }
   const mine = duties.filter((d) => matchesQuery(d.value, name))
-  if (mine.length === 0) return null
-  return (
-    <AppLink href={`/roster/${mine[0].board}`} className={DUTY_ROW}>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-highlight text-primary">
-        <Heart className="size-5.5" />
-      </span>
-      <span className="flex flex-1 flex-col gap-0.5">
-        <span className="text-base text-muted-foreground">
-          {name}님, {latest ? '이번 주' : '이 주'} 섬김
+  return BOARD_IDS.map((board) => {
+    const items = mine.filter((d) => d.board === board)
+    if (items.length === 0) return null
+    return (
+      <AppLink key={board} href={`/roster/${board}`} className={DUTY_ROW}>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-highlight text-primary">
+          {board === 'serving' ? <Heart className="size-5.5" /> : <HandHeart className="size-5.5" />}
         </span>
-        <span className="text-lg font-bold">{mine.map((d) => [d.group, d.role].filter(Boolean).join(' ')).join(', ')}</span>
-      </span>
-      <ChevronRight className="size-5 text-muted-foreground/50" />
-    </AppLink>
-  )
+        <span className="flex flex-1 flex-col gap-0.5">
+          <span className="text-base text-muted-foreground">
+            {name}님, {when} {DUTY_WORDS[board]}
+          </span>
+          <span className="text-lg font-bold">
+            {items
+              .map((d) => [d.date !== sunday && shortDate(d.date), d.group, d.role].filter(Boolean).join(' '))
+              .join(', ')}
+          </span>
+        </span>
+        <ChevronRight className="size-5 text-muted-foreground/50" />
+      </AppLink>
+    )
+  })
 }

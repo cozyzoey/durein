@@ -21,7 +21,7 @@ function groupBlocks(blocks: Block[]) {
 
 export function ScreenBlocks({ blocks }: { blocks: Block[] }) {
   return groupBlocks(blocks).map((group) => (
-    <section key={group.id} className="enter px-4 pt-7 pb-8">
+    <section key={group.id} className="enter px-4 pt-7 pb-8 md:px-8 lg:break-inside-avoid lg:px-0 lg:pt-8 lg:pb-10">
       {group.other ? <OtherCard block={group.other} /> : <ServiceCard header={group.header} order={group.order} />}
     </section>
   ))
@@ -58,7 +58,7 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
       {header && (
         <>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-2xl leading-snug font-extrabold tracking-tight">{header.title}</h2>
+            <h2 className="text-2xl leading-snug font-extrabold tracking-tight md:text-[28px]">{header.title}</h2>
             {header.time && <span className="shrink-0 text-base font-semibold text-primary">{header.time}</span>}
           </div>
           {header.lines.trim() && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground">{header.lines.trim()}</p>}
@@ -67,7 +67,7 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
       {rows.length > 0 && (
         <ul className={cn('flex flex-col', header && 'mt-3.5')}>
           {rows.map((row, i) => (
-            <li key={row.id} className={cn('flex min-h-12 items-center gap-3 py-2 text-base', (header || i > 0) && 'border-t border-muted')}>
+            <li key={row.id} className={cn('flex min-h-12 items-center gap-3 py-2 text-base md:min-h-14 md:text-[17px]', (header || i > 0) && 'border-t border-muted')}>
               <span className="w-18 shrink-0 font-semibold">{row.name}</span>
               <span className="min-w-0 flex-1">{row.content}</span>
               {row.by && <span className="shrink-0 text-muted-foreground">{row.by}</span>}
@@ -92,10 +92,10 @@ function ScriptureCard({ block }: { block: ScriptureBlock }) {
       {block.passages.map((passage, i) => (
         <div key={passage.id}>
           {i === 0 && <p className="text-base font-semibold text-primary">오늘의 말씀</p>}
-          {passage.label && <h2 className="mt-1 text-2xl font-extrabold tracking-tight">{passage.label}</h2>}
+          {passage.label && <h2 className="mt-1 text-2xl font-extrabold tracking-tight md:text-[28px]">{passage.label}</h2>}
           <div className="mt-3 flex flex-col gap-2.5">
             {parseVerseLines(passage.verses).map((verse, n) => (
-              <p key={n} className="flex gap-2.5 text-[17px] leading-[1.65]">
+              <p key={n} className="flex gap-2.5 text-[17px] leading-[1.65] md:text-lg lg:text-[19px] lg:leading-[1.75]">
                 {verse.no && <span className="shrink-0 font-bold text-primary">{verse.no}</span>}
                 <span>{verse.text}</span>
               </p>
@@ -111,8 +111,8 @@ function NewsCard({ block }: { block: NewsBlock }) {
   const items = block.items.filter((item) => item.text.trim())
   return (
     <>
-      <h2 className="text-2xl font-extrabold tracking-tight">{block.title || '교회소식'}</h2>
-      <ol className="mt-3.5 flex flex-col gap-3.5">
+      <h2 className="text-2xl font-extrabold tracking-tight md:text-[28px]">{block.title || '교회소식'}</h2>
+      <ol className="mt-3.5 flex flex-col gap-3.5 md:grid md:grid-cols-2 md:gap-x-12 lg:flex">
         {items.map((item, i) => {
           const [head, ...rest] = item.text.trim().split('\n')
           const sub = rest.join('\n').trim()

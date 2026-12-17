@@ -95,7 +95,7 @@ function BulletinPage() {
         <p className="px-4 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
       )}
       {viewer.isEditor && (
-        <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4">
+        <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4 md:max-w-320 md:px-8 lg:px-12">
           <Button asChild className="press h-11 rounded-xl text-base">
             <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
           </Button>

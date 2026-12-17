@@ -20,14 +20,14 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
   const items = visibleItems(viewer).map(({ Icon, ...rest }) => ({ ...rest, icon: <Icon className="size-6 lg:size-5" aria-hidden /> }))
   return (
     <div className="flex min-h-dvh bg-background">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar shadow-[1px_0_0_var(--border)] lg:flex">
-        <AppLink href="/bulletins" className="px-5 py-5 text-xl font-extrabold tracking-tight">
+      <aside className="sticky top-0 hidden h-dvh w-23 shrink-0 flex-col items-center gap-1.5 border-r bg-sidebar py-5 md:flex lg:w-62 lg:items-stretch lg:gap-1 lg:px-4 lg:py-7">
+        <AppLink href="/bulletins" className="mb-4.5 text-lg font-extrabold tracking-tight lg:mb-6 lg:px-3 lg:text-2xl">
           두레인
         </AppLink>
-        <nav className="flex flex-1 flex-col gap-1 px-3">
-          <NavLinks items={items} />
+        <nav className="flex flex-col gap-1.5 lg:gap-1">
+          <NavLinks items={items.filter((item) => item.primary)} />
         </nav>
-        <div className="flex flex-col gap-2 border-t p-4">
+        <div className="mt-auto hidden flex-col gap-2 border-t pt-4 lg:flex">
           <ViewerBox viewer={viewer} />
           <FeedbackSheet
             trigger={
@@ -38,7 +38,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           />
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-0">{children}</div>
       <MobileNav items={items} />
     </div>
   )

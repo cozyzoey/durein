@@ -1,10 +1,11 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { getBulletinByDate, getDraft } from '@/entities/bulletin/api/queries'
+import { getBulletinByDate, getDraft, listTemplates } from '@/entities/bulletin/api/queries'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
+import { DesktopOnly } from '@/shared/ui/desktop-only'
 import { BulletinWorkspace } from '@/widgets/bulletin-workspace/ui/bulletin-workspace'
 
 const loadDraft = createServerFn()
@@ -15,7 +16,8 @@ const loadDraft = createServerFn()
     if (!bulletin) return null
     const draft = await getDraft(supabase, bulletin.id)
     if (!draft) return null
-    return { bulletin, draft }
+    const templates = await listTemplates(supabase)
+    return { bulletin, draft, templates }
   })
 
 export const Route = createFileRoute('/bulletins_/$date/edit')({
@@ -30,15 +32,18 @@ export const Route = createFileRoute('/bulletins_/$date/edit')({
 })
 
 function EditBulletinPage() {
-  const { bulletin, draft } = Route.useLoaderData()
+  const { bulletin, draft, templates } = Route.useLoaderData()
   return (
-    <BulletinWorkspace
-      key={bulletin.id}
-      bulletinId={bulletin.id}
-      date={bulletin.date}
-      issue={bulletin.issue}
-      initialDoc={draft.doc}
-      initialRevision={draft.revision}
-    />
+    <DesktopOnly backHref="/bulletins">
+      <BulletinWorkspace
+        key={bulletin.id}
+        bulletinId={bulletin.id}
+        date={bulletin.date}
+        issue={bulletin.issue}
+        initialDoc={draft.doc}
+        initialRevision={draft.revision}
+        templates={templates}
+      />
+    </DesktopOnly>
   )
 }

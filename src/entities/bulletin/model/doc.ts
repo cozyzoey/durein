@@ -13,6 +13,7 @@ export function createBlock(type: BlockType): Block {
       return {
         id,
         type,
+        layout: 'full',
         denomination: '대한예수교장로회',
         churchName: '두레교회',
         dateLabel: '',
@@ -38,6 +39,8 @@ export function createBlock(type: BlockType): Block {
       return { id, type, title: '교회소식', items: [{ id: newId(), text: '' }] }
     case 'schedule':
       return { id, type, title: '예배시간', rows: [{ id: newId(), name: '', time: '', place: '' }] }
+    case 'reserved':
+      return { id, type, label: '용지 인쇄 영역', frame: { x: 49.25, y: 85, w: 50, h: 40, align: 'top' } }
   }
 }
 
@@ -99,8 +102,10 @@ export function moveBlock(doc: BulletinDoc, blockId: string, to: BlockLocation) 
 export function shiftBlock(doc: BulletinDoc, blockId: string, delta: -1 | 1) {
   const found = findBlock(doc, blockId)
   if (!found) return doc
-  const target = found.index + delta
-  if (target < 0 || target >= doc.panels[found.panel].length) return doc
+  const list = doc.panels[found.panel]
+  let target = found.index + delta
+  while (target >= 0 && target < list.length && !!list[target].frame !== !!found.block.frame) target += delta
+  if (target < 0 || target >= list.length) return doc
   return moveBlock(doc, blockId, { panel: found.panel, index: target })
 }
 

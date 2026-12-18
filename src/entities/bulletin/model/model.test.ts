@@ -95,7 +95,7 @@ describe('doc operations', () => {
   })
 
   it('creates every block type', () => {
-    for (const type of ['cover', 'header', 'order', 'scripture', 'text', 'roster', 'news', 'schedule'] as const) {
+    for (const type of ['cover', 'header', 'order', 'scripture', 'text', 'roster', 'news', 'schedule', 'reserved'] as const) {
       expect(createBlock(type).type).toBe(type)
     }
   })

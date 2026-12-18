@@ -96,7 +96,7 @@ function BulletinPage() {
       )}
       {viewer.isEditor && (
         <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4 md:max-w-320 md:px-8 lg:px-12">
-          <Button asChild className="press h-11 rounded-xl text-base">
+          <Button asChild className="press h-11 rounded-xl text-base max-md:hidden">
             <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
           </Button>
           <Button asChild variant="secondary" className="press h-11 rounded-xl text-base">

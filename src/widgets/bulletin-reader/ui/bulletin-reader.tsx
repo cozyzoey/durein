@@ -23,7 +23,7 @@ const DUTY_WORDS: Record<BoardId, string> = { serving: '섬김', volunteer: '봉
 
 type Tab = { key: string; label: string; blocks: Block[] }
 
-const SCREEN_HIDDEN = new Set<Block['type']>(['cover', 'roster', 'schedule'])
+const SCREEN_HIDDEN = new Set<Block['type']>(['cover', 'roster', 'schedule', 'reserved'])
 
 function readerTabs(doc: BulletinDoc): Tab[] {
   const visible = (blocks: Block[]) => blocks.filter((b) => !SCREEN_HIDDEN.has(b.type))

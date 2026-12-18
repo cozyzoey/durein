@@ -34,9 +34,11 @@ import { Route as AppSettingsDutyPoolsRouteImport } from './routes/_app.settings
 import { Route as AppSettingsFeedbackRouteImport } from './routes/_app.settings.feedback'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app.settings.members'
 import { Route as BulletinsDateEditRouteImport } from './routes/bulletins_.$date.edit'
+import { Route as BulletinsTemplatesTemplateIdRouteImport } from './routes/bulletins_.templates.$templateId'
 import { Route as PrintDraftBulletinIdRouteImport } from './routes/print.draft.$bulletinId'
 import { Route as AppBulletinsDateIndexRouteImport } from './routes/_app.bulletins.$date.index'
 import { Route as AppBulletinsDateHistoryRouteImport } from './routes/_app.bulletins.$date.history'
+import { Route as AppBulletinsTemplatesIndexRouteImport } from './routes/_app.bulletins.templates.index'
 import { Route as AppRosterBoardIndexRouteImport } from './routes/_app.roster.$board.index'
 import { Route as AppRosterBoardEditRouteImport } from './routes/_app.roster.$board.edit'
 import { Route as AppRosterBoardRulesRouteImport } from './routes/_app.roster.$board.rules'
@@ -165,6 +167,12 @@ const BulletinsDateEditRoute = BulletinsDateEditRouteImport.update({
   path: '/bulletins/$date/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BulletinsTemplatesTemplateIdRoute =
+  BulletinsTemplatesTemplateIdRouteImport.update({
+    id: '/bulletins_/templates/$templateId',
+    path: '/bulletins/templates/$templateId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PrintDraftBulletinIdRoute = PrintDraftBulletinIdRouteImport.update({
   id: '/print/draft/$bulletinId',
   path: '/print/draft/$bulletinId',
@@ -180,6 +188,12 @@ const AppBulletinsDateHistoryRoute = AppBulletinsDateHistoryRouteImport.update({
   path: '/bulletins/$date/history',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBulletinsTemplatesIndexRoute =
+  AppBulletinsTemplatesIndexRouteImport.update({
+    id: '/bulletins/templates/',
+    path: '/bulletins/templates/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRosterBoardIndexRoute = AppRosterBoardIndexRouteImport.update({
   id: '/roster/$board/',
   path: '/roster/$board/',
@@ -217,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/bulletins/$date/edit': typeof BulletinsDateEditRoute
+  '/bulletins/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
   '/bulletins/': typeof AppBulletinsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
@@ -226,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
   '/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/bulletins/$date/': typeof AppBulletinsDateIndexRoute
+  '/bulletins/templates/': typeof AppBulletinsTemplatesIndexRoute
   '/roster/$board/': typeof AppRosterBoardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -248,6 +264,7 @@ export interface FileRoutesByTo {
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/bulletins/$date/edit': typeof BulletinsDateEditRoute
+  '/bulletins/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
   '/bulletins': typeof AppBulletinsIndexRoute
   '/people': typeof AppPeopleIndexRoute
@@ -257,6 +274,7 @@ export interface FileRoutesByTo {
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
   '/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/bulletins/$date': typeof AppBulletinsDateIndexRoute
+  '/bulletins/templates': typeof AppBulletinsTemplatesIndexRoute
   '/roster/$board': typeof AppRosterBoardIndexRoute
 }
 export interface FileRoutesById {
@@ -282,6 +300,7 @@ export interface FileRoutesById {
   '/_app/settings/feedback': typeof AppSettingsFeedbackRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/bulletins_/$date/edit': typeof BulletinsDateEditRoute
+  '/bulletins_/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
   '/_app/bulletins/': typeof AppBulletinsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
@@ -291,6 +310,7 @@ export interface FileRoutesById {
   '/_app/roster/$board/edit': typeof AppRosterBoardEditRoute
   '/_app/roster/$board/rules': typeof AppRosterBoardRulesRoute
   '/_app/bulletins/$date/': typeof AppBulletinsDateIndexRoute
+  '/_app/bulletins/templates/': typeof AppBulletinsTemplatesIndexRoute
   '/_app/roster/$board/': typeof AppRosterBoardIndexRoute
 }
 export interface FileRouteTypes {
@@ -316,6 +336,7 @@ export interface FileRouteTypes {
     | '/settings/feedback'
     | '/settings/members'
     | '/bulletins/$date/edit'
+    | '/bulletins/templates/$templateId'
     | '/print/draft/$bulletinId'
     | '/bulletins/'
     | '/people/'
@@ -325,6 +346,7 @@ export interface FileRouteTypes {
     | '/roster/$board/edit'
     | '/roster/$board/rules'
     | '/bulletins/$date/'
+    | '/bulletins/templates/'
     | '/roster/$board/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -347,6 +369,7 @@ export interface FileRouteTypes {
     | '/settings/feedback'
     | '/settings/members'
     | '/bulletins/$date/edit'
+    | '/bulletins/templates/$templateId'
     | '/print/draft/$bulletinId'
     | '/bulletins'
     | '/people'
@@ -356,6 +379,7 @@ export interface FileRouteTypes {
     | '/roster/$board/edit'
     | '/roster/$board/rules'
     | '/bulletins/$date'
+    | '/bulletins/templates'
     | '/roster/$board'
   id:
     | '__root__'
@@ -380,6 +404,7 @@ export interface FileRouteTypes {
     | '/_app/settings/feedback'
     | '/_app/settings/members'
     | '/bulletins_/$date/edit'
+    | '/bulletins_/templates/$templateId'
     | '/print/draft/$bulletinId'
     | '/_app/bulletins/'
     | '/_app/people/'
@@ -389,6 +414,7 @@ export interface FileRouteTypes {
     | '/_app/roster/$board/edit'
     | '/_app/roster/$board/rules'
     | '/_app/bulletins/$date/'
+    | '/_app/bulletins/templates/'
     | '/_app/roster/$board/'
   fileRoutesById: FileRoutesById
 }
@@ -405,6 +431,7 @@ export interface RootRouteChildren {
   PrintVersionIdRoute: typeof PrintVersionIdRoute
   BIndexRoute: typeof BIndexRoute
   BulletinsDateEditRoute: typeof BulletinsDateEditRoute
+  BulletinsTemplatesTemplateIdRoute: typeof BulletinsTemplatesTemplateIdRoute
   PrintDraftBulletinIdRoute: typeof PrintDraftBulletinIdRoute
 }
 
@@ -585,6 +612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BulletinsDateEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bulletins_/templates/$templateId': {
+      id: '/bulletins_/templates/$templateId'
+      path: '/bulletins/templates/$templateId'
+      fullPath: '/bulletins/templates/$templateId'
+      preLoaderRoute: typeof BulletinsTemplatesTemplateIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/print/draft/$bulletinId': {
       id: '/print/draft/$bulletinId'
       path: '/print/draft/$bulletinId'
@@ -604,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/bulletins/$date/history'
       fullPath: '/bulletins/$date/history'
       preLoaderRoute: typeof AppBulletinsDateHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bulletins/templates/': {
+      id: '/_app/bulletins/templates/'
+      path: '/bulletins/templates'
+      fullPath: '/bulletins/templates/'
+      preLoaderRoute: typeof AppBulletinsTemplatesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/roster/$board/': {
@@ -660,6 +701,7 @@ interface AppRouteChildren {
   AppRosterBoardEditRoute: typeof AppRosterBoardEditRoute
   AppRosterBoardRulesRoute: typeof AppRosterBoardRulesRoute
   AppBulletinsDateIndexRoute: typeof AppBulletinsDateIndexRoute
+  AppBulletinsTemplatesIndexRoute: typeof AppBulletinsTemplatesIndexRoute
   AppRosterBoardIndexRoute: typeof AppRosterBoardIndexRoute
 }
 
@@ -679,6 +721,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRosterBoardEditRoute: AppRosterBoardEditRoute,
   AppRosterBoardRulesRoute: AppRosterBoardRulesRoute,
   AppBulletinsDateIndexRoute: AppBulletinsDateIndexRoute,
+  AppBulletinsTemplatesIndexRoute: AppBulletinsTemplatesIndexRoute,
   AppRosterBoardIndexRoute: AppRosterBoardIndexRoute,
 }
 
@@ -697,6 +740,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrintVersionIdRoute: PrintVersionIdRoute,
   BIndexRoute: BIndexRoute,
   BulletinsDateEditRoute: BulletinsDateEditRoute,
+  BulletinsTemplatesTemplateIdRoute: BulletinsTemplatesTemplateIdRoute,
   PrintDraftBulletinIdRoute: PrintDraftBulletinIdRoute,
 }
 export const routeTree = rootRouteImport

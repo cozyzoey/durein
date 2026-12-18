@@ -8,9 +8,35 @@ export const panelKeySchema = z.enum(PANEL_KEYS)
 const id = z.string().min(1)
 const text = z.string().default('')
 
+export const frameSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  align: z.enum(['top', 'bottom']).default('top'),
+})
+
+export const fontSchema = z.object({
+  size: z.number().min(5).max(40).optional(),
+  weight: z.union([z.literal(400), z.literal(500), z.literal(700)]).optional(),
+})
+
+export const marginsSchema = z.object({
+  top: z.number().min(0).max(60),
+  right: z.number().min(0).max(60),
+  bottom: z.number().min(0).max(60),
+  left: z.number().min(0).max(60),
+})
+
+const frame = frameSchema.optional()
+const font = fontSchema.optional()
+
 export const coverBlockSchema = z.object({
   id,
   type: z.literal('cover'),
+  frame,
+  font,
+  layout: z.enum(['full', 'date']).default('full'),
   denomination: text,
   churchName: text,
   dateLabel: text,
@@ -22,6 +48,8 @@ export const coverBlockSchema = z.object({
 export const headerBlockSchema = z.object({
   id,
   type: z.literal('header'),
+  frame,
+  font,
   title: text,
   time: text,
   lines: text,
@@ -38,6 +66,8 @@ export const orderRowSchema = z.object({
 export const orderBlockSchema = z.object({
   id,
   type: z.literal('order'),
+  frame,
+  font,
   rows: z.array(orderRowSchema).default([]),
 })
 
@@ -50,6 +80,8 @@ export const passageSchema = z.object({
 export const scriptureBlockSchema = z.object({
   id,
   type: z.literal('scripture'),
+  frame,
+  font,
   passages: z.array(passageSchema).default([]),
 })
 
@@ -68,6 +100,8 @@ export const richDocSchema: z.ZodType<RichNode> = z.lazy(() =>
 export const textBlockSchema = z.object({
   id,
   type: z.literal('text'),
+  frame,
+  font,
   content: richDocSchema,
   boxed: z.boolean().default(false),
 })
@@ -84,6 +118,8 @@ export const rosterRowSchema = z.object({
 export const rosterBlockSchema = z.object({
   id,
   type: z.literal('roster'),
+  frame,
+  font,
   label: text,
   boardId: z.enum(['serving', 'volunteer']).optional(),
   rows: z.array(rosterRowSchema).default([]),
@@ -94,6 +130,8 @@ export const newsItemSchema = z.object({ id, text })
 export const newsBlockSchema = z.object({
   id,
   type: z.literal('news'),
+  frame,
+  font,
   title: text,
   items: z.array(newsItemSchema).default([]),
 })
@@ -108,8 +146,18 @@ export const scheduleRowSchema = z.object({
 export const scheduleBlockSchema = z.object({
   id,
   type: z.literal('schedule'),
+  frame,
+  font,
   title: text,
   rows: z.array(scheduleRowSchema).default([]),
+})
+
+export const reservedBlockSchema = z.object({
+  id,
+  type: z.literal('reserved'),
+  frame,
+  font,
+  label: text,
 })
 
 export const blockSchema = z.discriminatedUnion('type', [
@@ -121,6 +169,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   rosterBlockSchema,
   newsBlockSchema,
   scheduleBlockSchema,
+  reservedBlockSchema,
 ])
 
 export const docSchema = z.object({
@@ -131,6 +180,7 @@ export const docSchema = z.object({
     day: z.array(blockSchema),
     pm: z.array(blockSchema),
   }),
+  margins: marginsSchema.optional(),
   scale: z
     .object({
       notice: z.number(),

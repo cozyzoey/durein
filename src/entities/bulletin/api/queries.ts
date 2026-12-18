@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { parseDoc } from '../model/doc'
-import type { Bulletin, BulletinDraft, BulletinVersion } from '../model/types'
+import type { Bulletin, BulletinDraft, BulletinTemplate, BulletinVersion } from '../model/types'
 
 const BULLETIN_COLUMNS = 'id, date, issue, status, current_version_id, created_at, updated_at'
 
@@ -77,4 +77,27 @@ export async function getDraft(supabase: SupabaseClient, bulletinId: string) {
 export function pdfPublicUrl(supabase: SupabaseClient, path: string | null) {
   if (!path) return null
   return supabase.storage.from('bulletin-pdfs').getPublicUrl(path).data.publicUrl
+}
+
+export async function listTemplates(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from('bulletin_templates')
+    .select('id, name, updated_at')
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as Omit<BulletinTemplate, 'doc'>[]
+}
+
+export async function getTemplate(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase.from('bulletin_templates').select('id, name, doc, updated_at').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data ? ({ ...data, doc: parseDoc(data.doc) } as BulletinTemplate) : null
+}
+
+export async function getLatestDraft(supabase: SupabaseClient, beforeDate?: string) {
+  let query = supabase.from('bulletins').select('id').order('date', { ascending: false }).limit(1)
+  if (beforeDate) query = query.lt('date', beforeDate)
+  const { data, error } = await query.maybeSingle()
+  if (error) throw error
+  return data ? getDraft(supabase, data.id) : null
 }

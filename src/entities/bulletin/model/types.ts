@@ -49,6 +49,10 @@ export type NewsItem = z.infer<typeof schema.newsItemSchema>
 export type NewsBlock = z.infer<typeof schema.newsBlockSchema>
 export type ScheduleRow = z.infer<typeof schema.scheduleRowSchema>
 export type ScheduleBlock = z.infer<typeof schema.scheduleBlockSchema>
+export type ReservedBlock = z.infer<typeof schema.reservedBlockSchema>
+export type Frame = z.infer<typeof schema.frameSchema>
+export type Font = z.infer<typeof schema.fontSchema>
+export type Margins = z.infer<typeof schema.marginsSchema>
 export type Block = z.infer<typeof schema.blockSchema>
 export type BlockType = Block['type']
 export type BulletinDoc = z.infer<typeof schema.docSchema>
@@ -62,6 +66,7 @@ export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   roster: '섬김·봉사 표',
   news: '교회소식',
   schedule: '예배시간 표',
+  reserved: '용지 인쇄 영역',
 }
 
 export const BLOCK_TYPE_DESCRIPTIONS: Record<BlockType, string> = {
@@ -73,6 +78,7 @@ export const BLOCK_TYPE_DESCRIPTIONS: Record<BlockType, string> = {
   roster: '섬김표·봉사표에서 불러오기',
   news: '번호 목록, 들여쓴 하위 항목',
   schedule: '예배 이름, 시간, 장소',
+  reserved: '용지에 이미 인쇄된 자리, 인쇄 안 함',
 }
 
 export type Bulletin = {
@@ -100,4 +106,11 @@ export type BulletinVersion = {
   pdf_path: string | null
   published_at: string
   published_by_name: string | null
+}
+
+export type BulletinTemplate = {
+  id: string
+  name: string
+  doc: BulletinDoc
+  updated_at: string
 }

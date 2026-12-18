@@ -1,4 +1,3 @@
-
 import { Plus, Trash2 } from 'lucide-react'
 
 import { newId } from '@/entities/bulletin/model/ids'
@@ -18,7 +17,7 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-base text-muted-foreground">
+      <p className="text-muted-foreground text-base">
         본문을 붙여넣으면 절 번호마다 줄을 나눠요. 저작권 허락 전이라 자동 채우기는 꺼 두었어요.
       </p>
       {passages.map((passage, i) => (
@@ -35,7 +34,7 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
               type="button"
               variant="ghost"
               size="icon"
-              className="size-11 text-destructive"
+              className="text-destructive size-11"
               aria-label="본문 삭제"
               onClick={() => onChange({ ...block, passages: removeItem(passages, i) })}
             >

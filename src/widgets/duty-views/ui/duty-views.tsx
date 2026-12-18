@@ -55,10 +55,12 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
   const column = columns.find((c) => c.date === date)
 
   useEffect(() => {
-    chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    chips.current
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [])
 
-  if (!column) return <p className="px-4 py-10 text-center text-base text-muted-foreground">공개된 주가 없어요.</p>
+  if (!column) return <p className="text-muted-foreground px-4 py-10 text-center text-base">공개된 주가 없어요.</p>
 
   const offset = (c: string) => {
     const weeks = Math.round(daysBetween(initial, c) / 7)
@@ -69,7 +71,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 
   return (
     <div className="flex flex-col">
-      <div ref={chips} className="flex gap-2 overflow-x-auto px-4 pt-1 pb-5 [scrollbar-width:none] md:px-8">
+      <div ref={chips} className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pt-1 pb-5 md:px-8">
         {columns.map((c) => {
           const active = c.date === date
           return (
@@ -79,7 +81,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
               aria-pressed={active}
               onClick={() => setDate(c.date)}
               className={cn(
-                'press flex h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted px-2',
+                'press bg-muted flex h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-2xl px-2',
                 active && 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]',
               )}
             >
@@ -94,26 +96,32 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
           <span className="text-2xl font-extrabold tracking-tight">
             {monthDay(date).m}월 {monthDay(date).d}일
           </span>
-          {column.label && <span className="text-base font-semibold text-primary">{column.label}</span>}
+          {column.label && <span className="text-primary text-base font-semibold">{column.label}</span>}
         </div>
         <div className="flex flex-col md:grid md:grid-cols-2 md:gap-x-10 md:px-8">
           {groups.map((group) => {
             const rows = group.roles.filter((r) => roleActiveOn(r, date))
             if (rows.length === 0) return null
             return (
-              <section key={group.name + rows[0].id} className="enter px-4 pt-5 pb-3 [&+&]:border-t-12 [&+&]:border-muted md:px-0 md:[&+&]:border-t-0">
-                {group.name && <h2 className="pb-1 text-base font-bold text-muted-foreground">{group.name}</h2>}
+              <section
+                key={group.name + rows[0].id}
+                className="enter [&+&]:border-muted px-4 pt-5 pb-3 md:px-0 [&+&]:border-t-12 md:[&+&]:border-t-0"
+              >
+                {group.name && <h2 className="text-muted-foreground pb-1 text-base font-bold">{group.name}</h2>}
                 {rows.map((role) => {
                   const value = values.get(cellKey(role.id, date)) ?? ''
                   const mine = matchesQuery(value, name)
                   return (
-                    <div key={role.id} className="flex min-h-12 items-center justify-between gap-3 border-t border-muted first:border-0">
+                    <div
+                      key={role.id}
+                      className="border-muted flex min-h-12 items-center justify-between gap-3 border-t first:border-0"
+                    >
                       <span className="text-[17px]">{role.name}</span>
                       <span
                         className={cn(
                           'rounded-lg px-2.5 py-1 text-right text-[17px] font-semibold whitespace-pre-line',
                           mine && 'bg-highlight text-primary',
-                          !value && 'font-normal text-muted-foreground/60',
+                          !value && 'text-muted-foreground/60 font-normal',
                         )}
                       >
                         {value || '-'}

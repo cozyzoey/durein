@@ -20,7 +20,12 @@ export function BulletinWorkspace({
       toolbar={({ flush, saveState, doc, replaceDoc }) => (
         <>
           <ApplyTemplateMenu templates={templates} date={props.date} doc={doc} onApply={replaceDoc} />
-          <PublishButton bulletinId={props.bulletinId} date={props.date} beforePublish={flush} disabled={saveState === 'conflict'} />
+          <PublishButton
+            bulletinId={props.bulletinId}
+            date={props.date}
+            beforePublish={flush}
+            disabled={saveState === 'conflict'}
+          />
         </>
       )}
     />

@@ -1,4 +1,3 @@
-
 import { Download, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -51,7 +50,12 @@ export function RosterEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
-        <TextField className="flex-1" label="표 제목" value={block.label} onChange={(v) => onChange({ ...block, label: v })} />
+        <TextField
+          className="flex-1"
+          label="표 제목"
+          value={block.label}
+          onChange={(v) => onChange({ ...block, label: v })}
+        />
         <Select value={boardId} onValueChange={(v) => onChange({ ...block, boardId: v as BoardId })}>
           <SelectTrigger className="h-11 w-32 text-base" aria-label="불러올 표">
             <SelectValue />
@@ -69,7 +73,9 @@ export function RosterEditor({
           <Download /> {loading ? '불러오는 중' : '표에서 불러오기'}
         </Button>
       </div>
-      <p className="text-base text-muted-foreground">불러온 뒤에도 칸을 직접 고칠 수 있어요. 발행하면 이 내용 그대로 남아요.</p>
+      <p className="text-muted-foreground text-base">
+        불러온 뒤에도 칸을 직접 고칠 수 있어요. 발행하면 이 내용 그대로 남아요.
+      </p>
       {rows.map((row, i) => (
         <div key={row.id} className="flex flex-wrap items-center gap-1.5 border-b pb-2 lg:flex-nowrap">
           {COLUMNS.map((col) => (
@@ -78,7 +84,9 @@ export function RosterEditor({
               value={row[col.key]}
               placeholder={col.label}
               aria-label={col.label}
-              onChange={(e) => onChange({ ...block, rows: replaceItem(rows, i, { ...row, [col.key]: e.target.value }) })}
+              onChange={(e) =>
+                onChange({ ...block, rows: replaceItem(rows, i, { ...row, [col.key]: e.target.value }) })
+              }
               className={`h-11 min-w-0 text-base ${col.width}`}
             />
           ))}
@@ -95,7 +103,9 @@ export function RosterEditor({
         type="button"
         variant="outline"
         className="h-11 self-start text-base"
-        onClick={() => onChange({ ...block, rows: [...rows, { id: newId(), role: '', d1: '', p1: '', d2: '', p2: '' }] })}
+        onClick={() =>
+          onChange({ ...block, rows: [...rows, { id: newId(), role: '', d1: '', p1: '', d2: '', p2: '' }] })
+        }
       >
         <Plus /> 행 추가
       </Button>

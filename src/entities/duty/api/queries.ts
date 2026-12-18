@@ -51,7 +51,9 @@ export async function listChanges(
 ) {
   let request = supabase
     .from('assignment_changes')
-    .select('id, changed_at, board_id, role_id, role_name, date, op, old_value, new_value, source, change_set_id, reason, changed_by_name, was_published')
+    .select(
+      'id, changed_at, board_id, role_id, role_name, date, op, old_value, new_value, source, change_set_id, reason, changed_by_name, was_published',
+    )
     .order('id', { ascending: false })
     .limit(options.limit ?? 100)
   if (options.boardId) request = request.eq('board_id', options.boardId)

@@ -120,7 +120,12 @@ export function setMargins(doc: BulletinDoc, margins: Margins): BulletinDoc {
   const clamp = (v: number) => round(Math.min(60, Math.max(0, v)))
   return {
     ...doc,
-    margins: { top: clamp(margins.top), right: clamp(margins.right), bottom: clamp(margins.bottom), left: clamp(margins.left) },
+    margins: {
+      top: clamp(margins.top),
+      right: clamp(margins.right),
+      bottom: clamp(margins.bottom),
+      left: clamp(margins.left),
+    },
   }
 }
 

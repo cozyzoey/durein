@@ -134,9 +134,7 @@ export function retargetDoc(doc: BulletinDoc, date: string): BulletinDoc {
     PANEL_KEYS.map((panel) => [
       panel,
       doc.panels[panel].map((block) =>
-        block.type === 'cover'
-          ? { ...block, dateLabel: koreanDateLabel(date), issueLabel: issueFor(date) }
-          : block,
+        block.type === 'cover' ? { ...block, dateLabel: koreanDateLabel(date), issueLabel: issueFor(date) } : block,
       ),
     ]),
   ) as BulletinDoc['panels']

@@ -1,4 +1,3 @@
-
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ChevronDown, ChevronUp, GripVertical, Lock, MoreHorizontal } from 'lucide-react'
@@ -60,22 +59,21 @@ export function BlockCard({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(
-        'card group relative transition-shadow',
-        open && 'ring-2 ring-ring/40',
-        isDragging && 'opacity-40',
-      )}
+      className={cn('card group relative transition-shadow', open && 'ring-ring/40 ring-2', isDragging && 'opacity-40')}
     >
       <div className="flex items-center gap-1 px-1.5 pt-1">
         {locked ? (
-          <span className="flex size-11 items-center justify-center text-muted-foreground" title="위치는 템플릿에서 정해요">
+          <span
+            className="text-muted-foreground flex size-11 items-center justify-center"
+            title="위치는 템플릿에서 정해요"
+          >
             <Lock className="size-4" />
           </span>
         ) : (
           <button
             ref={setActivatorNodeRef}
             type="button"
-            className="flex size-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
+            className="text-muted-foreground hover:bg-accent flex size-11 cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing"
             aria-label="끌어서 옮기기"
             {...attributes}
             {...listeners}
@@ -83,9 +81,17 @@ export function BlockCard({
             <GripVertical className="size-5 max-md:size-6" />
           </button>
         )}
-        <button type="button" onClick={onToggle} className="flex h-11 flex-1 items-center gap-2 text-left text-base font-semibold">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="flex h-11 flex-1 items-center gap-2 text-left text-base font-semibold"
+        >
           {BLOCK_TYPE_LABELS[block.type]}
-          {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+          {open ? (
+            <ChevronUp className="text-muted-foreground size-4" />
+          ) : (
+            <ChevronDown className="text-muted-foreground size-4" />
+          )}
         </button>
         {!locked && (
           <DropdownMenu>
@@ -94,7 +100,10 @@ export function BlockCard({
                 <MoreHorizontal className="size-5 max-md:size-6" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+            <DropdownMenuContent
+              align="end"
+              className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base"
+            >
               <DropdownMenuItem disabled={index === 0} onSelect={() => actions.onShift(-1)}>
                 위로
               </DropdownMenuItem>
@@ -126,8 +135,16 @@ export function BlockCard({
           <BlockEditor block={block} onChange={actions.onChange} bulletinDate={bulletinDate} />
         </div>
       ) : (
-        <button type="button" onClick={onToggle} className="block w-full px-4 py-2 text-left" aria-label={`${BLOCK_TYPE_LABELS[block.type]} 편집`}>
-          <SheetRoot variant="screen" className="pointer-events-none max-h-72 overflow-hidden text-base [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="block w-full px-4 py-2 text-left"
+          aria-label={`${BLOCK_TYPE_LABELS[block.type]} 편집`}
+        >
+          <SheetRoot
+            variant="screen"
+            className="pointer-events-none max-h-72 overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)] text-base"
+          >
             <BlockView block={block} />
           </SheetRoot>
         </button>
@@ -138,7 +155,7 @@ export function BlockCard({
 
 export function BlockCardOverlay({ block }: { block: Block }) {
   return (
-    <div className="w-80 rounded-[20px] bg-card p-3 shadow-xl">
+    <div className="bg-card w-80 rounded-[20px] p-3 shadow-xl">
       <div className="text-base font-semibold">{BLOCK_TYPE_LABELS[block.type]}</div>
     </div>
   )

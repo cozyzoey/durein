@@ -1,12 +1,4 @@
-import {
-  CalendarDays,
-  HandHeart,
-  LayoutGrid,
-  type LucideIcon,
-  Newspaper,
-  Settings,
-  Users,
-} from 'lucide-react'
+import { CalendarDays, HandHeart, LayoutGrid, type LucideIcon, Newspaper, Settings, Users } from 'lucide-react'
 
 export type NavItem = {
   href: string

@@ -26,14 +26,14 @@ cp .env.example .env         # 값 채우기
 pnpm dev
 ```
 
-| 변수 | 설명 |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Supabase 프로젝트 URL. 빌드할 때 들어간다 |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_...`). 빌드할 때 들어간다 |
-| `SITE_URL` | 배포 주소. PDF 생성 시 이 주소의 `/print/*`를 연다. 비우면 요청 주소를 쓴다 |
-| `CHROME_EXECUTABLE_PATH` | 로컬에서 PDF를 만들 때 쓸 Chrome 경로. Vercel에서는 비운다 |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel Deployment Protection을 켠 경우 PDF 렌더러가 통과할 때 쓴다 |
-| `ANTHROPIC_API_KEY` | 배정 규칙 화면의 도우미가 쓰는 Claude API 키. 서버에서만 읽는다. 비우면 도우미가 키가 없다고 답한다 |
+| 변수                              | 설명                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`               | Supabase 프로젝트 URL. 빌드할 때 들어간다                                                           |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`   | Supabase publishable key (`sb_publishable_...`). 빌드할 때 들어간다                                 |
+| `SITE_URL`                        | 배포 주소. PDF 생성 시 이 주소의 `/print/*`를 연다. 비우면 요청 주소를 쓴다                         |
+| `CHROME_EXECUTABLE_PATH`          | 로컬에서 PDF를 만들 때 쓸 Chrome 경로. Vercel에서는 비운다                                          |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel Deployment Protection을 켠 경우 PDF 렌더러가 통과할 때 쓴다                                  |
+| `ANTHROPIC_API_KEY`               | 배정 규칙 화면의 도우미가 쓰는 Claude API 키. 서버에서만 읽는다. 비우면 도우미가 키가 없다고 답한다 |
 
 ## 배정 규칙 도우미
 
@@ -81,6 +81,7 @@ pnpm dev     # 개발 서버
 pnpm build   # 프로덕션 빌드(.output)
 pnpm start   # 빌드 결과 실행
 pnpm lint    # 린트 + 자동 수정
+pnpm format  # 포맷(Prettier, 설정은 .prettierrc.json)
 pnpm type    # 타입 체크(라우트 트리는 dev, build가 생성)
 pnpm test    # 단위 테스트(주보 문서 모델, 배정 엔진)
 ```

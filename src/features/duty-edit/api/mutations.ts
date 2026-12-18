@@ -49,7 +49,9 @@ export async function saveRole(role: Partial<DutyRole> & { board_id: BoardId; na
 
 export async function reorderRoles(ordered: { id: string; sort: number }[]) {
   const supabase = createClient()
-  const results = await Promise.all(ordered.map(({ id, sort }) => supabase.from('duty_roles').update({ sort }).eq('id', id)))
+  const results = await Promise.all(
+    ordered.map(({ id, sort }) => supabase.from('duty_roles').update({ sort }).eq('id', id)),
+  )
   const failed = results.find((r) => r.error)
   if (failed?.error) throw failed.error
 }

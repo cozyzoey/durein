@@ -14,7 +14,11 @@ export function PrintPages({ doc, autoPrint = false }: { doc: BulletinDoc; autoP
           </div>
         ))}
       </SheetRoot>
-      {autoPrint && <script dangerouslySetInnerHTML={{ __html: 'document.fonts.ready.then(() => setTimeout(() => window.print(), 300))' }} />}
+      {autoPrint && (
+        <script
+          dangerouslySetInnerHTML={{ __html: 'document.fonts.ready.then(() => setTimeout(() => window.print(), 300))' }}
+        />
+      )}
     </>
   )
 }

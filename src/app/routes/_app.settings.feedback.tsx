@@ -63,7 +63,11 @@ function FeedbackPage() {
           전체
         </AppLink>
         {Object.entries(STATUS_LABELS).map(([key, label]) => (
-          <AppLink key={key} href={`/settings/feedback?status=${key}`} className="flex h-11 items-center rounded-full border px-4 text-base">
+          <AppLink
+            key={key}
+            href={`/settings/feedback?status=${key}`}
+            className="flex h-11 items-center rounded-full border px-4 text-base"
+          >
             {label}
           </AppLink>
         ))}
@@ -71,7 +75,7 @@ function FeedbackPage() {
       <ul className="flex flex-col gap-4 px-4 lg:px-8">
         {items.map((item) => (
           <li key={item.id} className="flex flex-col gap-3 rounded-lg border p-4">
-            <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-base">
               <Badge variant={item.status === 'new' ? 'default' : 'secondary'}>{STATUS_LABELS[item.status]}</Badge>
               {formatDateTime(item.created_at)} · {item.page_url ?? '-'} · {item.user_id ? '로그인 사용자' : '익명'}
             </div>
@@ -79,23 +83,42 @@ function FeedbackPage() {
             <form action={save} className="flex flex-col gap-2">
               <input type="hidden" name="id" value={item.id} />
               <div className="flex flex-wrap gap-2">
-                <select name="status" defaultValue={item.status} className="h-11 rounded-md border bg-background px-2 text-base" aria-label="상태">
+                <select
+                  name="status"
+                  defaultValue={item.status}
+                  className="bg-background h-11 rounded-md border px-2 text-base"
+                  aria-label="상태"
+                >
                   {Object.entries(STATUS_LABELS).map(([key, label]) => (
                     <option key={key} value={key}>
                       {label}
                     </option>
                   ))}
                 </select>
-                <Input name="tags" defaultValue={item.tags.join(', ')} placeholder="태그 (쉼표로 구분)" className="h-11 flex-1 text-base" aria-label="태그" />
+                <Input
+                  name="tags"
+                  defaultValue={item.tags.join(', ')}
+                  placeholder="태그 (쉼표로 구분)"
+                  className="h-11 flex-1 text-base"
+                  aria-label="태그"
+                />
               </div>
-              <Textarea name="admin_note" defaultValue={item.admin_note ?? ''} placeholder="관리자 메모" className="text-base" rows={2} />
+              <Textarea
+                name="admin_note"
+                defaultValue={item.admin_note ?? ''}
+                placeholder="관리자 메모"
+                className="text-base"
+                rows={2}
+              />
               <Button type="submit" variant="outline" className="h-11 self-start text-base">
                 저장
               </Button>
             </form>
           </li>
         ))}
-        {items.length === 0 && <li className="py-10 text-center text-base text-muted-foreground">받은 의견이 없어요.</li>}
+        {items.length === 0 && (
+          <li className="text-muted-foreground py-10 text-center text-base">받은 의견이 없어요.</li>
+        )}
       </ul>
     </main>
   )

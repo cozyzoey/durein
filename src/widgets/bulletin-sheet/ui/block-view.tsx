@@ -14,11 +14,7 @@ export function BlockView({ block }: { block: Block }) {
   switch (block.type) {
     case 'cover':
       if (block.layout === 'date')
-        return (
-          <div className={s.coverDate}>
-            {[block.dateLabel, block.issueLabel].filter(Boolean).join(' | ')}
-          </div>
-        )
+        return <div className={s.coverDate}>{[block.dateLabel, block.issueLabel].filter(Boolean).join(' | ')}</div>
       return (
         <div className={s.cover}>
           {block.denomination && <div className={s.denomination}>{block.denomination}</div>}

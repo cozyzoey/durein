@@ -14,12 +14,16 @@ import {
   resizeRect,
   snapTargets,
 } from '@/entities/bulletin/model/layout'
-import { BLOCK_TYPE_LABELS, type BulletinDoc, type Frame, PANEL_LABELS, type PanelKey } from '@/entities/bulletin/model/types'
+import {
+  BLOCK_TYPE_LABELS,
+  type BulletinDoc,
+  type Frame,
+  PANEL_LABELS,
+  type PanelKey,
+} from '@/entities/bulletin/model/types'
 import { cn } from '@/shared/lib/utils'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
 import { type BlockIssue, type MeasuredBlock, measureBlocks, PanelView, SheetRoot } from '@/widgets/bulletin-sheet'
-
-
 
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 
@@ -169,10 +173,12 @@ export function LayoutPanel({
                     onPointerCancel={end}
                     onDoubleClick={() => onOpen(block.id)}
                     className={cn(
-                      'absolute cursor-move touch-none outline-offset-0 hover:bg-primary/5',
-                      block.frame ? 'outline outline-1 outline-sky-500/70' : 'outline-1 outline-slate-400/80 hover:outline-dashed',
-                      issue && 'bg-destructive/10 outline-2 outline-destructive',
-                      selected && 'outline-2 outline-primary',
+                      'hover:bg-primary/5 absolute cursor-move touch-none outline-offset-0',
+                      block.frame
+                        ? 'outline outline-1 outline-sky-500/70'
+                        : 'outline-1 outline-slate-400/80 hover:outline-dashed',
+                      issue && 'bg-destructive/10 outline-destructive outline-2',
+                      selected && 'outline-primary outline-2',
                     )}
                     style={{ left: mm(rect.x), top: mm(rect.y), width: mm(rect.w), height: mm(rect.h) }}
                   >
@@ -186,7 +192,7 @@ export function LayoutPanel({
                           onPointerMove={move}
                           onPointerUp={end}
                           onPointerCancel={end}
-                          className="absolute size-[2.6mm] -translate-x-1/2 -translate-y-1/2 border-[0.3mm] border-primary bg-white"
+                          className="border-primary absolute size-[2.6mm] -translate-x-1/2 -translate-y-1/2 border-[0.3mm] bg-white"
                           style={HANDLE_POS[handle]}
                         />
                       ))}
@@ -194,10 +200,18 @@ export function LayoutPanel({
                 )
               })}
               {drag?.guides.x.map((x) => (
-                <div key={`x${x}`} className="pointer-events-none absolute inset-y-0 w-[0.25mm] bg-fuchsia-500" style={{ left: mm(x) }} />
+                <div
+                  key={`x${x}`}
+                  className="pointer-events-none absolute inset-y-0 w-[0.25mm] bg-fuchsia-500"
+                  style={{ left: mm(x) }}
+                />
               ))}
               {drag?.guides.y.map((y) => (
-                <div key={`y${y}`} className="pointer-events-none absolute inset-x-0 h-[0.25mm] bg-fuchsia-500" style={{ top: mm(y) }} />
+                <div
+                  key={`y${y}`}
+                  className="pointer-events-none absolute inset-x-0 h-[0.25mm] bg-fuchsia-500"
+                  style={{ top: mm(y) }}
+                />
               ))}
             </div>
           </div>

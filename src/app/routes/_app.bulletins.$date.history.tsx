@@ -43,19 +43,24 @@ function HistoryPage() {
           <li key={version.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2 text-lg font-semibold">
-                <AppLink href={`/bulletins/${date}?v=${version.version_no}`} className="underline-offset-4 hover:underline">
+                <AppLink
+                  href={`/bulletins/${date}?v=${version.version_no}`}
+                  className="underline-offset-4 hover:underline"
+                >
                   {version.version_no}판
                 </AppLink>
                 {version.id === bulletin.current_version_id && <Badge variant="secondary">현재</Badge>}
               </div>
-              <div className="text-base text-muted-foreground">
+              <div className="text-muted-foreground text-base">
                 {formatDateTime(version.published_at)} · {version.published_by_name ?? '이름 없음'}
               </div>
             </div>
             <VersionActions versionId={version.id} pdfUrl={version.pdfUrl} />
           </li>
         ))}
-        {versions.length === 0 && <li className="py-10 text-center text-base text-muted-foreground">아직 발행하지 않았어요.</li>}
+        {versions.length === 0 && (
+          <li className="text-muted-foreground py-10 text-center text-base">아직 발행하지 않았어요.</li>
+        )}
       </ol>
     </main>
   )

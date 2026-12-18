@@ -1,5 +1,15 @@
-
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ListOrdered,
+  Plus,
+  Search,
+  Sparkles,
+  Users,
+} from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
@@ -78,7 +88,8 @@ export function DutyGrid(props: DutyGridProps) {
     let count = 0
     for (const group of groups)
       for (const role of group.roles)
-        for (const column of columns) if (matchesQuery(values.get(cellKey(role.id, column.date))?.value ?? '', query)) count++
+        for (const column of columns)
+          if (matchesQuery(values.get(cellKey(role.id, column.date))?.value ?? '', query)) count++
     return count
   }, [groups, columns, values, query, searching])
 
@@ -103,7 +114,13 @@ export function DutyGrid(props: DutyGridProps) {
       for (const item of items) {
         const key = cellKey(item.role_id, item.date)
         if (!item.value) next.delete(key)
-        else next.set(key, { ...(prev.get(key) as DutyAssignment), role_id: item.role_id, date: item.date, value: item.value })
+        else
+          next.set(key, {
+            ...(prev.get(key) as DutyAssignment),
+            role_id: item.role_id,
+            date: item.date,
+            value: item.value,
+          })
       }
       return next
     })
@@ -162,7 +179,13 @@ export function DutyGrid(props: DutyGridProps) {
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
           <div className="flex items-center rounded-md border">
             <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
-              <AppLink href={periodHref(base, period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year, prevPeriod(period))}>
+              <AppLink
+                href={periodHref(
+                  base,
+                  period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year,
+                  prevPeriod(period),
+                )}
+              >
                 <ChevronLeft />
               </AppLink>
             </Button>
@@ -170,7 +193,13 @@ export function DutyGrid(props: DutyGridProps) {
               {year}년 {PERIOD_LABELS[period]}
             </span>
             <Button asChild variant="ghost" size="icon" className="size-11" aria-label="다음">
-              <AppLink href={periodHref(base, period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year, nextPeriod(period))}>
+              <AppLink
+                href={periodHref(
+                  base,
+                  period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year,
+                  nextPeriod(period),
+                )}
+              >
                 <ChevronRight />
               </AppLink>
             </Button>
@@ -182,7 +211,7 @@ export function DutyGrid(props: DutyGridProps) {
                 href={periodHref(base, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
                 className={cn(
                   'flex h-10 items-center rounded px-3 text-base',
-                  k === kind ? 'bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground',
+                  k === kind ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground',
                 )}
               >
                 {k === 'q' ? '분기' : k === 'h' ? '반기' : '1년'}
@@ -190,7 +219,7 @@ export function DutyGrid(props: DutyGridProps) {
             ))}
           </div>
           <div className="relative min-w-48 flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -208,8 +237,8 @@ export function DutyGrid(props: DutyGridProps) {
         </div>
       )}
       {editing && (
-        <div className="flex flex-wrap items-center gap-2 border-y bg-muted/50 px-4 py-2 lg:px-8">
-          <span className="text-base text-muted-foreground">
+        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 lg:px-8">
+          <span className="text-muted-foreground text-base">
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
           <div className="ml-auto flex flex-wrap gap-2">
@@ -231,13 +260,25 @@ export function DutyGrid(props: DutyGridProps) {
                 <ListOrdered /> 배정 규칙
               </AppLink>
             </Button>
-            <Button variant="outline" className="h-11 text-base" onClick={() => setRoleDraft({ board_id: boardId, sort: (roles.at(-1)?.sort ?? 0) + 10 })}>
+            <Button
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => setRoleDraft({ board_id: boardId, sort: (roles.at(-1)?.sort ?? 0) + 10 })}
+            >
               <Plus /> 역할 추가
             </Button>
-            <Button variant="outline" className="h-11 text-base" onClick={() => setDateDialog({ kind: 'new', date: today, label: '' })}>
+            <Button
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => setDateDialog({ kind: 'new', date: today, label: '' })}
+            >
               <Plus /> 특별 날짜 열
             </Button>
-            <Button className="h-11 text-base" disabled={drafts.length === 0 || pending} onClick={() => changeStatus(drafts, 'published')}>
+            <Button
+              className="h-11 text-base"
+              disabled={drafts.length === 0 || pending}
+              onClick={() => changeStatus(drafts, 'published')}
+            >
               보이는 기간 모두 공개 ({drafts.length}주)
             </Button>
           </div>
@@ -247,7 +288,9 @@ export function DutyGrid(props: DutyGridProps) {
         ref={scroller}
         className={cn(
           'relative overflow-auto overscroll-contain',
-          canEdit ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]' : 'max-h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-12rem)]',
+          canEdit
+            ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]'
+            : 'max-h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-12rem)]',
         )}
       >
         <table className="border-separate border-spacing-0 text-base">
@@ -255,7 +298,7 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="sticky top-0 left-0 z-30 min-w-32 border-r border-b bg-background px-3 py-2 text-left font-semibold"
+                className="bg-background sticky top-0 left-0 z-30 min-w-32 border-r border-b px-3 py-2 text-left font-semibold"
               >
                 역할
               </th>
@@ -267,8 +310,10 @@ export function DutyGrid(props: DutyGridProps) {
                     <span className={cn('font-semibold', column.special && 'text-amber-700')}>
                       {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
                     </span>
-                    {column.label && <span className="text-sm text-muted-foreground">{column.label}</span>}
-                    {canEdit && column.status === 'draft' && <span className="text-sm text-muted-foreground">공개 전</span>}
+                    {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}
+                    {canEdit && column.status === 'draft' && (
+                      <span className="text-muted-foreground text-sm">공개 전</span>
+                    )}
                   </div>
                 )
                 return (
@@ -276,7 +321,7 @@ export function DutyGrid(props: DutyGridProps) {
                     key={column.date}
                     data-date={column.date}
                     className={cn(
-                      'sticky top-0 z-20 min-w-[5.5rem] border-b bg-background px-2 py-2 font-normal',
+                      'bg-background sticky top-0 z-20 min-w-[5.5rem] border-b px-2 py-2 font-normal',
                       isCurrent && 'bg-highlight text-primary',
                       isPast && 'text-muted-foreground',
                     )}
@@ -303,29 +348,48 @@ export function DutyGrid(props: DutyGridProps) {
             {groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
-                  <th className="sticky left-0 z-10 border-r border-b bg-muted px-3 py-1.5 text-left font-bold">
+                  <th className="bg-muted sticky left-0 z-10 border-r border-b px-3 py-1.5 text-left font-bold">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
                     ? columns.map((column) => (
-                        <td key={column.date} className="border-b bg-muted px-2 py-1.5 text-center text-sm text-muted-foreground">
+                        <td
+                          key={column.date}
+                          className="bg-muted text-muted-foreground border-b px-2 py-1.5 text-center text-sm"
+                        >
                           {shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
                       ))
-                    : columns.length > 0 && <td colSpan={columns.length} className="border-b bg-muted" />}
+                    : columns.length > 0 && <td colSpan={columns.length} className="bg-muted border-b" />}
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
-                    <th className="sticky left-0 z-10 border-r border-b bg-background px-3 py-1 text-left font-medium whitespace-nowrap">
+                    <th className="bg-background sticky left-0 z-10 border-r border-b px-3 py-1 text-left font-medium whitespace-nowrap">
                       {editing ? (
                         <div className="flex items-center gap-0.5">
-                          <button type="button" className="h-11 flex-1 text-left underline-offset-4 hover:underline" onClick={() => setRoleDraft(role)}>
+                          <button
+                            type="button"
+                            className="h-11 flex-1 text-left underline-offset-4 hover:underline"
+                            onClick={() => setRoleDraft(role)}
+                          >
                             {role.name}
                           </button>
-                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="위로" onClick={() => moveRole(role, -1)}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 md:size-9"
+                            aria-label="위로"
+                            onClick={() => moveRole(role, -1)}
+                          >
                             <ArrowUp />
                           </Button>
-                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="아래로" onClick={() => moveRole(role, 1)}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 md:size-9"
+                            aria-label="아래로"
+                            onClick={() => moveRole(role, 1)}
+                          >
                             <ArrowDown />
                           </Button>
                         </div>
@@ -360,8 +424,8 @@ export function DutyGrid(props: DutyGridProps) {
                             }
                             className={cn(
                               'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
-                              hit && 'bg-highlight font-bold text-highlight-foreground',
-                              mine && 'rounded-lg bg-primary font-bold text-primary-foreground',
+                              hit && 'bg-highlight text-highlight-foreground font-bold',
+                              mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
                               editing && 'hover:bg-accent',
                               assignment?.out_of_pool && 'italic',
                             )}
@@ -369,7 +433,10 @@ export function DutyGrid(props: DutyGridProps) {
                             {value}
                           </button>
                           {canEdit && changed.has(key) && (
-                            <span className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500" aria-label="공개 후 변경됨" />
+                            <span
+                              className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500"
+                              aria-label="공개 후 변경됨"
+                            />
                           )}
                         </td>
                       )
@@ -380,7 +447,7 @@ export function DutyGrid(props: DutyGridProps) {
             ))}
             {groups.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} className="px-4 py-10 text-center text-base text-muted-foreground">
+                <td colSpan={columns.length + 1} className="text-muted-foreground px-4 py-10 text-center text-base">
                   역할이 없어요.
                 </td>
               </tr>
@@ -389,7 +456,7 @@ export function DutyGrid(props: DutyGridProps) {
         </table>
       </div>
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-base text-muted-foreground lg:px-8">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base lg:px-8">
           <span className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
           </span>

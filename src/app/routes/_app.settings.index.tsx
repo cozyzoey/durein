@@ -22,7 +22,11 @@ function SettingsPage() {
   const items = [
     { href: '/settings/duty-pools', title: '섬김별 후보 풀', description: '역할마다 맡을 수 있는 사람·팀' },
     { href: '/roster/serving/rules', title: '섬김표 배정 규칙', description: '규칙 저장, 기간 채우기 미리보기' },
-    { href: '/roster/volunteer/rules', title: '봉사표 배정 규칙', description: '순환 순서, 매달 마지막 주 노방전도 등' },
+    {
+      href: '/roster/volunteer/rules',
+      title: '봉사표 배정 규칙',
+      description: '순환 순서, 매달 마지막 주 노방전도 등',
+    },
     { href: '/people/units', title: '팀·부서', description: '이름 변경, 구성원, 합치기' },
     ...(isAdmin
       ? [
@@ -39,7 +43,7 @@ function SettingsPage() {
           <li key={item.href} className="border-b">
             <AppLink href={item.href} className="flex min-h-16 flex-col justify-center py-3">
               <span className="text-lg font-semibold">{item.title}</span>
-              <span className="text-base text-muted-foreground">{item.description}</span>
+              <span className="text-muted-foreground text-base">{item.description}</span>
             </AppLink>
           </li>
         ))}

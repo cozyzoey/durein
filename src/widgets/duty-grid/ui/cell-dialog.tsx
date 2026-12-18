@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -122,7 +121,7 @@ export function CellDialog({
                       key={name}
                       type="button"
                       onClick={() => setValue(name)}
-                      className="h-11 rounded-full border px-3 text-base hover:bg-accent"
+                      className="hover:bg-accent h-11 rounded-full border px-3 text-base"
                     >
                       {name}
                     </button>
@@ -133,7 +132,7 @@ export function CellDialog({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-11 self-start text-base text-destructive"
+                  className="text-destructive h-11 self-start text-base"
                   disabled={busy}
                   onClick={() => void save([{ role_id: role.id, date: column.date, value: '' }], 'manual')}
                 >
@@ -186,7 +185,7 @@ export function CellDialog({
           {history ? (
             <ChangeTimeline changes={history} canRevert={editable} />
           ) : (
-            <p className="text-base text-muted-foreground">불러오는 중</p>
+            <p className="text-muted-foreground text-base">불러오는 중</p>
           )}
         </div>
       </DialogContent>

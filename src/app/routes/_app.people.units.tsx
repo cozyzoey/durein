@@ -20,18 +20,29 @@ type UnitRow = {
   active_to: string | null
   merged_into: string | null
   unit_names: { name: string; valid_from: string }[]
-  unit_members: { id: string; valid_from: string; valid_to: string | null; is_leader: boolean; people: { name: string } | null }[]
+  unit_members: {
+    id: string
+    valid_from: string
+    valid_to: string | null
+    is_leader: boolean
+    people: { name: string } | null
+  }[]
 }
 
 function currentName(unit: UnitRow, on: string) {
-  return [...unit.unit_names].sort((a, b) => b.valid_from.localeCompare(a.valid_from)).find((n) => n.valid_from <= on)?.name ?? '이름 없음'
+  return (
+    [...unit.unit_names].sort((a, b) => b.valid_from.localeCompare(a.valid_from)).find((n) => n.valid_from <= on)
+      ?.name ?? '이름 없음'
+  )
 }
 
 const loadUnits = createServerFn().handler(async () => {
   const { supabase } = await guardPage('/people/units', 'editor')
   const { data } = await supabase
     .from('units')
-    .select('id, kind, active_from, active_to, merged_into, unit_names(name, valid_from), unit_members(id, valid_from, valid_to, is_leader, people(name))')
+    .select(
+      'id, kind, active_from, active_to, merged_into, unit_names(name, valid_from), unit_members(id, valid_from, valid_to, is_leader, people(name))',
+    )
     .order('kind')
     .order('sort')
   return { today: seoulToday(), units: (data ?? []) as unknown as UnitRow[] }
@@ -55,7 +66,12 @@ function UnitsPage() {
         <h2 className="text-lg font-bold">새 팀·부서</h2>
         <ActionForm action={createUnit} submit="만들기">
           <Input name="name" placeholder="이름" className="h-11 w-40 text-base" required aria-label="이름" />
-          <select name="kind" className="h-11 rounded-md border bg-background px-2 text-base" aria-label="종류" defaultValue="team">
+          <select
+            name="kind"
+            className="bg-background h-11 rounded-md border px-2 text-base"
+            aria-label="종류"
+            defaultValue="team"
+          >
             <option value="team">팀</option>
             <option value="department">부서</option>
             <option value="group">묶음</option>
@@ -73,8 +89,12 @@ function UnitsPage() {
               <h2 className="text-lg font-bold">{name}</h2>
               <Badge variant="secondary">{KIND_LABELS[unit.kind]}</Badge>
               {history.length > 1 && (
-                <span className="text-base text-muted-foreground">
-                  이전 이름: {history.slice(0, -1).map((h) => h.name).join(', ')}
+                <span className="text-muted-foreground text-base">
+                  이전 이름:{' '}
+                  {history
+                    .slice(0, -1)
+                    .map((h) => h.name)
+                    .join(', ')}
                 </span>
               )}
             </div>
@@ -85,21 +105,27 @@ function UnitsPage() {
                   {m.is_leader && <Badge variant="outline">팀장</Badge>}
                   <form action={endMember}>
                     <input type="hidden" name="id" value={m.id} />
-                    <Button type="submit" variant="ghost" size="sm" className="h-9 text-sm text-muted-foreground">
+                    <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground h-9 text-sm">
                       오늘부로 빼기
                     </Button>
                   </form>
                 </li>
               ))}
-              {members.length === 0 && <li className="text-base text-muted-foreground">구성원이 없어요.</li>}
+              {members.length === 0 && <li className="text-muted-foreground text-base">구성원이 없어요.</li>}
             </ul>
             <details className="text-base">
-              <summary className="flex h-11 cursor-pointer items-center text-muted-foreground">고치기</summary>
+              <summary className="text-muted-foreground flex h-11 cursor-pointer items-center">고치기</summary>
               <div className="flex flex-col gap-4 pt-2">
                 <ActionForm action={addMember} submit="구성원 추가">
                   <input type="hidden" name="unit_id" value={unit.id} />
                   <Input name="person" placeholder="이름" className="h-11 w-36 text-base" aria-label="이름" />
-                  <Input name="from" type="date" defaultValue={today} className="h-11 w-44 text-base" aria-label="시작일" />
+                  <Input
+                    name="from"
+                    type="date"
+                    defaultValue={today}
+                    className="h-11 w-44 text-base"
+                    aria-label="시작일"
+                  />
                   <label className="flex h-11 items-center gap-2">
                     <input type="checkbox" name="leader" className="size-5" /> 팀장
                   </label>
@@ -107,11 +133,21 @@ function UnitsPage() {
                 <ActionForm action={renameUnit} submit="이름 바꾸기">
                   <input type="hidden" name="unit_id" value={unit.id} />
                   <Input name="name" placeholder="새 이름" className="h-11 w-40 text-base" aria-label="새 이름" />
-                  <Input name="from" type="date" defaultValue={today} className="h-11 w-44 text-base" aria-label="적용일" />
+                  <Input
+                    name="from"
+                    type="date"
+                    defaultValue={today}
+                    className="h-11 w-44 text-base"
+                    aria-label="적용일"
+                  />
                 </ActionForm>
                 <ActionForm action={closeUnit} submit="종료·합치기">
                   <input type="hidden" name="unit_id" value={unit.id} />
-                  <select name="merged_into" className="h-11 rounded-md border bg-background px-2 text-base" aria-label="합칠 곳">
+                  <select
+                    name="merged_into"
+                    className="bg-background h-11 rounded-md border px-2 text-base"
+                    aria-label="합칠 곳"
+                  >
                     <option value="">합치지 않고 종료</option>
                     {active
                       .filter((u) => u.id !== unit.id)
@@ -121,7 +157,13 @@ function UnitsPage() {
                         </option>
                       ))}
                   </select>
-                  <Input name="to" type="date" defaultValue={today} className="h-11 w-44 text-base" aria-label="종료일" />
+                  <Input
+                    name="to"
+                    type="date"
+                    defaultValue={today}
+                    className="h-11 w-44 text-base"
+                    aria-label="종료일"
+                  />
                 </ActionForm>
               </div>
             </details>
@@ -129,7 +171,7 @@ function UnitsPage() {
         )
       })}
       {closed.length > 0 && (
-        <section className="text-base text-muted-foreground">
+        <section className="text-muted-foreground text-base">
           종료된 곳: {closed.map((u) => `${currentName(u, u.active_to!)}(~${u.active_to})`).join(', ')}
         </section>
       )}

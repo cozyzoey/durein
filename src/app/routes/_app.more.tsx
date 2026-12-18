@@ -1,5 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { CalendarDays, ChevronRight, HandHeart, History, LogIn, LogOut, MessageSquare, Newspaper, Settings, Users } from 'lucide-react'
+import {
+  CalendarDays,
+  ChevronRight,
+  HandHeart,
+  History,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  Newspaper,
+  Settings,
+  Users,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
@@ -23,11 +34,15 @@ export const Route = createFileRoute('/_app/more')({
 const ROW = 'press flex min-h-15 w-full items-center gap-3.5 px-4 text-left text-[17px]'
 
 function RowIcon({ children, tone }: { children: ReactNode; tone: string }) {
-  return <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5', tone)}>{children}</span>
+  return (
+    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5', tone)}>
+      {children}
+    </span>
+  )
 }
 
 function Chevron() {
-  return <ChevronRight className="size-5 text-muted-foreground/50" aria-hidden />
+  return <ChevronRight className="text-muted-foreground/50 size-5" aria-hidden />
 }
 
 function LinkRow({ href, icon, tone, label }: { href: string; icon: ReactNode; tone: string; label: string }) {
@@ -63,10 +78,12 @@ function MorePage() {
   const initial = name ? name.slice(0, 1) : '?'
   const profileBody = (
     <>
-      <span className="flex size-13 shrink-0 items-center justify-center rounded-full bg-highlight text-xl font-extrabold text-primary">{initial}</span>
+      <span className="bg-highlight text-primary flex size-13 shrink-0 items-center justify-center rounded-full text-xl font-extrabold">
+        {initial}
+      </span>
       <span className="flex flex-1 flex-col gap-0.5">
         <span className="text-lg font-bold">{name ? `${name}님` : '이름을 알려 주세요'}</span>
-        <span className="text-base text-muted-foreground">
+        <span className="text-muted-foreground text-base">
           {viewer.userId && viewer.role ? `${ROLE_LABELS[viewer.role]} · 내 정보` : '섬김표에서 내 이름을 찾아요'}
         </span>
       </span>
@@ -76,7 +93,9 @@ function MorePage() {
 
   return (
     <main className="mx-auto w-full max-w-lg pb-8 md:max-w-260 md:px-4 lg:px-8">
-      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight md:pt-8 md:pb-4 md:text-[34px] lg:text-[40px]">전체</h1>
+      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight md:pt-8 md:pb-4 md:text-[34px] lg:text-[40px]">
+        전체
+      </h1>
       <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-x-10">
         <div className="flex flex-col">
           {viewer.userId ? (
@@ -93,11 +112,21 @@ function MorePage() {
             />
           )}
           {viewer.isEditor && (
-            <section className="enter border-t-12 border-muted py-2 md:border-t-0">
-              <h2 className="px-4 pt-3 pb-1 text-base font-bold text-muted-foreground">편집</h2>
+            <section className="enter border-muted border-t-12 py-2 md:border-t-0">
+              <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">편집</h2>
               <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
-              <LinkRow href="/roster/serving/edit" icon={<CalendarDays />} tone="bg-emerald-50 text-emerald-700" label="섬김표 편집" />
-              <LinkRow href="/roster/volunteer/edit" icon={<HandHeart />} tone="bg-rose-50 text-rose-700" label="봉사표 편집" />
+              <LinkRow
+                href="/roster/serving/edit"
+                icon={<CalendarDays />}
+                tone="bg-emerald-50 text-emerald-700"
+                label="섬김표 편집"
+              />
+              <LinkRow
+                href="/roster/volunteer/edit"
+                icon={<HandHeart />}
+                tone="bg-rose-50 text-rose-700"
+                label="봉사표 편집"
+              />
               <HistoryRow board="serving" />
               <HistoryRow board="volunteer" />
               <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
@@ -105,8 +134,8 @@ function MorePage() {
             </section>
           )}
         </div>
-        <section className="enter border-t-12 border-muted py-2 md:border-t-0">
-          <h2 className="hidden px-4 pt-3 pb-1 text-base font-bold text-muted-foreground md:block">도움</h2>
+        <section className="enter border-muted border-t-12 py-2 md:border-t-0">
+          <h2 className="text-muted-foreground hidden px-4 pt-3 pb-1 text-base font-bold md:block">도움</h2>
           <FeedbackSheet
             trigger={
               <button type="button" className={ROW}>
@@ -134,7 +163,7 @@ function MorePage() {
                   <LogIn />
                 </RowIcon>
                 <span className="flex-1">로그인</span>
-                <span className="text-base text-muted-foreground">편집자만</span>
+                <span className="text-muted-foreground text-base">편집자만</span>
               </AppLink>
             ))}
         </section>

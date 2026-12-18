@@ -47,7 +47,13 @@ function cloneCarry(carry: CarryIn): CarryIn {
   }
 }
 
-export function generate(spec: RuleSpec, roster: Roster, calendar: Calendar, carryIn: CarryIn, seed: string): GenerateResult {
+export function generate(
+  spec: RuleSpec,
+  roster: Roster,
+  calendar: Calendar,
+  carryIn: CarryIn,
+  seed: string,
+): GenerateResult {
   const state = cloneCarry(carryIn)
   const table: GeneratedCell[] = []
   const warnings: Warning[] = []
@@ -83,7 +89,8 @@ export function generate(spec: RuleSpec, roster: Roster, calendar: Calendar, car
     for (const rule of spec.roles) {
       const exception = spec.exceptions.find((e) => e.date === date && (!e.roleIds || e.roleIds.includes(rule.roleId)))
       if (exception) {
-        if (exception.action === 'value' && exception.value) table.push({ roleId: rule.roleId, date, value: exception.value })
+        if (exception.action === 'value' && exception.value)
+          table.push({ roleId: rule.roleId, date, value: exception.value })
         continue
       }
       const calendarHit = rule.calendarRules.find((c) => matchesRRule(c.rrule, date))

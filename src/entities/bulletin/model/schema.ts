@@ -90,9 +90,7 @@ export const richDocSchema: z.ZodType<RichNode> = z.lazy(() =>
     type: z.string(),
     text: z.string().optional(),
     attrs: z.record(z.string(), z.json()).optional(),
-    marks: z
-      .array(z.object({ type: z.string(), attrs: z.record(z.string(), z.json()).optional() }))
-      .optional(),
+    marks: z.array(z.object({ type: z.string(), attrs: z.record(z.string(), z.json()).optional() })).optional(),
     content: z.array(richDocSchema).optional(),
   }),
 )

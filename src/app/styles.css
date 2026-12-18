@@ -106,7 +106,7 @@
 }
 
 @utility card {
-  @apply rounded-[20px] bg-card shadow-[0_1px_2px_rgb(25_31_40/0.04),0_4px_16px_rgb(25_31_40/0.06)];
+  @apply bg-card rounded-[20px] shadow-[0_1px_2px_rgb(25_31_40/0.04),0_4px_16px_rgb(25_31_40/0.06)];
 }
 
 @utility press {

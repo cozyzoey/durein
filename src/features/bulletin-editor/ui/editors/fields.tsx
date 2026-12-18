@@ -1,4 +1,3 @@
-
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { useId } from 'react'
 
@@ -24,10 +23,16 @@ export function TextField({
   const id = useId()
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <Label htmlFor={id} className="text-base text-muted-foreground">
+      <Label htmlFor={id} className="text-muted-foreground text-base">
         {label}
       </Label>
-      <Input id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="h-11 text-base" />
+      <Input
+        id={id}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 text-base"
+      />
     </div>
   )
 }
@@ -50,7 +55,7 @@ export function AreaField({
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-base text-muted-foreground">
+      <Label htmlFor={id} className="text-muted-foreground text-base">
         {label}
       </Label>
       <Textarea
@@ -81,13 +86,36 @@ export function RowTools({
 }) {
   return (
     <div className="flex shrink-0 gap-0.5">
-      <Button type="button" variant="ghost" size="icon" className="size-11" onClick={onUp} disabled={!canUp} aria-label="위로">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-11"
+        onClick={onUp}
+        disabled={!canUp}
+        aria-label="위로"
+      >
         <ArrowUp />
       </Button>
-      <Button type="button" variant="ghost" size="icon" className="size-11" onClick={onDown} disabled={!canDown} aria-label="아래로">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-11"
+        onClick={onDown}
+        disabled={!canDown}
+        aria-label="아래로"
+      >
         <ArrowDown />
       </Button>
-      <Button type="button" variant="ghost" size="icon" className="size-11 text-destructive" onClick={onRemove} aria-label="삭제">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="text-destructive size-11"
+        onClick={onRemove}
+        aria-label="삭제"
+      >
         <Trash2 />
       </Button>
     </div>

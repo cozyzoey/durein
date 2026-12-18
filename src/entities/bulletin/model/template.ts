@@ -58,7 +58,12 @@ export function templateDoc(date: string): BulletinDoc {
           motto: '',
           footer: '',
         },
-        { id: newId(), type: 'reserved', label: '표지 (용지에 인쇄됨)', frame: { x: 10.6, y: 20, w: 128.5, h: 180, align: 'top' } },
+        {
+          id: newId(),
+          type: 'reserved',
+          label: '표지 (용지에 인쇄됨)',
+          frame: { x: 10.6, y: 20, w: 128.5, h: 180, align: 'top' },
+        },
       ],
       day: [
         { id: newId(), type: 'header', title: '예배안내', time: '오전 11시 30분', lines: '사회  · 설교 ' },
@@ -139,7 +144,9 @@ export function applyTemplate(template: BulletinDoc, content: BulletinDoc | null
   }
   function slot(panel: PanelKey, layout: Block) {
     const free = all.filter(({ block }) => !used.has(block.id) && block.type === layout.type)
-    const source = claim(free.find(({ block }) => block.id === layout.id) ?? free.find((entry) => entry.panel === panel))
+    const source = claim(
+      free.find(({ block }) => block.id === layout.id) ?? free.find((entry) => entry.panel === panel),
+    )
     return withContent(layout, source)
   }
   function styleOf(panel: PanelKey, block: Block) {
@@ -147,7 +154,10 @@ export function applyTemplate(template: BulletinDoc, content: BulletinDoc | null
     return (flows.find((b) => b.id === block.id) ?? flows.find((b) => b.type === block.type))?.font
   }
   const slots = Object.fromEntries(
-    PANEL_KEYS.map((panel) => [panel, template.panels[panel].filter((b) => b.frame).map((layout) => slot(panel, layout))]),
+    PANEL_KEYS.map((panel) => [
+      panel,
+      template.panels[panel].filter((b) => b.frame).map((layout) => slot(panel, layout)),
+    ]),
   ) as BulletinDoc['panels']
   const panels = Object.fromEntries(
     PANEL_KEYS.map((panel) => {

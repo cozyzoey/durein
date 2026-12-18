@@ -1,4 +1,3 @@
-
 import { useLocation } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 
@@ -61,7 +60,7 @@ export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
               aria-describedby="feedback-count"
               autoFocus
             />
-            <p id="feedback-count" className="text-right text-base text-muted-foreground tabular-nums">
+            <p id="feedback-count" className="text-muted-foreground text-right text-base tabular-nums">
               {content.length.toLocaleString()} / {MAX_LENGTH.toLocaleString()}
             </p>
           </div>

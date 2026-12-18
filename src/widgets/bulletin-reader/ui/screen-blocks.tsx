@@ -42,7 +42,7 @@ function StandMark({ small }: { small?: boolean }) {
     <span
       aria-label="일어서서"
       className={cn(
-        'flex shrink-0 items-center justify-center bg-highlight text-primary',
+        'bg-highlight text-primary flex shrink-0 items-center justify-center',
         small ? 'size-5 rounded-md' : 'size-6 rounded-lg',
       )}
     >
@@ -59,25 +59,33 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
         <>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-2xl leading-snug font-extrabold tracking-tight md:text-[28px]">{header.title}</h2>
-            {header.time && <span className="shrink-0 text-base font-semibold text-primary">{header.time}</span>}
+            {header.time && <span className="text-primary shrink-0 text-base font-semibold">{header.time}</span>}
           </div>
-          {header.lines.trim() && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground">{header.lines.trim()}</p>}
+          {header.lines.trim() && (
+            <p className="text-muted-foreground mt-1 text-base whitespace-pre-line">{header.lines.trim()}</p>
+          )}
         </>
       )}
       {rows.length > 0 && (
         <ul className={cn('flex flex-col', header && 'mt-3.5')}>
           {rows.map((row, i) => (
-            <li key={row.id} className={cn('flex min-h-12 items-center gap-3 py-2 text-base md:min-h-14 md:text-[17px]', (header || i > 0) && 'border-t border-muted')}>
+            <li
+              key={row.id}
+              className={cn(
+                'flex min-h-12 items-center gap-3 py-2 text-base md:min-h-14 md:text-[17px]',
+                (header || i > 0) && 'border-muted border-t',
+              )}
+            >
               <span className="w-18 shrink-0 font-semibold">{row.name}</span>
               <span className="min-w-0 flex-1">{row.content}</span>
-              {row.by && <span className="shrink-0 text-muted-foreground">{row.by}</span>}
+              {row.by && <span className="text-muted-foreground shrink-0">{row.by}</span>}
               {row.stand && <StandMark />}
             </li>
           ))}
         </ul>
       )}
       {rows.some((row) => row.stand) && (
-        <p className="mt-2.5 flex items-center gap-1.5 text-base text-muted-foreground">
+        <p className="text-muted-foreground mt-2.5 flex items-center gap-1.5 text-base">
           <StandMark small />
           표시는 일어서서 함께해요
         </p>
@@ -91,12 +99,17 @@ function ScriptureCard({ block }: { block: ScriptureBlock }) {
     <div className="flex flex-col gap-6">
       {block.passages.map((passage, i) => (
         <div key={passage.id}>
-          {i === 0 && <p className="text-base font-semibold text-primary">오늘의 말씀</p>}
-          {passage.label && <h2 className="mt-1 text-2xl font-extrabold tracking-tight md:text-[28px]">{passage.label}</h2>}
+          {i === 0 && <p className="text-primary text-base font-semibold">오늘의 말씀</p>}
+          {passage.label && (
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight md:text-[28px]">{passage.label}</h2>
+          )}
           <div className="mt-3 flex flex-col gap-2.5">
             {parseVerseLines(passage.verses).map((verse, n) => (
-              <p key={n} className="flex gap-2.5 text-[17px] leading-[1.65] md:text-lg lg:text-[19px] lg:leading-[1.75]">
-                {verse.no && <span className="shrink-0 font-bold text-primary">{verse.no}</span>}
+              <p
+                key={n}
+                className="flex gap-2.5 text-[17px] leading-[1.65] md:text-lg lg:text-[19px] lg:leading-[1.75]"
+              >
+                {verse.no && <span className="text-primary shrink-0 font-bold">{verse.no}</span>}
                 <span>{verse.text}</span>
               </p>
             ))}
@@ -118,12 +131,12 @@ function NewsCard({ block }: { block: NewsBlock }) {
           const sub = rest.join('\n').trim()
           return (
             <li key={item.id} className="flex gap-3 text-[17px] leading-[1.55]">
-              <span className="mt-px flex size-6.5 shrink-0 items-center justify-center rounded-full bg-muted text-base font-bold text-muted-foreground">
+              <span className="bg-muted text-muted-foreground mt-px flex size-6.5 shrink-0 items-center justify-center rounded-full text-base font-bold">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <p>{head}</p>
-                {sub && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground">{sub}</p>}
+                {sub && <p className="text-muted-foreground mt-1 text-base whitespace-pre-line">{sub}</p>}
               </div>
             </li>
           )

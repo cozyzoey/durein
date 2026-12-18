@@ -42,7 +42,7 @@ function MembersPage() {
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3">
             <div className="min-w-0">
               <div className="text-lg font-semibold">{m.display_name || '이름 미정'}</div>
-              <div className="truncate text-base text-muted-foreground">
+              <div className="text-muted-foreground truncate text-base">
                 {m.email} · 가입 {formatDateTime(m.created_at)}
               </div>
             </div>
@@ -51,7 +51,7 @@ function MembersPage() {
               <select
                 name="role"
                 defaultValue={m.role}
-                className="h-11 rounded-md border bg-background px-2 text-base"
+                className="bg-background h-11 rounded-md border px-2 text-base"
                 aria-label="권한"
                 disabled={m.id === viewerId}
               >

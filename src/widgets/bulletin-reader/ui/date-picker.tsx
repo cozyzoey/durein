@@ -51,11 +51,11 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
             onClick={() => go(older)}
             disabled={!older}
             aria-label="이전 주보"
-            className="press flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-muted disabled:text-muted-foreground/40"
+            className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
           >
             <ChevronLeft className="size-5.5" />
           </button>
-          <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
+          <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto">
             {chips.map((item) => {
               const active = item === date
               return (
@@ -65,8 +65,8 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
                   onClick={() => go(item)}
                   aria-current={active ? 'date' : undefined}
                   className={cn(
-                    'press h-12 min-w-19 shrink-0 rounded-[14px] bg-muted px-3.5 text-[17px] font-semibold text-muted-foreground',
-                    active && 'bg-highlight font-bold text-primary shadow-[inset_0_0_0_2px_var(--color-primary)]',
+                    'press bg-muted text-muted-foreground h-12 min-w-19 shrink-0 rounded-[14px] px-3.5 text-[17px] font-semibold',
+                    active && 'bg-highlight text-primary font-bold shadow-[inset_0_0_0_2px_var(--color-primary)]',
                   )}
                 >
                   {parts(item).m}/{parts(item).d}
@@ -79,7 +79,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
             onClick={() => go(newer)}
             disabled={!newer}
             aria-label="다음 주보"
-            className="press flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-muted disabled:text-muted-foreground/40"
+            className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
           >
             <ChevronRight className="size-5.5" />
           </button>
@@ -87,7 +87,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
       </div>
       <div
         className={cn(
-          'sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background px-2 transition-[top] duration-300 md:hidden',
+          'bg-background sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between px-2 transition-[top] duration-300 md:hidden',
           hidden && '-top-16',
         )}
       >
@@ -96,15 +96,19 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
           onClick={() => go(older)}
           disabled={!older}
           aria-label="이전 주보"
-          className="press flex size-11 items-center justify-center rounded-xl disabled:text-muted-foreground/40"
+          className="press disabled:text-muted-foreground/40 flex size-11 items-center justify-center rounded-xl"
         >
           <ChevronLeft className="size-6" />
         </button>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <button type="button" aria-label="주보 날짜 고르기" className="press flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-lg font-bold">
+            <button
+              type="button"
+              aria-label="주보 날짜 고르기"
+              className="press flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-lg font-bold"
+            >
               {m}월 {d}일
-              <ChevronDown className="size-4.5 text-muted-foreground" />
+              <ChevronDown className="text-muted-foreground size-4.5" />
             </button>
           </SheetTrigger>
           <SheetContent
@@ -112,11 +116,15 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
             showCloseButton={false}
             className="mx-auto max-w-lg gap-0 rounded-t-[28px] border-0 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
           >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" />
+            <div className="bg-border mx-auto mb-4 h-1.5 w-10 rounded-full" />
             <div className="mb-3 flex items-center justify-between">
               <SheetTitle className="text-[22px] font-bold">주보 고르기</SheetTitle>
               {index !== 0 && dates[0] && (
-                <button type="button" onClick={() => go(dates[0])} className="press h-10 rounded-xl bg-highlight px-3.5 text-base font-bold text-primary">
+                <button
+                  type="button"
+                  onClick={() => go(dates[0])}
+                  className="press bg-highlight text-primary h-10 rounded-xl px-3.5 text-base font-bold"
+                >
                   최신 주보
                 </button>
               )}
@@ -124,7 +132,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
             <div className="-mx-1 flex max-h-[55dvh] flex-col gap-5 overflow-y-auto px-1 pb-1">
               {groupByMonth(dates).map((group) => (
                 <div key={group.key} className="flex flex-col gap-2.5">
-                  <span className="text-base font-bold text-muted-foreground">{group.label}</span>
+                  <span className="text-muted-foreground text-base font-bold">{group.label}</span>
                   <div className="grid grid-cols-4 gap-2">
                     {group.items.map((item) => {
                       const active = item === date
@@ -135,7 +143,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
                           onClick={() => go(item)}
                           aria-current={active ? 'date' : undefined}
                           className={cn(
-                            'press flex h-16 flex-col items-center justify-center rounded-2xl bg-muted',
+                            'press bg-muted flex h-16 flex-col items-center justify-center rounded-2xl',
                             active && 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]',
                           )}
                         >
@@ -155,7 +163,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
           onClick={() => go(newer)}
           disabled={!newer}
           aria-label="다음 주보"
-          className="press flex size-11 items-center justify-center rounded-xl disabled:text-muted-foreground/40"
+          className="press disabled:text-muted-foreground/40 flex size-11 items-center justify-center rounded-xl"
         >
           <ChevronRight className="size-6" />
         </button>

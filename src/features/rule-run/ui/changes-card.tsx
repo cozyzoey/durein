@@ -20,7 +20,10 @@ export function changeLines(changes: ChangeSet) {
         : `역할 수정: ${roleLabel(r.before)} → ${roleLabel(r)}${r.scheduled === r.before.scheduled ? '' : r.scheduled ? ', 자동 배정' : ', 자동 배정 안 함'}`,
     ),
     ...changes.candidates.map((c) => `${c.role} 후보 ${c.action === 'add' ? '추가' : '제거'}: ${c.name}`),
-    ...changes.cells.map((c) => `${shortDateWithDay(c.date)} ${c.role}: ${shown(c.before)} → ${shown(c.value)}${c.published ? ' (공개된 날짜)' : ''}`),
+    ...changes.cells.map(
+      (c) =>
+        `${shortDateWithDay(c.date)} ${c.role}: ${shown(c.before)} → ${shown(c.value)}${c.published ? ' (공개된 날짜)' : ''}`,
+    ),
     ...changes.dates.map((d) =>
       [
         'label' in d ? `${shortDateWithDay(d.date)} 이름: ${d.label ?? '(지움)'}` : null,

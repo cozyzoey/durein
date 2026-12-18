@@ -56,7 +56,9 @@ export function ApplyTemplateMenu({
             {template.name} 적용
           </DropdownMenuItem>
         ))}
-        {templates.length === 0 && <div className="px-2 py-2 text-base text-muted-foreground">저장한 템플릿이 없어요</div>}
+        {templates.length === 0 && (
+          <div className="text-muted-foreground px-2 py-2 text-base">저장한 템플릿이 없어요</div>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <AppLink href="/bulletins/templates">템플릿 관리</AppLink>

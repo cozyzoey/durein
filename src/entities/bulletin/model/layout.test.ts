@@ -28,7 +28,10 @@ describe('frame geometry', () => {
   })
 
   it('pins a frame to the bottom margin', () => {
-    expect(pinToBottom({ x: 10, y: 0, w: 50, h: 60, align: 'top' }, PAPER_MARGINS)).toMatchObject({ y: 140, align: 'bottom' })
+    expect(pinToBottom({ x: 10, y: 0, w: 50, h: 60, align: 'top' }, PAPER_MARGINS)).toMatchObject({
+      y: 140,
+      align: 'bottom',
+    })
   })
 
   it('sets and clears frames and fonts', () => {

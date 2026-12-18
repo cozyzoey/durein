@@ -12,7 +12,7 @@ export function MobileNav({ items }: { items: ShellNavItem[] }) {
       <span
         aria-hidden
         className={cn(
-          'absolute top-1 left-1 h-12 w-17 rounded-full bg-highlight transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none',
+          'bg-highlight absolute top-1 left-1 h-12 w-17 rounded-full transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none',
           index < 0 && 'opacity-0',
         )}
         style={{ translate: `${Math.max(index, 0) * 100}% 0` }}
@@ -24,7 +24,7 @@ export function MobileNav({ items }: { items: ShellNavItem[] }) {
           aria-label={item.label}
           aria-current={i === index ? 'page' : undefined}
           className={cn(
-            'press relative flex h-12 w-17 items-center justify-center rounded-full text-muted-foreground/80 transition-colors duration-300',
+            'press text-muted-foreground/80 relative flex h-12 w-17 items-center justify-center rounded-full transition-colors duration-300',
             i === index && 'text-primary [&_svg]:stroke-[2.4]',
           )}
         >

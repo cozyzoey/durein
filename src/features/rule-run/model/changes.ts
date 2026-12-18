@@ -5,14 +5,24 @@ import { isIsoDate } from '@/shared/lib/dates'
 
 import { type Alias, unmaskRef, unmaskText } from './pseudonym'
 
-const refOut = z.union([z.strictObject({ person: z.string() }), z.strictObject({ unit: z.string() }), z.strictObject({ label: z.string() })])
+const refOut = z.union([
+  z.strictObject({ person: z.string() }),
+  z.strictObject({ unit: z.string() }),
+  z.strictObject({ label: z.string() }),
+])
 
 export const changesSchema = z.strictObject({
   summary: z.string(),
   cells: z.array(z.strictObject({ date: z.string(), roleId: z.string(), value: z.string() })),
   candidates: z.array(z.strictObject({ action: z.enum(['add', 'remove']), roleId: z.string(), ref: refOut })),
   status: z.array(z.strictObject({ date: z.string(), status: z.enum(['published', 'draft']) })),
-  dates: z.array(z.strictObject({ date: z.string(), label: z.union([z.string(), z.null()]), skip: z.union([z.boolean(), z.null()]) })),
+  dates: z.array(
+    z.strictObject({
+      date: z.string(),
+      label: z.union([z.string(), z.null()]),
+      skip: z.union([z.boolean(), z.null()]),
+    }),
+  ),
   roles: z.array(
     z.strictObject({
       action: z.enum(['add', 'update']),
@@ -34,7 +44,9 @@ export type ChangeSet = {
   candidates: { action: 'add' | 'remove'; roleId: string; ref: Ref; role: string; name: string }[]
   status: { date: string; status: 'published' | 'draft' }[]
   dates: { date: string; label?: string | null; skip?: boolean }[]
-  roles: ((RoleInfo & { action: 'add'; roleId: null }) | (RoleInfo & { action: 'update'; roleId: string; before: RoleInfo }))[]
+  roles: (
+    (RoleInfo & { action: 'add'; roleId: null }) | (RoleInfo & { action: 'update'; roleId: string; before: RoleInfo })
+  )[]
 }
 
 export type ApplyInput = Omit<ChangeSet, 'summary'>
@@ -42,7 +54,13 @@ export type ApplyInput = Omit<ChangeSet, 'summary'>
 const LIMIT = 200
 
 export function changeCount(changes: ApplyInput) {
-  return changes.cells.length + changes.candidates.length + changes.status.length + changes.dates.length + changes.roles.length
+  return (
+    changes.cells.length +
+    changes.candidates.length +
+    changes.status.length +
+    changes.dates.length +
+    changes.roles.length
+  )
 }
 
 export function roleLabel(role: RoleInfo) {
@@ -61,7 +79,8 @@ export function toChangeSet(
   },
 ): { ok: true; changes: ChangeSet } | { ok: false; errors: string[] } {
   const errors: string[] = []
-  const total = input.cells.length + input.candidates.length + input.status.length + input.dates.length + input.roles.length
+  const total =
+    input.cells.length + input.candidates.length + input.status.length + input.dates.length + input.roles.length
   if (total > LIMIT) errors.push(`한 번에 ${LIMIT}개까지만 바꿀 수 있어요`)
   const roleName = (id: string) => {
     const role = ctx.roles.get(id)
@@ -83,7 +102,14 @@ export function toChangeSet(
     const value = unmaskText(cell.value, ctx.aliases).trim().slice(0, 200)
     const before = ctx.current.get(key) ?? ''
     if (role && value !== before) {
-      cells.push({ roleId: cell.roleId, date: cell.date, value, role, before, published: ctx.dates.get(cell.date)?.status === 'published' })
+      cells.push({
+        roleId: cell.roleId,
+        date: cell.date,
+        value,
+        role,
+        before,
+        published: ctx.dates.get(cell.date)?.status === 'published',
+      })
     }
   }
 
@@ -98,7 +124,14 @@ export function toChangeSet(
     const key = refKey(ref)
     const has = (ctx.candidates.get(change.roleId) ?? []).some((r) => refKey(r) === key)
     if (change.action === 'add' ? has : !has) continue
-    if (role) candidates.push({ action: change.action, roleId: change.roleId, ref, role, name: 'label' in ref ? ref.label : (ctx.names.get(key) ?? '?') })
+    if (role)
+      candidates.push({
+        action: change.action,
+        roleId: change.roleId,
+        ref,
+        role,
+        name: 'label' in ref ? ref.label : (ctx.names.get(key) ?? '?'),
+      })
   }
 
   const status: ChangeSet['status'] = []
@@ -120,7 +153,11 @@ export function toChangeSet(
 
   const roles: ChangeSet['roles'] = []
   for (const r of input.roles) {
-    const info = { name: unmaskText(r.name, ctx.aliases).trim().slice(0, 40), groupName: unmaskText(r.groupName, ctx.aliases).trim().slice(0, 40), scheduled: r.scheduled }
+    const info = {
+      name: unmaskText(r.name, ctx.aliases).trim().slice(0, 40),
+      groupName: unmaskText(r.groupName, ctx.aliases).trim().slice(0, 40),
+      scheduled: r.scheduled,
+    }
     if (!info.name) {
       errors.push('역할 이름이 비어 있어요')
       continue

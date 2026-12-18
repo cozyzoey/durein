@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -11,14 +10,32 @@ import { Label } from '@/shared/ui/label'
 
 export type RoleDraft = Partial<DutyRole> & { board_id: BoardId }
 
-function NumberField({ id, label, value, onChange, hint }: { id: string; label: string; value: number; onChange: (v: number) => void; hint: string }) {
+function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+  hint,
+}: {
+  id: string
+  label: string
+  value: number
+  onChange: (v: number) => void
+  hint: string
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} className="text-base">
         {label}
       </Label>
-      <Input id={id} type="number" value={value} onChange={(e) => onChange(Number(e.target.value) || 0)} className="h-11 text-base" />
-      <span className="text-sm text-muted-foreground">{hint}</span>
+      <Input
+        id={id}
+        type="number"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        className="h-11 text-base"
+      />
+      <span className="text-muted-foreground text-sm">{hint}</span>
     </div>
   )
 }
@@ -90,14 +107,21 @@ export function RoleDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg">{form.id ? '역할 고치기' : '역할 추가'}</DialogTitle>
-          <DialogDescription className="text-base">표의 행 하나예요. 그만 쓰는 역할은 끝나는 날을 넣으면 이후 기간에서 빠져요.</DialogDescription>
+          <DialogDescription className="text-base">
+            표의 행 하나예요. 그만 쓰는 역할은 끝나는 날을 넣으면 이후 기간에서 빠져요.
+          </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="role-name" className="text-base">
               역할 이름
             </Label>
-            <Input id="role-name" value={form.name ?? ''} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-11 text-base" />
+            <Input
+              id="role-name"
+              value={form.name ?? ''}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="h-11 text-base"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="role-group" className="text-base">
@@ -128,13 +152,25 @@ export function RoleDialog({
             <Label htmlFor="role-from" className="text-base">
               시작일
             </Label>
-            <Input id="role-from" type="date" value={form.valid_from ?? ''} onChange={(e) => setForm({ ...form, valid_from: e.target.value })} className="h-11 text-base" />
+            <Input
+              id="role-from"
+              type="date"
+              value={form.valid_from ?? ''}
+              onChange={(e) => setForm({ ...form, valid_from: e.target.value })}
+              className="h-11 text-base"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="role-to" className="text-base">
               끝나는 날
             </Label>
-            <Input id="role-to" type="date" value={form.valid_to ?? ''} onChange={(e) => setForm({ ...form, valid_to: e.target.value })} className="h-11 text-base" />
+            <Input
+              id="role-to"
+              type="date"
+              value={form.valid_to ?? ''}
+              onChange={(e) => setForm({ ...form, valid_to: e.target.value })}
+              className="h-11 text-base"
+            />
           </div>
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
@@ -144,7 +180,11 @@ export function RoleDialog({
                 배정까지 모두 지우기
               </Button>
             ) : (
-              <Button variant="ghost" className="h-11 text-base text-destructive" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="ghost"
+                className="text-destructive h-11 text-base"
+                onClick={() => setConfirmDelete(true)}
+              >
                 역할 지우기
               </Button>
             )

@@ -26,13 +26,23 @@ export const Route = createFileRoute('/_app/bulletins/new')({
   component: NewBulletinPage,
 })
 
-function Choice({ value, label, hint, defaultChecked }: { value: string; label: string; hint: string; defaultChecked?: boolean }) {
+function Choice({
+  value,
+  label,
+  hint,
+  defaultChecked,
+}: {
+  value: string
+  label: string
+  hint: string
+  defaultChecked?: boolean
+}) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border bg-card px-4 py-3 has-checked:border-primary has-checked:ring-2 has-checked:ring-primary/30">
+    <label className="bg-card has-checked:border-primary has-checked:ring-primary/30 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 has-checked:ring-2">
       <input type="radio" name="source" value={value} defaultChecked={defaultChecked} className="size-5" />
       <span className="flex flex-col">
         <span className="text-base font-semibold">{label}</span>
-        <span className="text-base text-muted-foreground">{hint}</span>
+        <span className="text-muted-foreground text-base">{hint}</span>
       </span>
     </label>
   )
@@ -48,7 +58,9 @@ function NewBulletinPage() {
     const form = new FormData(event.currentTarget)
     start(async () => {
       try {
-        const { href } = await createBulletin({ data: { date: String(form.get('date')), source: String(form.get('source')) } })
+        const { href } = await createBulletin({
+          data: { date: String(form.get('date')), source: String(form.get('source')) },
+        })
         await router.navigate({ href })
       } catch (error) {
         toast.error(error instanceof Error ? error.message : '만들지 못했어요.')
@@ -70,13 +82,18 @@ function NewBulletinPage() {
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 flex w-full items-center justify-between text-base font-medium">
               템플릿
-              <AppLink href="/bulletins/templates" className="text-base font-normal text-primary">
+              <AppLink href="/bulletins/templates" className="text-primary text-base font-normal">
                 템플릿 관리
               </AppLink>
             </legend>
             <Choice value="previous" label="지난주와 같게" hint="지난주 배치와 내용을 그대로 가져와요" defaultChecked />
             {templates.map((template) => (
-              <Choice key={template.id} value={`saved:${template.id}`} label={template.name} hint="이 배치에 지난주 내용을 채워요" />
+              <Choice
+                key={template.id}
+                value={`saved:${template.id}`}
+                label={template.name}
+                hint="이 배치에 지난주 내용을 채워요"
+              />
             ))}
             <Choice value="basic" label="기본 틀" hint="두레교회 인쇄 용지에 맞춘 빈 틀로 시작해요" />
           </fieldset>

@@ -8,20 +8,35 @@ import { isIsoDate } from '@/shared/lib/dates'
 import { previewSpec, type RunInput, runPreview } from './preview.server'
 
 function runInput(input: RunInput): RunInput {
-  return { specId: String(input.specId), from: String(input.from), to: String(input.to), seed: String(input.seed ?? '') }
+  return {
+    specId: String(input.specId),
+    from: String(input.from),
+    to: String(input.to),
+    seed: String(input.seed ?? ''),
+  }
 }
 
 export const saveSpec = createServerFn({ method: 'POST' })
   .validator(
-    (input: { boardId: BoardId; name: string; spec: unknown; validFrom: string | null; prompt?: string | null; aiSummary?: string | null }) =>
-      input,
+    (input: {
+      boardId: BoardId
+      name: string
+      spec: unknown
+      validFrom: string | null
+      prompt?: string | null
+      aiSummary?: string | null
+    }) => input,
   )
   .handler(async ({ data: input }) => {
     const { supabase, viewer } = await requireEditor()
     if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
     const parsed = ruleSpecSchema.safeParse(input.spec)
-    if (!parsed.success) return { ok: false as const, message: `규칙 형식이 맞지 않아요: ${parsed.error.issues[0]?.message}` }
-    const name = String(input.name ?? '').trim().slice(0, 60) || '기본 규칙'
+    if (!parsed.success)
+      return { ok: false as const, message: `규칙 형식이 맞지 않아요: ${parsed.error.issues[0]?.message}` }
+    const name =
+      String(input.name ?? '')
+        .trim()
+        .slice(0, 60) || '기본 규칙'
     const { data: last } = await supabase
       .from('rule_specs')
       .select('version')
@@ -63,7 +78,8 @@ export const previewDraft = createServerFn({ method: 'POST' })
     const { supabase } = await requireEditor()
     if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
     const parsed = ruleSpecSchema.safeParse(input.spec)
-    if (!parsed.success) return { ok: false as const, message: `규칙 형식이 맞지 않아요: ${parsed.error.issues[0]?.message}` }
+    if (!parsed.success)
+      return { ok: false as const, message: `규칙 형식이 맞지 않아요: ${parsed.error.issues[0]?.message}` }
     return previewSpec(supabase, {
       boardId: input.boardId,
       spec: parsed.data,

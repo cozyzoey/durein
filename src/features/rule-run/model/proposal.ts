@@ -46,7 +46,10 @@ export function maskSpec(spec: RuleSpec, aliases: Alias[]) {
     ...spec,
     roles: spec.roles.map((rule) => ({
       ...rule,
-      pool: rule.pool.kind === 'explicit' ? { kind: 'explicit' as const, refs: rule.pool.refs.map((r) => maskRef(r, aliases)) } : rule.pool,
+      pool:
+        rule.pool.kind === 'explicit'
+          ? { kind: 'explicit' as const, refs: rule.pool.refs.map((r) => maskRef(r, aliases)) }
+          : rule.pool,
     })),
   }
 }
@@ -63,7 +66,8 @@ export function toRuleSpec(
     if (rule.method === 'derived' && (!rule.derivedFrom || !known.has(rule.derivedFrom.roleId))) {
       errors.push(`${rule.roleId}: derived 방식은 derivedFrom.roleId가 있는 역할이어야 해요`)
     }
-    for (const other of rule.allowSameDayWith) if (!known.has(other)) errors.push(`${rule.roleId}: allowSameDayWith에 없는 역할 id ${other}`)
+    for (const other of rule.allowSameDayWith)
+      if (!known.has(other)) errors.push(`${rule.roleId}: allowSameDayWith에 없는 역할 id ${other}`)
     for (const c of rule.calendarRules) {
       try {
         matchesRRule(c.rrule, '2026-01-04')

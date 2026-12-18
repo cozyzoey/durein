@@ -93,7 +93,7 @@ export function BulletinReader({
 
       <div
         className={cn(
-          'sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background/80 px-4 py-2 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0 lg:backdrop-blur-none',
+          'sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background px-4 py-2 transition-[top] duration-300 md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0',
           hidden && '-top-24 md:-top-24',
         )}
       >

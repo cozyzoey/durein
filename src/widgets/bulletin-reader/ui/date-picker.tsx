@@ -87,7 +87,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
       </div>
       <div
         className={cn(
-          'sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background/80 px-2 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 md:hidden',
+          'sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background px-2 transition-[top] duration-300 md:hidden',
           hidden && '-top-16',
         )}
       >

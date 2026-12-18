@@ -216,7 +216,7 @@ export function DutyGrid(props: DutyGridProps) {
   const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
           <div className="flex items-center rounded-md border">
@@ -340,9 +340,22 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 px-3 py-2 text-left font-bold"
+                className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 p-0 text-left font-bold"
               >
-                역할
+                <div className="grid *:[grid-area:1/1]">
+                  <div className={cn('flex h-11 items-center px-3', away && 'invisible')}>역할</div>
+                  <button
+                    type="button"
+                    onClick={scrollToCurrent}
+                    className={cn(
+                      'text-primary flex h-11 w-full items-center gap-1 px-3 whitespace-nowrap',
+                      !away && 'invisible',
+                    )}
+                  >
+                    <CalendarCheck className="size-4.5" aria-hidden />
+                    이번 주
+                  </button>
+                </div>
               </th>
               {columns.map((column) => {
                 const isCurrent = column.date === currentDate
@@ -500,15 +513,6 @@ export function DutyGrid(props: DutyGridProps) {
           </tbody>
         </table>
       </div>
-      {!canEdit && away && (
-        <Button
-          className="enter absolute bottom-4 left-1/2 z-40 h-11 -translate-x-1/2 rounded-full px-5 text-base shadow-[0_6px_16px_rgb(47_98_234/0.28)] max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
-          onClick={scrollToCurrent}
-        >
-          <CalendarCheck />
-          이번 주로
-        </Button>
-      )}
       {canEdit && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base lg:px-8">
           <span className="flex items-center gap-1.5">

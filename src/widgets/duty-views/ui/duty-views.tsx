@@ -118,7 +118,7 @@ function WeekView({ boardId, roles, columns, assignments, today, from, to }: Dut
                       key={role.id}
                       className={cn(
                         'border-muted grid min-h-12 items-center gap-3 border-t first:border-0',
-                        boardId === 'serving' ? 'grid-cols-[6rem_1fr]' : 'grid-cols-[7.5rem_1fr]',
+                        boardId === 'serving' ? 'grid-cols-[5rem_1fr]' : 'grid-cols-[7.5rem_1fr]',
                       )}
                     >
                       <span className="text-muted-foreground text-[17px]">{role.name}</span>

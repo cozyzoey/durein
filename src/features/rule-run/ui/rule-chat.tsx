@@ -11,11 +11,22 @@ import type { ChangeSet } from '../model/changes'
 import { ChangesCard, changeLines } from './changes-card'
 
 type Proposal = Extract<AssistEvent, { type: 'proposal' }>
-export type ChatMessage = { role: 'user' | 'assistant'; text: string; proposal?: Proposal; changes?: ChangeSet; applied?: boolean; error?: string }
+export type ChatMessage = {
+  role: 'user' | 'assistant'
+  text: string
+  proposal?: Proposal
+  changes?: ChangeSet
+  applied?: boolean
+  error?: string
+}
 
 export type Adoption = { spec: RuleSpec; summary: string; prompt: string; messages: ChatMessage[] }
 
-const EXAMPLES = ['기도는 사회 다음 사람이 맡게 해 줘', '다음 주 반주를 다음다음 주 반주와 바꿔 줘', '다음 달 반주는 누구야?']
+const EXAMPLES = [
+  '기도는 사회 다음 사람이 맡게 해 줘',
+  '다음 주 반주를 다음다음 주 반주와 바꿔 줘',
+  '다음 달 반주는 누구야?',
+]
 
 function historyText(message: ChatMessage) {
   if (message.proposal) return `${message.text}\n\n[제안한 규칙]\n${message.proposal.summary}`
@@ -65,7 +76,10 @@ export function RuleChat({
   async function send(text: string) {
     const question = text.trim()
     if (!question || streaming) return
-    const history = [...messages.filter((m) => m.text || m.proposal || m.changes), { role: 'user' as const, text: question }]
+    const history = [
+      ...messages.filter((m) => m.text || m.proposal || m.changes),
+      { role: 'user' as const, text: question },
+    ]
     setMessages([...messages, { role: 'user', text: question }, { role: 'assistant', text: '' }])
     setInput('')
     setStreaming(true)
@@ -75,7 +89,11 @@ export function RuleChat({
       const response = await fetch('/api/rule-assist', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ boardId, spec, messages: history.slice(-30).map((m) => ({ role: m.role, text: historyText(m).slice(0, 4000) })) }),
+        body: JSON.stringify({
+          boardId,
+          spec,
+          messages: history.slice(-30).map((m) => ({ role: m.role, text: historyText(m).slice(0, 4000) })),
+        }),
         signal: controller.signal,
       })
       if (!response.ok || !response.body) {
@@ -123,7 +141,8 @@ export function RuleChat({
     <section className={cn('flex flex-col gap-3', inSheet ? 'min-h-0 flex-1 p-4' : 'rounded-lg border p-4')}>
       {!inSheet && <h2 className="text-lg font-semibold">도우미</h2>}
       <p className="text-muted-foreground text-base">
-        규칙을 말로 설명하면 규칙을 제안해요. 칸, 후보, 공개, 역할도 말로 고칠 수 있어요. 바뀌는 내용을 먼저 보여 주고, 적용을 눌러야 반영돼요. 이름은 가려서 보내요.
+        규칙을 말로 설명하면 규칙을 제안해요. 칸, 후보, 공개, 역할도 말로 고칠 수 있어요. 바뀌는 내용을 먼저 보여 주고,
+        적용을 눌러야 반영돼요. 이름은 가려서 보내요.
       </p>
 
       {messages.length > 0 && (
@@ -141,9 +160,13 @@ export function RuleChat({
               )}
             >
               {message.text && <p className="whitespace-pre-line">{message.text}</p>}
-              {message.role === 'assistant' && !message.text && !message.error && streaming && index === messages.length - 1 && (
-                <p className="text-muted-foreground animate-pulse">생각하는 중이에요</p>
-              )}
+              {message.role === 'assistant' &&
+                !message.text &&
+                !message.error &&
+                streaming &&
+                index === messages.length - 1 && (
+                  <p className="text-muted-foreground animate-pulse">생각하는 중이에요</p>
+                )}
               {message.proposal && (
                 <div className="bg-background flex flex-col gap-2 rounded-md border p-3">
                   <p className="font-medium">제안한 규칙</p>
@@ -166,7 +189,9 @@ export function RuleChat({
                   changes={message.changes}
                   applied={!!message.applied}
                   disabled={streaming}
-                  onApplied={() => setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, applied: true } : m)))}
+                  onApplied={() =>
+                    setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, applied: true } : m)))
+                  }
                 />
               )}
               {message.error && <p className="text-destructive">{message.error}</p>}

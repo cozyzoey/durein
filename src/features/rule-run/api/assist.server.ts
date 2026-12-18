@@ -102,7 +102,8 @@ const assignmentsTool = {
 
 const changesTool = {
   name: 'propose_changes',
-  description: '표의 칸, 후보, 공개 상태, 날짜, 역할을 바로 고치는 변경을 제안한다. 화면에 바뀌는 내용 카드가 표시되고, 사용자가 적용을 눌러야 반영된다.',
+  description:
+    '표의 칸, 후보, 공개 상태, 날짜, 역할을 바로 고치는 변경을 제안한다. 화면에 바뀌는 내용 카드가 표시되고, 사용자가 적용을 눌러야 반영된다.',
   strict: true,
   input_schema: toolInputSchema(changesSchema),
 } satisfies Anthropic.Beta.BetaTool
@@ -155,12 +156,18 @@ export async function handleAssist(request: Request): Promise<Response> {
     .eq('user_id', viewer.userId)
     .gte('created_at', since)
   if ((count ?? 0) >= DAILY_LIMIT) {
-    return Response.json({ message: `오늘은 도우미를 ${DAILY_LIMIT}번 써서 더 쓸 수 없어요. 내일 다시 써 주세요.` }, { status: 429 })
+    return Response.json(
+      { message: `오늘은 도우미를 ${DAILY_LIMIT}번 써서 더 쓸 수 없어요. 내일 다시 써 주세요.` },
+      { status: 429 },
+    )
   }
 
   const boardId = parsed.data.boardId
   const today = seoulToday()
-  const [{ roles, roster }, aliases] = await Promise.all([loadRoster(supabase, boardId, today), loadAliases(supabase, today)])
+  const [{ roles, roster }, aliases] = await Promise.all([
+    loadRoster(supabase, boardId, today),
+    loadAliases(supabase, today),
+  ])
   const roleIds = roles.map((r) => r.id)
   const current = ruleSpecSchema.safeParse(parsed.data.spec ?? (await latestSpec(supabase, boardId)))
   const context = buildContext({
@@ -225,7 +232,10 @@ export async function handleAssist(request: Request): Promise<Response> {
           })
           const message = await stream.finalMessage()
           sendText(unmask.flush(), first)
-          usage.input += message.usage.input_tokens + (message.usage.cache_read_input_tokens ?? 0) + (message.usage.cache_creation_input_tokens ?? 0)
+          usage.input +=
+            message.usage.input_tokens +
+            (message.usage.cache_read_input_tokens ?? 0) +
+            (message.usage.cache_creation_input_tokens ?? 0)
           usage.output += message.usage.output_tokens
 
           if (message.stop_reason === 'refusal') {
@@ -242,7 +252,12 @@ export async function handleAssist(request: Request): Promise<Response> {
               const input = proposalSchema.safeParse(block.input)
               const converted = input.success ? toRuleSpec(input.data, aliases, roleIds) : null
               if (converted?.ok) {
-                send({ type: 'proposal', spec: converted.spec, summary: converted.summary, unsupported: converted.unsupported })
+                send({
+                  type: 'proposal',
+                  spec: converted.spec,
+                  summary: converted.summary,
+                  unsupported: converted.unsupported,
+                })
                 results.push({ type: 'tool_result', tool_use_id: block.id, content: '제안을 화면에 보여 줬어요.' })
                 proposed = true
               } else {
@@ -273,13 +288,20 @@ export async function handleAssist(request: Request): Promise<Response> {
         if (!request.signal.aborted) {
           send({
             type: 'error',
-            message: error instanceof Anthropic.RateLimitError ? 'AI 요청이 몰려 있어요. 잠시 뒤 다시 해 주세요.' : 'AI 응답을 받지 못했어요.',
+            message:
+              error instanceof Anthropic.RateLimitError
+                ? 'AI 요청이 몰려 있어요. 잠시 뒤 다시 해 주세요.'
+                : 'AI 응답을 받지 못했어요.',
           })
         }
       } finally {
-        await supabase
-          .from('rule_assist_calls')
-          .insert({ user_id: viewer.userId, board_id: boardId, model: MODEL, input_tokens: usage.input, output_tokens: usage.output })
+        await supabase.from('rule_assist_calls').insert({
+          user_id: viewer.userId,
+          board_id: boardId,
+          model: MODEL,
+          input_tokens: usage.input,
+          output_tokens: usage.output,
+        })
         if (!request.signal.aborted) send({ type: 'done' })
         controller.close()
       }
@@ -287,10 +309,19 @@ export async function handleAssist(request: Request): Promise<Response> {
   })
 
   async function toChanges(input: z.infer<typeof changesSchema>) {
-    const cellDates = input.cells.map((c) => c.date).filter(isIsoDate).sort()
-    const allDates = [...new Set([...cellDates, ...input.status.map((s) => s.date), ...input.dates.map((d) => d.date)].filter(isIsoDate))]
+    const cellDates = input.cells
+      .map((c) => c.date)
+      .filter(isIsoDate)
+      .sort()
+    const allDates = [
+      ...new Set(
+        [...cellDates, ...input.status.map((s) => s.date), ...input.dates.map((d) => d.date)].filter(isIsoDate),
+      ),
+    ]
     const [assignments, { data: dateRows }] = await Promise.all([
-      cellDates.length ? listAssignments(supabase, roleIds, cellDates[0], cellDates[cellDates.length - 1]) : Promise.resolve([]),
+      cellDates.length
+        ? listAssignments(supabase, roleIds, cellDates[0], cellDates[cellDates.length - 1])
+        : Promise.resolve([]),
       allDates.length
         ? supabase.from('duty_dates').select('date, status, label, skip').eq('board_id', boardId).in('date', allDates)
         : Promise.resolve({ data: [] }),
@@ -312,9 +343,12 @@ export async function handleAssist(request: Request): Promise<Response> {
     if (!input.success || !isIsoDate(input.data.from) || !isIsoDate(input.data.to) || input.data.from > input.data.to) {
       return { content: '날짜는 YYYY-MM-DD 형식이고 시작이 끝보다 앞이어야 해요.', is_error: true }
     }
-    if (addDays(input.data.from, 400) < input.data.to) return { content: '한 번에 400일까지만 읽을 수 있어요.', is_error: true }
+    if (addDays(input.data.from, 400) < input.data.to)
+      return { content: '한 번에 400일까지만 읽을 수 있어요.', is_error: true }
     const rows = await listAssignments(supabase, roleIds, input.data.from, input.data.to)
-    const list = rows.filter((r) => r.value).map((r) => ({ date: r.date, roleId: r.role_id, value: maskText(r.value, aliases) }))
+    const list = rows
+      .filter((r) => r.value)
+      .map((r) => ({ date: r.date, roleId: r.role_id, value: maskText(r.value, aliases) }))
     return { content: list.length ? JSON.stringify(list) : '이 기간에는 배정이 없어요.' }
   }
 
@@ -326,7 +360,15 @@ export async function handleAssist(request: Request): Promise<Response> {
 function buildContext(input: {
   board: string
   today: string
-  roles: { id: string; name: string; roleName: string; groupName: string; scheduled: boolean; auto: boolean; candidates: unknown[] }[]
+  roles: {
+    id: string
+    name: string
+    roleName: string
+    groupName: string
+    scheduled: boolean
+    auto: boolean
+    candidates: unknown[]
+  }[]
   spec: unknown
   aliases: Alias[]
 }) {

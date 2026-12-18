@@ -75,22 +75,23 @@ export function BulletinReader({
   function changeTab(key: string) {
     setActive(key)
     const el = panel.current
-    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: 'start' })
+    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop))
+      el.scrollIntoView({ block: 'start' })
   }
 
   return (
     <div className="flex flex-col">
-      <div className="relative mx-auto flex w-full max-w-xl flex-col overflow-hidden md:max-w-none md:hero-tint">
+      <div className="md:hero-tint relative mx-auto flex w-full max-w-xl flex-col overflow-hidden md:max-w-none">
         <div className="hero-light pointer-events-none absolute -top-32 -right-22 size-70 rounded-full bg-[radial-gradient(circle,rgb(47_98_234/0.22),transparent_70%)] md:-top-55 md:-right-15 md:size-105" />
         <div className="relative flex w-full flex-col md:mx-auto md:max-w-320 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-8 md:gap-y-6 md:px-8 md:pt-10 md:pb-11 lg:px-12">
           <section className="enter hero-tint flex flex-col gap-1.5 px-4 pt-7 pb-7.5 md:min-w-0 md:flex-[1_1_420px] md:bg-none md:p-0">
-            <span className="flex h-7.5 items-center self-start rounded-full bg-primary px-3 text-base font-bold text-primary-foreground md:h-8.5 md:px-3.5 md:text-[17px]">
+            <span className="bg-primary text-primary-foreground flex h-7.5 items-center self-start rounded-full px-3 text-base font-bold md:h-8.5 md:px-3.5 md:text-[17px]">
               {latest ? '이번 주' : '지난 주보'} · {issueDisplay(cover?.issueLabel || issueLabel)}
             </span>
-            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight break-keep wrap-break-word md:text-5xl md:leading-[1.2]">
+            <span className="mt-1.5 text-[32px] leading-tight font-extrabold tracking-tight wrap-break-word break-keep md:text-5xl md:leading-[1.2]">
               {sermon || cover?.motto || cover?.churchName || '두레교회'}
             </span>
-            {subline && <span className="text-base text-muted-foreground md:text-lg">{subline}</span>}
+            {subline && <span className="text-muted-foreground text-base md:text-lg">{subline}</span>}
           </section>
           <div className="flex flex-col empty:hidden md:grid md:w-full md:grid-cols-2 md:gap-3 lg:w-95 lg:flex-none lg:grid-cols-1">
             <MyDutyRows duties={duties} when={dutyWhen(latest, dutySunday, today)} sunday={dutySunday} />
@@ -100,17 +101,22 @@ export function BulletinReader({
 
       <div
         className={cn(
-          'sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 bg-background px-4 py-2 transition-[top] duration-300 md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0',
+          'bg-background sticky top-15 z-20 mx-auto flex w-full max-w-xl items-center gap-2 px-4 py-2 transition-[top] duration-300 md:top-0 md:max-w-none md:px-8 md:pt-5 md:pb-4 lg:static lg:max-w-320 lg:bg-transparent lg:px-12 lg:pt-6 lg:pb-0',
           hidden && '-top-24 md:-top-24',
         )}
       >
         {mode === 'flow' && tabs.length > 1 && (
-          <ChoiceTabs className="flex-1 md:max-w-140 lg:hidden" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={changeTab} />
+          <ChoiceTabs
+            className="flex-1 md:max-w-140 lg:hidden"
+            items={tabs.map(({ key, label }) => ({ key, label }))}
+            value={current?.key ?? ''}
+            onChange={changeTab}
+          />
         )}
         <button
           type="button"
           onClick={() => setMode(mode === 'flow' ? 'a4' : 'flow')}
-          className="press ml-auto hidden h-12 rounded-[14px] bg-muted px-4 text-base font-semibold lg:block"
+          className="press bg-muted ml-auto hidden h-12 rounded-[14px] px-4 text-base font-semibold lg:block"
         >
           {mode === 'flow' ? 'A4 펼침면' : '한 줄 보기'}
         </button>
@@ -118,10 +124,14 @@ export function BulletinReader({
 
       {mode === 'flow' ? (
         <>
-          <div ref={panel} key={current?.key} className="mx-auto flex w-full max-w-xl scroll-mt-32 flex-col md:scroll-mt-22 divide-y-12 divide-muted md:max-w-none lg:hidden">
+          <div
+            ref={panel}
+            key={current?.key}
+            className="divide-muted mx-auto flex w-full max-w-xl scroll-mt-32 flex-col divide-y-12 md:max-w-none md:scroll-mt-22 lg:hidden"
+          >
             {current && <ScreenBlocks blocks={current.blocks} />}
           </div>
-          <div className="mx-auto hidden w-full max-w-320 gap-12 px-12 [column-rule:1px_solid_var(--color-border)] lg:block lg:columns-2 min-[1360px]:columns-3">
+          <div className="mx-auto hidden w-full max-w-320 gap-12 px-12 [column-rule:1px_solid_var(--color-border)] min-[1360px]:columns-3 lg:block lg:columns-2">
             <ScreenBlocks blocks={tabs.flatMap((t) => t.blocks)} />
           </div>
         </>
@@ -164,9 +174,11 @@ function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: stri
           <button type="button" className={DUTY_ROW}>
             <span className="flex flex-1 flex-col gap-0.5">
               <span className="text-lg font-bold">내 섬김과 봉사를 먼저 볼까요?</span>
-              <span className="text-base text-muted-foreground">이름을 알려 주시면 찾아 드려요</span>
+              <span className="text-muted-foreground text-base">이름을 알려 주시면 찾아 드려요</span>
             </span>
-            <span className="flex h-10 items-center rounded-xl bg-highlight px-3.5 text-base font-bold text-primary">입력</span>
+            <span className="bg-highlight text-primary flex h-10 items-center rounded-xl px-3.5 text-base font-bold">
+              입력
+            </span>
           </button>
         }
       />
@@ -178,11 +190,11 @@ function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: stri
     if (items.length === 0) return null
     return (
       <AppLink key={board} href={`/roster/${board}`} className={DUTY_ROW}>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-highlight text-primary">
+        <span className="bg-highlight text-primary flex size-11 shrink-0 items-center justify-center rounded-2xl">
           {board === 'serving' ? <Heart className="size-5.5" /> : <HandHeart className="size-5.5" />}
         </span>
         <span className="flex flex-1 flex-col gap-0.5">
-          <span className="text-base text-muted-foreground">
+          <span className="text-muted-foreground text-base">
             {name}님, {when} {DUTY_WORDS[board]}
           </span>
           <span className="text-lg font-bold break-keep">
@@ -191,7 +203,7 @@ function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: stri
               .join(', ')}
           </span>
         </span>
-        <ChevronRight className="size-5 text-muted-foreground/50" />
+        <ChevronRight className="text-muted-foreground/50 size-5" />
       </AppLink>
     )
   })

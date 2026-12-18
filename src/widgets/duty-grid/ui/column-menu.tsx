@@ -23,7 +23,7 @@ export function ColumnMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="w-full rounded px-1 py-0.5 hover:bg-accent">{header}</DropdownMenuTrigger>
+      <DropdownMenuTrigger className="hover:bg-accent w-full rounded px-1 py-0.5">{header}</DropdownMenuTrigger>
       <DropdownMenuContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
         {draft ? (
           <DropdownMenuItem onSelect={() => onStatus('published')}>이 주 공개</DropdownMenuItem>

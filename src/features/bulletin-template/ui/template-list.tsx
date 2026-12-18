@@ -73,7 +73,15 @@ function NameDialog({
         <DialogTitle className="text-lg">{title}</DialogTitle>
         <DialogDescription className="text-base">{description}</DialogDescription>
         <form onSubmit={handle} className="flex flex-col gap-4">
-          <Input name="name" defaultValue={initial} maxLength={40} required autoFocus className="h-11 text-base" placeholder="예: 성탄 주일" />
+          <Input
+            name="name"
+            defaultValue={initial}
+            maxLength={40}
+            required
+            autoFocus
+            className="h-11 text-base"
+            placeholder="예: 성탄 주일"
+          />
           {children}
           <Button type="submit" className="h-11 text-base">
             {submitLabel}
@@ -99,7 +107,9 @@ export function NewTemplateButton() {
       }
       onSubmit={(name, form) =>
         run(async () => {
-          const { id } = await createTemplate({ data: { name, from: form.get('from') === 'basic' ? 'basic' : 'latest' } })
+          const { id } = await createTemplate({
+            data: { name, from: form.get('from') === 'basic' ? 'basic' : 'latest' },
+          })
           await router.navigate({ href: `/bulletins/templates/${id}` })
         })
       }
@@ -121,15 +131,19 @@ export function NewTemplateButton() {
 export function TemplateList({ templates }: { templates: Summary[] }) {
   const { pending, run } = useRun()
   if (templates.length === 0) {
-    return <p className="py-10 text-center text-base text-muted-foreground">저장한 템플릿이 없어요. 새 템플릿을 만들어 보세요.</p>
+    return (
+      <p className="text-muted-foreground py-10 text-center text-base">
+        저장한 템플릿이 없어요. 새 템플릿을 만들어 보세요.
+      </p>
+    )
   }
   return (
     <ul className="flex flex-col gap-3">
       {templates.map((template) => (
-        <li key={template.id} className="flex items-center gap-3 rounded-2xl border bg-card px-5 py-4">
+        <li key={template.id} className="bg-card flex items-center gap-3 rounded-2xl border px-5 py-4">
           <div className="mr-auto min-w-0">
             <div className="truncate text-lg font-semibold">{template.name}</div>
-            <div className="text-base text-muted-foreground">{formatDateTime(template.updated_at)} 수정</div>
+            <div className="text-muted-foreground text-base">{formatDateTime(template.updated_at)} 수정</div>
           </div>
           <Button asChild variant="secondary" className="h-11 text-base">
             <AppLink href={`/bulletins/templates/${template.id}`}>배치 편집</AppLink>
@@ -148,7 +162,13 @@ export function TemplateList({ templates }: { templates: Summary[] }) {
           />
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-11 text-destructive" aria-label="삭제" disabled={pending}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive size-11"
+                aria-label="삭제"
+                disabled={pending}
+              >
                 <Trash2 />
               </Button>
             </AlertDialogTrigger>
@@ -159,7 +179,10 @@ export function TemplateList({ templates }: { templates: Summary[] }) {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="h-11 text-base">취소</AlertDialogCancel>
-                <AlertDialogAction className="h-11 text-base" onClick={() => run(() => deleteTemplate({ data: template.id }), '지웠어요.')}>
+                <AlertDialogAction
+                  className="h-11 text-base"
+                  onClick={() => run(() => deleteTemplate({ data: template.id }), '지웠어요.')}
+                >
                   지우기
                 </AlertDialogAction>
               </AlertDialogFooter>

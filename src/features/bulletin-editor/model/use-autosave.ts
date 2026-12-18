@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 
 import type { BulletinDoc } from '@/entities/bulletin/model/types'

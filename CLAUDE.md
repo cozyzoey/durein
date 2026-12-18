@@ -1,15 +1,18 @@
 # 두레인 - 개발 가이드라인
 
 ## 핵심 원칙
+
 **최신 베스트 프랙티스를 항상 우선한다**
 
 ## 프로젝트 정보
+
 - **앱**: 두레인 (두레교회 주보 편집기, 섬김표, 봉사표)
 - **타겟**: 모바일 우선, 데스크톱 완전 지원
 - **언어**: 한국어 전용
 - **패키지 매니저**: pnpm (npm이나 yarn 사용 금지)
 
 ## 기술 스택
+
 - TanStack Start (Vite, Nitro) + TanStack Router + React 19 + TypeScript
 - Tailwind CSS 4 + shadcn/ui (`@/shared/ui`), 주보 인쇄면은 CSS Modules(mm, pt 단위)
 - Supabase (Postgres, Auth, Storage) + `@supabase/ssr`
@@ -20,6 +23,7 @@
 ## 아키텍처: FSD (Feature-Sliced Design)
 
 라우트는 `src/app/routes`(파일 기반, `route-tree.gen.ts`는 자동 생성)에 두고, 화면 로직은 아래 계층에 둔다.
+
 ```
 src/
 ├── app/       # router.tsx, start.ts, routes/. 로더용 서버 함수로 데이터 읽어 위젯에 전달
@@ -28,9 +32,11 @@ src/
 ├── entities/  # 도메인 모델(model/)과 조회(api/queries.ts)
 └── shared/    # 공통 유틸(lib/), UI(ui/), 설정(config/)
 ```
+
 아래 계층은 위 계층을 import 하지 않는다.
 
 ## 서버와 캐시
+
 - 서버 전용 코드는 `*.server.ts` 파일에 두고 `import '@tanstack/react-start/server-only'`를 붙인다. 서버 함수 handler 안에서만 부른다.
 - 공개 화면 로더는 `createPublicClient()`(쿠키 없음, `public, s-maxage` 캐시)만 쓴다. 쿠키를 읽는 `createClient()`를 공개 로더에서 부르지 않는다.
 - 편집 화면 로더는 `guardPage(next, 'editor' | 'admin' | 'member')`로 시작한다. 쓰기 서버 함수는 `requireEditor()`, `requireAdmin()`으로 시작한다.
@@ -38,6 +44,7 @@ src/
 - 로그인 상태는 `useViewer()`로 브라우저에서 읽는다. 편집 전용 코드와 Supabase 브라우저 클라이언트는 공개 화면에서 동적 import 한다.
 
 ## 데이터 원칙
+
 - 쓰기 권한은 RLS와 RPC(`set_assignments`, `save_bulletin_draft`, `publish_bulletin` 등)가 지킨다. 화면 검사만 믿지 않는다.
 - 섬김표, 봉사표 칸 변경은 모두 `set_assignments`로 한다. 트리거가 `assignment_changes`에 이력을 남긴다.
 - 발행된 주보 버전과 규칙(`rule_specs`)은 고치지 않고 새로 만든다.
@@ -46,23 +53,28 @@ src/
 - 스키마 변경은 `supabase/migrations/`에 새 파일로 추가한다.
 
 ## 코드 작성 규칙
+
 1. **간결성 최우선** - 불필요한 코드 작성 금지
 2. **주석 금지** - 코드 자체가 설명이 되도록 작성
 3. **이모지 사용 금지** - 사용자가 명시적으로 요청한 경우만 예외
 4. **한국어 사용** - 모든 UI 텍스트는 한국어로 작성
 
 ### 명명 규칙
+
 - **파일명**: `kebab-case` (예: `duty-grid.tsx`, `use-autosave.ts`)
 - **컴포넌트**: `PascalCase`
 - **함수/변수**: `camelCase`
 
 ### 변수 선언
+
 함수는 `function` 키워드, 그 외는 `const`.
 
 ### 임포트 규칙
+
 다른 슬라이스는 `@/` 절대 경로로 가져온다. 같은 슬라이스 안(예: `features/x/ui` → `features/x/api`)만 상대 경로를 허용한다.
 
 ## UI 규칙
+
 - 클래스 합성은 `cn` (`@/shared/lib/utils`)
 - 앱 안 링크는 `AppLink` (`@/shared/ui/app-link`)
 - 최소 글자 크기 16px (`text-base`). 인쇄용 주보 면은 pt 단위로 예외
@@ -70,6 +82,7 @@ src/
 - 공개 화면은 로그인 없이 읽기 전용, 편집은 로그인한 편집자만
 
 ## 개발 명령어
+
 ```bash
 pnpm dev    # 개발 서버
 pnpm build  # 프로덕션 빌드

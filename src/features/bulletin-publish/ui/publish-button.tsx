@@ -1,4 +1,3 @@
-
 import { Send } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
@@ -61,8 +60,8 @@ export function PublishButton({
         <AlertDialogHeader>
           <AlertDialogTitle>이 주보를 발행할까요?</AlertDialogTitle>
           <AlertDialogDescription className="text-base">
-            지금 내용이 새 판으로 남고, 링크로 누구나 볼 수 있어요. A4 PDF도 함께 만들어요. 인쇄 전에 큰 화면에서 미리보기로
-            한 번 확인하세요.
+            지금 내용이 새 판으로 남고, 링크로 누구나 볼 수 있어요. A4 PDF도 함께 만들어요. 인쇄 전에 큰 화면에서
+            미리보기로 한 번 확인하세요.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

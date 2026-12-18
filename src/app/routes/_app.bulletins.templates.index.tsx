@@ -23,7 +23,11 @@ function TemplatesPage() {
   return (
     <DesktopOnly backHref="/bulletins">
       <main className="mx-auto w-full max-w-3xl">
-        <PageHeader title="주보 템플릿" description="인쇄 용지에 맞춘 배치를 저장해 두고 골라 써요. 내용은 주보마다 따로 넣어요." actions={<NewTemplateButton />} />
+        <PageHeader
+          title="주보 템플릿"
+          description="인쇄 용지에 맞춘 배치를 저장해 두고 골라 써요. 내용은 주보마다 따로 넣어요."
+          actions={<NewTemplateButton />}
+        />
         <div className="px-8 pb-10">
           <TemplateList templates={Route.useLoaderData()} />
         </div>

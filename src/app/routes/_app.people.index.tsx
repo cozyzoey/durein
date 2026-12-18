@@ -21,7 +21,9 @@ const loadPeople = createServerFn()
       request,
       supabase
         .from('units')
-        .select('id, kind, active_to, unit_names(name, valid_from), unit_members(id, person_id, is_leader, valid_from, valid_to)')
+        .select(
+          'id, kind, active_to, unit_names(name, valid_from), unit_members(id, person_id, is_leader, valid_from, valid_to)',
+        )
         .or(`active_to.is.null,active_to.gte.${today}`),
     ])
     const unitRows = (units ?? []) as unknown as UnitRow[]
@@ -87,12 +89,23 @@ function PeoplePage() {
           <li key={person.id} className="border-b py-2">
             <ActionForm action={savePerson} submit="저장" className="flex-nowrap">
               <input type="hidden" name="id" value={person.id} />
-              <Input name="name" defaultValue={person.name} className="h-11 min-w-0 flex-1 text-base" aria-label="이름" />
-              <Input name="title" defaultValue={person.title ?? ''} placeholder="직분" className="h-11 w-28 text-base" aria-label="직분" />
+              <Input
+                name="name"
+                defaultValue={person.name}
+                className="h-11 min-w-0 flex-1 text-base"
+                aria-label="이름"
+              />
+              <Input
+                name="title"
+                defaultValue={person.title ?? ''}
+                placeholder="직분"
+                className="h-11 w-28 text-base"
+                aria-label="직분"
+              />
               <select
                 name="active"
                 defaultValue={person.active ? 'on' : 'off'}
-                className="h-11 rounded-md border bg-background px-2 text-base"
+                className="bg-background h-11 rounded-md border px-2 text-base"
                 aria-label="활동"
               >
                 <option value="on">활동</option>

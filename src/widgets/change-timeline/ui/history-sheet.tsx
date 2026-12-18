@@ -51,7 +51,7 @@ export function HistorySheet({ board, trigger }: { board: BoardId; trigger: Reac
           {changes ? (
             <ChangeTimeline changes={changes} canRevert={viewer.isEditor} onChanged={() => load()} />
           ) : (
-            <p className="m-auto text-base text-muted-foreground">불러오는 중이에요.</p>
+            <p className="text-muted-foreground m-auto text-base">불러오는 중이에요.</p>
           )}
           {changes && hasMore && (
             <Button

@@ -6,7 +6,9 @@ import { createClient } from '@/shared/lib/supabase/server'
 export const updateDisplayName = createServerFn({ method: 'POST' })
   .validator(formData)
   .handler(async ({ data: form }) => {
-    const name = String(form.get('display_name') ?? '').trim().slice(0, 40)
+    const name = String(form.get('display_name') ?? '')
+      .trim()
+      .slice(0, 40)
     if (!name) return { ok: false, message: '이름을 입력해 주세요.' }
     const supabase = createClient()
     const { data } = await supabase.auth.getClaims()

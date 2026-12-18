@@ -31,14 +31,22 @@ export function DateDialogs({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-lg">{isNew ? '특별 날짜 열 추가' : `${shortDateWithDay(state.date)} 이름`}</DialogTitle>
+          <DialogTitle className="text-lg">
+            {isNew ? '특별 날짜 열 추가' : `${shortDateWithDay(state.date)} 이름`}
+          </DialogTitle>
         </DialogHeader>
         {isNew ? (
           <div className="flex flex-col gap-2">
             <Label htmlFor="new-col-date" className="text-base">
               날짜
             </Label>
-            <Input id="new-col-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 text-base" />
+            <Input
+              id="new-col-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-11 text-base"
+            />
             <Label htmlFor="new-col-label" className="text-base">
               이름
             </Label>

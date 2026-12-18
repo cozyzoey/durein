@@ -62,7 +62,7 @@ export function EntityPicker<T extends PickerOption>({
             </Button>
           ))}
           {matches.length === 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-base">
               <span>찾는 이름이 없어요.</span>
               {emptyHint}
               {onPickText && (

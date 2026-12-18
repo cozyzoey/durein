@@ -26,7 +26,9 @@ export function ActionForm({
         {submit}
       </Button>
       {state?.message && (
-        <p className={cn('w-full text-base', state.ok ? 'text-muted-foreground' : 'text-destructive')}>{state.message}</p>
+        <p className={cn('w-full text-base', state.ok ? 'text-muted-foreground' : 'text-destructive')}>
+          {state.message}
+        </p>
       )}
     </form>
   )

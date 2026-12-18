@@ -1,4 +1,3 @@
-
 import { Plus } from 'lucide-react'
 
 import { newId } from '@/entities/bulletin/model/ids'
@@ -18,7 +17,10 @@ export function OrderEditor({ block, onChange }: { block: OrderBlock; onChange: 
   }
 
   function addAfter(index: number) {
-    onChange({ ...block, rows: insertItem(rows, index + 1, { id: newId(), stand: false, name: '', content: '', by: '' }) })
+    onChange({
+      ...block,
+      rows: insertItem(rows, index + 1, { id: newId(), stand: false, name: '', content: '', by: '' }),
+    })
   }
 
   return (
@@ -83,7 +85,7 @@ export function OrderEditor({ block, onChange }: { block: OrderBlock; onChange: 
         <Button type="button" variant="outline" className="h-11 text-base" onClick={() => addAfter(rows.length - 1)}>
           <Plus /> 행 추가
         </Button>
-        <span className="text-base text-muted-foreground">내용·담당 칸에서 엔터를 누르면 아래에 새 행이 생겨요.</span>
+        <span className="text-muted-foreground text-base">내용·담당 칸에서 엔터를 누르면 아래에 새 행이 생겨요.</span>
       </div>
     </div>
   )

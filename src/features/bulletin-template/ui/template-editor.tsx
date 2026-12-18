@@ -88,12 +88,21 @@ export function TemplateEditor({ id, name, initialDoc }: { id: string; name: str
       }
       if (event.key === 'Escape') setSelectedId(null)
       const frame = selected?.block.frame
-      const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+      const arrows: Record<string, [number, number]> = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      }
       const delta = arrows[event.key]
       if (selected && frame && delta) {
         event.preventDefault()
         const step = event.shiftKey ? 5 : 1
-        setDoc((d) => setFrame(d, selected.block.id, { ...frame, x: frame.x + delta[0] * step, y: frame.y + delta[1] * step }), true)
+        setDoc(
+          (d) =>
+            setFrame(d, selected.block.id, { ...frame, x: frame.x + delta[0] * step, y: frame.y + delta[1] * step }),
+          true,
+        )
       }
     }
     window.addEventListener('keydown', onKey)
@@ -114,8 +123,8 @@ export function TemplateEditor({ id, name, initialDoc }: { id: string; name: str
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="sticky top-0 z-30 flex h-15 items-center gap-1 bg-canvas/90 px-6 backdrop-blur-md">
+    <div className="bg-canvas flex min-h-dvh flex-col">
+      <header className="bg-canvas/90 sticky top-0 z-30 flex h-15 items-center gap-1 px-6 backdrop-blur-md">
         <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="템플릿 목록">
           <AppLink href="/bulletins/templates">
             <ArrowLeft className="size-6" />
@@ -148,11 +157,15 @@ export function TemplateEditor({ id, name, initialDoc }: { id: string; name: str
             onClick={() => selectSide(index)}
             className={cn(
               'press flex h-11 items-center gap-2 rounded-full px-4 text-base font-semibold',
-              index === sideIndex ? 'bg-primary text-primary-foreground' : 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
+              index === sideIndex
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
             )}
           >
             {s.label}
-            {s.panels.some((p) => Object.keys(issues[p]).length > 0) && <span className="text-destructive">확인 필요</span>}
+            {s.panels.some((p) => Object.keys(issues[p]).length > 0) && (
+              <span className="text-destructive">확인 필요</span>
+            )}
           </button>
         ))}
       </div>
@@ -172,7 +185,7 @@ export function TemplateEditor({ id, name, initialDoc }: { id: string; name: str
             />
           ))}
         </div>
-        <aside className="sticky top-20 max-h-[calc(100dvh-6rem)] w-80 shrink-0 overflow-y-auto rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(25_31_40/0.06)]">
+        <aside className="bg-card sticky top-20 max-h-[calc(100dvh-6rem)] w-80 shrink-0 overflow-y-auto rounded-3xl p-5 shadow-[0_1px_2px_rgb(25_31_40/0.06)]">
           {selected ? (
             <BlockInspector
               doc={doc}
@@ -192,7 +205,13 @@ export function TemplateEditor({ id, name, initialDoc }: { id: string; name: str
       <div aria-hidden className="pointer-events-none fixed top-0 -left-[10000px] opacity-0">
         <SheetRoot variant="print" className={sheetClasses.measuring}>
           {SIDES.flatMap((s) => s.panels).map((panel) => (
-            <PanelView key={panel} panelRef={register(panel)} blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
+            <PanelView
+              key={panel}
+              panelRef={register(panel)}
+              blocks={doc.panels[panel]}
+              scale={doc.scale[panel]}
+              margins={doc.margins}
+            />
           ))}
         </SheetRoot>
       </div>

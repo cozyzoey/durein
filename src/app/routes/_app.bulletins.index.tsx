@@ -68,7 +68,7 @@ function BulletinsPage() {
             >
               <div>
                 <div className="text-lg font-semibold">{longKoreanDate(b.date)}</div>
-                <div className="text-base text-muted-foreground">{b.issue}호</div>
+                <div className="text-muted-foreground text-base">{b.issue}호</div>
               </div>
               {isEditor && (
                 <Badge variant={b.status === 'published' ? 'secondary' : 'outline'}>
@@ -78,7 +78,9 @@ function BulletinsPage() {
             </AppLink>
           </li>
         ))}
-        {bulletins.length === 0 && <li className="py-10 text-center text-base text-muted-foreground">아직 발행된 주보가 없어요.</li>}
+        {bulletins.length === 0 && (
+          <li className="text-muted-foreground py-10 text-center text-base">아직 발행된 주보가 없어요.</li>
+        )}
       </ul>
     </main>
   )

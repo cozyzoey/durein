@@ -25,7 +25,9 @@ describe('issueDisplay', () => {
 describe('splitVerses', () => {
   it('splits pasted text on consecutive verse numbers', () => {
     const pasted = '8 그 지역에 목자들이 밤에 9 주의 사자가 곁에 서고 10 천사가 이르되 무서워하지 말라'
-    expect(splitVerses(pasted)).toBe('8 그 지역에 목자들이 밤에\n9 주의 사자가 곁에 서고\n10 천사가 이르되 무서워하지 말라')
+    expect(splitVerses(pasted)).toBe(
+      '8 그 지역에 목자들이 밤에\n9 주의 사자가 곁에 서고\n10 천사가 이르되 무서워하지 말라',
+    )
   })
 
   it('ignores numbers that are not the next verse', () => {
@@ -95,7 +97,17 @@ describe('doc operations', () => {
   })
 
   it('creates every block type', () => {
-    for (const type of ['cover', 'header', 'order', 'scripture', 'text', 'roster', 'news', 'schedule', 'reserved'] as const) {
+    for (const type of [
+      'cover',
+      'header',
+      'order',
+      'scripture',
+      'text',
+      'roster',
+      'news',
+      'schedule',
+      'reserved',
+    ] as const) {
       expect(createBlock(type).type).toBe(type)
     }
   })

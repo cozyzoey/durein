@@ -1,4 +1,3 @@
-
 import { createServerFn } from '@tanstack/react-start'
 
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
@@ -13,7 +12,9 @@ export const addCandidate = createServerFn({ method: 'POST' })
     const { supabase } = await requireEditor()
     const roleId = String(formData.get('role_id') ?? '')
     const kind = String(formData.get('kind') ?? '')
-    const value = String(formData.get('value') ?? '').trim().slice(0, 30)
+    const value = String(formData.get('value') ?? '')
+      .trim()
+      .slice(0, 30)
     if (!roleId || !value) return { ok: false, message: '후보를 골라 주세요.' }
     let ref: { person_id?: string; unit_id?: string; label?: string }
     let name = value
@@ -61,7 +62,11 @@ export const endCandidate = createServerFn({ method: 'POST' })
     const today = seoulToday()
     const { data } = await supabase.from('duty_role_candidates').select('valid_from').eq('id', id).single()
     if (data && data.valid_from >= today) await supabase.from('duty_role_candidates').delete().eq('id', id)
-    else await supabase.from('duty_role_candidates').update({ valid_to: addDays(today, -1) }).eq('id', id)
+    else
+      await supabase
+        .from('duty_role_candidates')
+        .update({ valid_to: addDays(today, -1) })
+        .eq('id', id)
   })
 
 export const moveCandidate = createServerFn({ method: 'POST' })

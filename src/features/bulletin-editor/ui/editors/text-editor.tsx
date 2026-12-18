@@ -1,4 +1,3 @@
-
 import TextAlign from '@tiptap/extension-text-align'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -27,7 +26,8 @@ export function TextEditor({ block, onChange }: { block: TextBlock; onChange: (b
     content: block.content,
     editorProps: {
       attributes: {
-        class: 'min-h-32 rounded-md border bg-background p-3 text-base outline-none focus:ring-2 focus:ring-ring [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold',
+        class:
+          'min-h-32 rounded-md border bg-background p-3 text-base outline-none focus:ring-2 focus:ring-ring [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold',
         'aria-label': '자유 텍스트',
       },
     },
@@ -66,28 +66,52 @@ export function TextEditor({ block, onChange }: { block: TextBlock; onChange: (b
         <Tool label="밑줄" active={state?.underline} onClick={() => editor?.chain().focus().toggleUnderline().run()}>
           <Underline />
         </Tool>
-        <Tool label="큰 제목" active={state?.h2} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}>
+        <Tool
+          label="큰 제목"
+          active={state?.h2}
+          onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+        >
           <Heading2 />
         </Tool>
-        <Tool label="글머리 목록" active={state?.bullet} onClick={() => editor?.chain().focus().toggleBulletList().run()}>
+        <Tool
+          label="글머리 목록"
+          active={state?.bullet}
+          onClick={() => editor?.chain().focus().toggleBulletList().run()}
+        >
           <List />
         </Tool>
-        <Tool label="번호 목록" active={state?.ordered} onClick={() => editor?.chain().focus().toggleOrderedList().run()}>
+        <Tool
+          label="번호 목록"
+          active={state?.ordered}
+          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+        >
           <ListOrdered />
         </Tool>
         <Tool label="왼쪽 정렬" active={state?.left} onClick={() => editor?.chain().focus().setTextAlign('left').run()}>
           <AlignLeft />
         </Tool>
-        <Tool label="가운데 정렬" active={state?.center} onClick={() => editor?.chain().focus().setTextAlign('center').run()}>
+        <Tool
+          label="가운데 정렬"
+          active={state?.center}
+          onClick={() => editor?.chain().focus().setTextAlign('center').run()}
+        >
           <AlignCenter />
         </Tool>
-        <Tool label="오른쪽 정렬" active={state?.right} onClick={() => editor?.chain().focus().setTextAlign('right').run()}>
+        <Tool
+          label="오른쪽 정렬"
+          active={state?.right}
+          onClick={() => editor?.chain().focus().setTextAlign('right').run()}
+        >
           <AlignRight />
         </Tool>
       </div>
       <EditorContent editor={editor} />
       <div className="flex items-center gap-3">
-        <Switch id={`boxed-${block.id}`} checked={block.boxed} onCheckedChange={(v) => onChange({ ...block, boxed: v })} />
+        <Switch
+          id={`boxed-${block.id}`}
+          checked={block.boxed}
+          onCheckedChange={(v) => onChange({ ...block, boxed: v })}
+        />
         <Label htmlFor={`boxed-${block.id}`} className="text-base">
           테두리 상자
         </Label>
@@ -116,7 +140,7 @@ function Tool({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent [&_svg]:size-5 max-md:[&_svg]:size-6',
+        'text-muted-foreground hover:bg-accent flex size-11 items-center justify-center rounded-md [&_svg]:size-5 max-md:[&_svg]:size-6',
         active && 'bg-accent text-foreground',
       )}
     >

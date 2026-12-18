@@ -38,7 +38,9 @@ export function CandidatePicker({ roleId, options }: { roleId: string; options: 
           </AppLink>
         }
       />
-      {result?.message && <p className={cn('text-base', result.ok ? 'text-muted-foreground' : 'text-destructive')}>{result.message}</p>}
+      {result?.message && (
+        <p className={cn('text-base', result.ok ? 'text-muted-foreground' : 'text-destructive')}>{result.message}</p>
+      )}
     </div>
   )
 }

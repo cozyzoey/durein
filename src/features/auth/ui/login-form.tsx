@@ -1,4 +1,3 @@
-
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -96,7 +95,7 @@ export function LoginForm({ next }: { next: string }) {
       <Button type="submit" size="lg" className="h-12 text-base" disabled={busy}>
         {busy ? '보내는 중' : '로그인 메일 받기'}
       </Button>
-      <p className="text-base text-muted-foreground">
+      <p className="text-muted-foreground text-base">
         처음이면 자동으로 계정이 만들어져요. 수정 권한은 관리자가 승인한 뒤에 생겨요.
       </p>
     </form>

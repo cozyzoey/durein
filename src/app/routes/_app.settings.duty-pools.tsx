@@ -46,33 +46,44 @@ const loadPools = createServerFn()
     const roles = await listRoles(supabase, board)
     const [{ data }, { data: people }, { data: units }] = await Promise.all([
       supabase
-      .from('duty_role_candidates')
-      .select('id, role_id, person_id, unit_id, label, position, people(name), units(unit_names(name, valid_from))')
-      .in(
-        'role_id',
-        roles.map((r) => r.id),
-      )
-      .lte('valid_from', today)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .order('position'),
+        .from('duty_role_candidates')
+        .select('id, role_id, person_id, unit_id, label, position, people(name), units(unit_names(name, valid_from))')
+        .in(
+          'role_id',
+          roles.map((r) => r.id),
+        )
+        .lte('valid_from', today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`)
+        .order('position'),
       supabase.from('people').select('id, name').eq('active', true).order('name'),
-      supabase.from('units').select('id, kind, active_to, unit_names(name, valid_from)').or(`active_to.is.null,active_to.gte.${today}`),
+      supabase
+        .from('units')
+        .select('id, kind, active_to, unit_names(name, valid_from)')
+        .or(`active_to.is.null,active_to.gte.${today}`),
     ])
     const options: CandidateOption[] = [
-      ...((units ?? []) as { id: string; kind: string; unit_names: { name: string; valid_from: string }[] }[]).map((u) => ({
-        key: `u:${u.id}`,
-        kind: 'unit' as const,
-        id: u.id,
-        name: latestName(u.unit_names),
-        hint: KIND_HINTS[u.kind],
+      ...((units ?? []) as { id: string; kind: string; unit_names: { name: string; valid_from: string }[] }[]).map(
+        (u) => ({
+          key: `u:${u.id}`,
+          kind: 'unit' as const,
+          id: u.id,
+          name: latestName(u.unit_names),
+          hint: KIND_HINTS[u.kind],
+        }),
+      ),
+      ...(people ?? []).map((p) => ({
+        key: `p:${p.id}`,
+        kind: 'person' as const,
+        id: p.id as string,
+        name: p.name as string,
       })),
-      ...(people ?? []).map((p) => ({ key: `p:${p.id}`, kind: 'person' as const, id: p.id as string, name: p.name as string })),
     ]
     return { board, roles, options, candidates: (data ?? []) as unknown as CandidateRow[] }
   })
 
 export const Route = createFileRoute('/_app/settings/duty-pools')({
-  validateSearch: (search: Record<string, unknown>): { board?: BoardId } => (isBoardId(search.board) ? { board: search.board } : {}),
+  validateSearch: (search: Record<string, unknown>): { board?: BoardId } =>
+    isBoardId(search.board) ? { board: search.board } : {},
   loaderDeps: ({ search }) => ({ board: search.board ?? 'serving' }),
   loader: ({ deps }) => loadPools({ data: deps.board }),
   head: () => pageHead('후보 풀'),
@@ -110,18 +121,26 @@ function DutyPoolsPage() {
             <section key={role.id} className="flex flex-col gap-3 rounded-lg border p-4">
               <h2 className="text-lg font-bold">
                 <span className="text-muted-foreground">{role.group_name}</span> {role.name}
-                {!role.scheduled && <span className="ml-2 text-base font-normal text-muted-foreground">(고정 섬김)</span>}
+                {!role.scheduled && (
+                  <span className="text-muted-foreground ml-2 text-base font-normal">(고정 섬김)</span>
+                )}
               </h2>
               <ol className="flex flex-wrap gap-2">
                 {list.map((c, i) => (
                   <li key={c.id} className="flex items-center rounded-full border py-0.5 pl-3 text-base">
-                    <span className="mr-1 text-sm text-muted-foreground">{i + 1}</span>
+                    <span className="text-muted-foreground mr-1 text-sm">{i + 1}</span>
                     {candidateName(c)}
                     <form action={actions.moveCandidate}>
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="role_id" value={role.id} />
                       <input type="hidden" name="delta" value="-1" />
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="앞으로" disabled={i === 0}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 md:size-9"
+                        aria-label="앞으로"
+                        disabled={i === 0}
+                      >
                         <ArrowUp />
                       </Button>
                     </form>
@@ -129,7 +148,13 @@ function DutyPoolsPage() {
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="role_id" value={role.id} />
                       <input type="hidden" name="delta" value="1" />
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="뒤로" disabled={i === list.length - 1}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 md:size-9"
+                        aria-label="뒤로"
+                        disabled={i === list.length - 1}
+                      >
                         <ArrowDown />
                       </Button>
                     </form>
@@ -141,11 +166,13 @@ function DutyPoolsPage() {
                     </form>
                   </li>
                 ))}
-                {list.length === 0 && <li className="text-base text-muted-foreground">후보가 없어요.</li>}
+                {list.length === 0 && <li className="text-muted-foreground text-base">후보가 없어요.</li>}
               </ol>
               <CandidatePicker
                 roleId={role.id}
-                options={options.filter((o) => !list.some((c) => (o.kind === 'person' ? c.person_id : c.unit_id) === o.id))}
+                options={options.filter(
+                  (o) => !list.some((c) => (o.kind === 'person' ? c.person_id : c.unit_id) === o.id),
+                )}
               />
             </section>
           )

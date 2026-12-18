@@ -72,6 +72,14 @@ describe('toChangeSet', () => {
       }),
       ctx,
     )
-    expect(result).toMatchObject({ ok: true, changes: { roles: [{ action: 'update', scheduled: false }, { action: 'add', name: '안내' }] } })
+    expect(result).toMatchObject({
+      ok: true,
+      changes: {
+        roles: [
+          { action: 'update', scheduled: false },
+          { action: 'add', name: '안내' },
+        ],
+      },
+    })
   })
 })

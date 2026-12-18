@@ -1,9 +1,14 @@
-
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Lock, Plus } from 'lucide-react'
 
-import { BLOCK_TYPE_LABELS, PANEL_LABELS, type Block, type BlockType, type PanelKey } from '@/entities/bulletin/model/types'
+import {
+  BLOCK_TYPE_LABELS,
+  PANEL_LABELS,
+  type Block,
+  type BlockType,
+  type PanelKey,
+} from '@/entities/bulletin/model/types'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import type { BlockIssue } from '@/widgets/bulletin-sheet'
@@ -22,10 +27,15 @@ export function FillBar({ fill }: { fill: number }) {
   const color = fill > 100 ? 'bg-destructive' : fill > 80 ? 'bg-amber-500' : 'bg-primary'
   return (
     <div className="flex items-center gap-2" title={`A4 한 면 기준 ${fill}% 찼어요`}>
-      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-border">
-        <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${Math.min(100, fill)}%` }} />
+      <div className="bg-border h-1.5 w-20 overflow-hidden rounded-full">
+        <div
+          className={cn('h-full rounded-full transition-[width] duration-500', color)}
+          style={{ width: `${Math.min(100, fill)}%` }}
+        />
       </div>
-      <span className={cn('text-base', fill > 100 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{fillLabel(fill)}</span>
+      <span className={cn('text-base', fill > 100 ? 'text-destructive font-semibold' : 'text-muted-foreground')}>
+        {fillLabel(fill)}
+      </span>
     </div>
   )
 }
@@ -63,7 +73,7 @@ export function PanelColumn({
       className={cn(
         'flex min-w-0 flex-1 flex-col gap-3 rounded-3xl border-2 p-1 md:p-3',
         overflow ? 'border-destructive/60' : 'border-transparent',
-        isOver && 'border-dashed border-ring',
+        isOver && 'border-ring border-dashed',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,13 +83,14 @@ export function PanelColumn({
         </div>
       </div>
       {overflow && (
-        <div className="rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">
+        <div className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-base">
           A4 한 면을 넘어요. 인쇄하면 아래가 잘려요. 내용을 줄이거나 템플릿에서 글자 배율을 줄이세요.
         </div>
       )}
       {troubled.length > 0 && (
-        <div className="rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">
-          {troubled.map((b) => BLOCK_TYPE_LABELS[b.type]).join(', ')} 칸이 넘치거나 다른 블록과 겹쳐요. 내용을 줄이거나 템플릿에서 칸을 키우세요.
+        <div className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-base">
+          {troubled.map((b) => BLOCK_TYPE_LABELS[b.type]).join(', ')} 칸이 넘치거나 다른 블록과 겹쳐요. 내용을 줄이거나
+          템플릿에서 칸을 키우세요.
         </div>
       )}
       <div ref={setNodeRef} className="flex min-h-24 flex-col gap-3">
@@ -99,7 +110,7 @@ export function PanelColumn({
           ))}
         </SortableContext>
         {flows.length === 0 && (
-          <p className="rounded-lg border border-dashed py-8 text-center text-base text-muted-foreground">
+          <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-base">
             블록을 여기로 끌어오거나 추가하세요
           </p>
         )}
@@ -107,14 +118,17 @@ export function PanelColumn({
       <AddBlockMenu
         onPick={(type) => onAdd(blocks.length, type)}
         trigger={
-          <Button variant="outline" className="press h-14 rounded-[20px] border-2 border-dashed bg-transparent text-base font-semibold text-muted-foreground shadow-none">
+          <Button
+            variant="outline"
+            className="press text-muted-foreground h-14 rounded-[20px] border-2 border-dashed bg-transparent text-base font-semibold shadow-none"
+          >
             <Plus /> 블록 추가
           </Button>
         }
       />
       {fixed.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="flex items-center gap-1.5 pt-2 text-base font-semibold text-muted-foreground">
+          <h3 className="text-muted-foreground flex items-center gap-1.5 pt-2 text-base font-semibold">
             <Lock className="size-4" /> 템플릿 고정 칸
           </h3>
           {fixed.map((block, index) => (

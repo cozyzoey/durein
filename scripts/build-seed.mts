@@ -54,7 +54,23 @@ const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
 const sql: string[] = []
 
 const people = new Map<string, string>()
-const NOT_PEOPLE = new Set(['가정', '다음세대', '선교', '목사님', '부서별', '제직', '전체', '영유아', '초등', '중등', '청년', '필드부', '방송', '음향', '주보'])
+const NOT_PEOPLE = new Set([
+  '가정',
+  '다음세대',
+  '선교',
+  '목사님',
+  '부서별',
+  '제직',
+  '전체',
+  '영유아',
+  '초등',
+  '중등',
+  '청년',
+  '필드부',
+  '방송',
+  '음향',
+  '주보',
+])
 function personId(name: string) {
   if (!people.has(name)) people.set(name, randomUUID())
   return people.get(name)!
@@ -74,12 +90,25 @@ function unitId(name: string, kind: 'team' | 'department' | 'group') {
   return units.get(name)!.id
 }
 function normalizeTeam(value: string) {
-  const base = value.trim().replace(/\s+/g, ' ').replace(/\s*팀$/, '')
+  const base = value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\s*팀$/, '')
   return /^[가-힣]{2,3}[AB]?$/.test(base) ? `${base}팀` : null
 }
 const DEPARTMENTS = ['영유아부', '초등부', '중고등부', '청년부']
 
-type RoleDef = { id: string; board: string; name: string; group: string; dayOffset: number; weekOffset: number; scheduled: boolean; sort: number; col?: number }
+type RoleDef = {
+  id: string
+  board: string
+  name: string
+  group: string
+  dayOffset: number
+  weekOffset: number
+  scheduled: boolean
+  sort: number
+  col?: number
+}
 const roles: RoleDef[] = []
 function role(board: string, group: string, name: string, opts: Partial<RoleDef> = {}) {
   const def: RoleDef = {
@@ -130,7 +159,15 @@ const volunteer = {
   '토요일 대청소': role('volunteer', '토요일', '토요일 대청소', { dayOffset: 6 }),
 } as Record<string, RoleDef>
 
-type Cell = { roleId: string; date: string; value: string; personIds: string[]; unitId: string | null; originalUnitId: string | null; actualDate: string | null }
+type Cell = {
+  roleId: string
+  date: string
+  value: string
+  personIds: string[]
+  unitId: string | null
+  originalUnitId: string | null
+  actualDate: string | null
+}
 const cells = new Map<string, Cell>()
 const dates = new Map<string, Map<string, string | null>>([
   ['serving', new Map()],
@@ -158,7 +195,9 @@ for (const [file, year] of servingTabs) {
     const date = iso(year, Number(m[1]), Number(m[2]))
     if (weekday(date) !== 0) dates.get('serving')!.set(date, SPECIAL_LABELS[date.slice(5)] ?? null)
     const fm = (r[14] ?? '').match(/^\d{4}-(\d{2})-(\d{2})/)
-    const friday = fm ? iso(Number(m[1]) === 1 && Number(fm[1]) === 12 ? year - 1 : year, Number(fm[1]), Number(fm[2])) : null
+    const friday = fm
+      ? iso(Number(m[1]) === 1 && Number(fm[1]) === 12 ? year - 1 : year, Number(fm[1]), Number(fm[2]))
+      : null
     for (const def of serving) {
       const value = (r[def.col!] ?? '').trim()
       if (!value) continue
@@ -176,7 +215,15 @@ for (const [file, year] of servingTabs) {
   }
 }
 
-const candidates: { roleId: string; personId?: string; unitId?: string; label?: string; position: number; from: string; to: string | null }[] = []
+const candidates: {
+  roleId: string
+  personId?: string
+  unitId?: string
+  label?: string
+  position: number
+  from: string
+  to: string | null
+}[] = []
 const memberships: { unitId: string; personId: string; from: string; to: string | null }[] = []
 const poolTabs: [string, string, string | null][] = [
   ['07_24_섬김별_담당자.csv', '2024-01-01', '2024-12-31'],
@@ -219,15 +266,20 @@ for (const [file, from, to] of poolTabs) {
     const target =
       name === '성가대'
         ? choir
-        : serving.find((d) => d.group === g && d.name === (name === '기도' && g === '금요심야기도회' ? '기도인도' : name))
+        : serving.find(
+            (d) => d.group === g && d.name === (name === '기도' && g === '금요심야기도회' ? '기도인도' : name),
+          )
     if (!target) continue
     let position = 0
     for (const value of values) {
       if (!value) continue
-      if (value === '제직 전체') candidates.push({ roleId: target.id, unitId: unitId('제직 전체', 'group'), position: position++, from, to })
-      else if (value === '부서별') candidates.push({ roleId: target.id, label: '부서별', position: position++, from, to })
+      if (value === '제직 전체')
+        candidates.push({ roleId: target.id, unitId: unitId('제직 전체', 'group'), position: position++, from, to })
+      else if (value === '부서별')
+        candidates.push({ roleId: target.id, label: '부서별', position: position++, from, to })
       else
-        for (const p of personTokens(value)) candidates.push({ roleId: target.id, personId: personId(p), position: position++, from, to })
+        for (const p of personTokens(value))
+          candidates.push({ roleId: target.id, personId: personId(p), position: position++, from, to })
     }
   }
 }
@@ -284,7 +336,9 @@ for (const [name, { id, kind }] of units) {
 const peopleRows = [...people.entries()].map(([name, id]) => `(${q(id)}, ${q(name)})`)
 if (peopleRows.length) sql.push(`insert into public.people (id, name) values\n${peopleRows.join(',\n')};`)
 for (const m of memberships)
-  sql.push(`insert into public.unit_members (unit_id, person_id, valid_from, valid_to) values (${q(m.unitId)}, ${q(m.personId)}, ${q(m.from)}, ${q(m.to)});`)
+  sql.push(
+    `insert into public.unit_members (unit_id, person_id, valid_from, valid_to) values (${q(m.unitId)}, ${q(m.personId)}, ${q(m.from)}, ${q(m.to)});`,
+  )
 const roleRows = roles.map(
   (r) =>
     `(${q(r.id)}, ${q(r.board)}, ${q(r.name)}, ${q(r.group)}, ${r.dayOffset}, ${r.weekOffset}, ${r.scheduled}, ${r.sort})`,
@@ -293,8 +347,7 @@ sql.push(
   `insert into public.duty_roles (id, board_id, name, group_name, day_offset, bulletin_week_offset, scheduled, sort) values\n${roleRows.join(',\n')};`,
 )
 const candRows = candidates.map(
-  (c) =>
-    `(${q(c.roleId)}, ${q(c.personId)}, ${q(c.unitId)}, ${q(c.label)}, ${c.position}, ${q(c.from)}, ${q(c.to)})`,
+  (c) => `(${q(c.roleId)}, ${q(c.personId)}, ${q(c.unitId)}, ${q(c.label)}, ${c.position}, ${q(c.from)}, ${q(c.to)})`,
 )
 if (candRows.length)
   sql.push(
@@ -304,7 +357,9 @@ for (const [board, map] of dates) {
   const rows = [...map.entries()].map(([date, label]) => `(${q(board)}, ${q(date)}, ${q(label)})`)
   if (rows.length) sql.push(`insert into public.duty_dates (board_id, date, label) values\n${rows.join(',\n')};`)
 }
-sql.push(`select set_config('app.change_source', 'import', true), set_config('app.change_set', ${q(randomUUID())}, true), set_config('app.change_reason', '기존 엑셀·구글 시트에서 가져오기', true);`)
+sql.push(
+  `select set_config('app.change_source', 'import', true), set_config('app.change_set', ${q(randomUUID())}, true), set_config('app.change_reason', '기존 엑셀·구글 시트에서 가져오기', true);`,
+)
 const cellRows = [...cells.values()].map(
   (c) =>
     `(${q(c.roleId)}, ${q(c.date)}, ${q(c.value)}, ${c.personIds.length ? `array[${c.personIds.map(q).join(',')}]::uuid[]` : `'{}'`}, ${q(c.unitId)}, ${q(c.originalUnitId)}, ${q(c.actualDate)})`,
@@ -356,7 +411,8 @@ const cellList = [...cells.values()].map((c) => {
   const row: unknown[] = [roleIndex.get(c.roleId), dayIndex(c.date), derived ? pids : c.value]
   if (!derived && pids.length) row.push(pids)
   else if (c.unitId || c.originalUnitId || c.actualDate) row.push(0)
-  if (c.unitId || c.originalUnitId || c.actualDate) row.push(ux(c.unitId), ux(c.originalUnitId), c.actualDate ? dayIndex(c.actualDate) : -1)
+  if (c.unitId || c.originalUnitId || c.actualDate)
+    row.push(ux(c.unitId), ux(c.originalUnitId), c.actualDate ? dayIndex(c.actualDate) : -1)
   return row
 })
 const chunk = 1400

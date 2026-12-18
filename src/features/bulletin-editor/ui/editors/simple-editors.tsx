@@ -1,4 +1,3 @@
-
 import { Plus } from 'lucide-react'
 
 import { newId } from '@/entities/bulletin/model/ids'
@@ -25,14 +24,22 @@ export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: 
         onChange={(layout) => onChange({ ...block, layout })}
       />
       {dateOnly && (
-        <p className="text-base text-muted-foreground sm:col-span-2">표지가 인쇄된 용지에는 날짜와 호수만 찍어요.</p>
+        <p className="text-muted-foreground text-base sm:col-span-2">표지가 인쇄된 용지에는 날짜와 호수만 찍어요.</p>
       )}
       <TextField label="날짜" value={block.dateLabel} onChange={(v) => onChange({ ...block, dateLabel: v })} />
       <TextField label="호수" value={block.issueLabel} onChange={(v) => onChange({ ...block, issueLabel: v })} />
       {!dateOnly && (
         <>
-          <TextField label="교단" value={block.denomination} onChange={(v) => onChange({ ...block, denomination: v })} />
-          <TextField label="교회 이름" value={block.churchName} onChange={(v) => onChange({ ...block, churchName: v })} />
+          <TextField
+            label="교단"
+            value={block.denomination}
+            onChange={(v) => onChange({ ...block, denomination: v })}
+          />
+          <TextField
+            label="교회 이름"
+            value={block.churchName}
+            onChange={(v) => onChange({ ...block, churchName: v })}
+          />
           <div className="sm:col-span-2">
             <AreaField label="표어" value={block.motto} onChange={(v) => onChange({ ...block, motto: v })} rows={2} />
           </div>
@@ -54,8 +61,13 @@ export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: 
 export function ReservedEditor({ block, onChange }: { block: ReservedBlock; onChange: (b: ReservedBlock) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <TextField label="이름" value={block.label} onChange={(v) => onChange({ ...block, label: v })} placeholder="교회 지도" />
-      <p className="text-base text-muted-foreground">
+      <TextField
+        label="이름"
+        value={block.label}
+        onChange={(v) => onChange({ ...block, label: v })}
+        placeholder="교회 지도"
+      />
+      <p className="text-muted-foreground text-base">
         용지에 이미 인쇄된 자리예요. 편집할 때만 빗금으로 보이고 인쇄하지 않아요. 위치는 배치에서 옮겨요.
       </p>
     </div>
@@ -85,7 +97,7 @@ export function NewsEditor({ block, onChange }: { block: NewsBlock; onChange: (b
   return (
     <div className="flex flex-col gap-3">
       <TextField label="제목" value={block.title} onChange={(v) => onChange({ ...block, title: v })} />
-      <p className="text-base text-muted-foreground">둘째 줄부터는 들여쓴 하위 항목으로 보여요.</p>
+      <p className="text-muted-foreground text-base">둘째 줄부터는 들여쓴 하위 항목으로 보여요.</p>
       {items.map((item, i) => (
         <div key={item.id} className="flex items-start gap-2">
           <span className="w-6 pt-2.5 text-base font-semibold">{i + 1}.</span>

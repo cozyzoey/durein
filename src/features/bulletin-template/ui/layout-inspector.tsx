@@ -58,7 +58,7 @@ function NumberField({
   const id = useId()
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id} className="text-base text-muted-foreground">
+      <Label htmlFor={id} className="text-muted-foreground text-base">
         {label}
       </Label>
       <Input
@@ -87,7 +87,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function PaperInspector({ doc, panels, update, onAdd }: { doc: BulletinDoc; panels: readonly PanelKey[]; update: Update; onAdd: (panel: PanelKey, type: BlockType) => void }) {
+export function PaperInspector({
+  doc,
+  panels,
+  update,
+  onAdd,
+}: {
+  doc: BulletinDoc
+  panels: readonly PanelKey[]
+  update: Update
+  onAdd: (panel: PanelKey, type: BlockType) => void
+}) {
   const margins = marginsOf(doc)
   function setMargin(key: keyof Margins, value: number | undefined) {
     update((d) => setMargins(d, { ...marginsOf(d), [key]: value ?? 0 }), true)
@@ -101,8 +111,12 @@ export function PaperInspector({ doc, panels, update, onAdd }: { doc: BulletinDo
           <NumberField label="왼쪽" value={margins.left} onChange={(v) => setMargin('left', v)} />
           <NumberField label="오른쪽" value={margins.right} onChange={(v) => setMargin('right', v)} />
         </div>
-        <p className="text-base text-muted-foreground">네 면에 똑같이 적용돼요. 파란 점선이 여백이에요.</p>
-        <Button variant="outline" className="h-11 text-base" onClick={() => update((d) => setMargins(d, PAPER_MARGINS))}>
+        <p className="text-muted-foreground text-base">네 면에 똑같이 적용돼요. 파란 점선이 여백이에요.</p>
+        <Button
+          variant="outline"
+          className="h-11 text-base"
+          onClick={() => update((d) => setMargins(d, PAPER_MARGINS))}
+        >
           용지 기본값으로
         </Button>
       </Section>
@@ -111,11 +125,23 @@ export function PaperInspector({ doc, panels, update, onAdd }: { doc: BulletinDo
           <div key={panel} className="flex items-center justify-between gap-2">
             <span className="text-base">{PANEL_LABELS[panel]}</span>
             <div className="flex items-center rounded-xl border">
-              <Button variant="ghost" size="icon" className="size-11" aria-label="줄이기" onClick={() => update((d) => setScale(d, panel, d.scale[panel] - 0.05))}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                aria-label="줄이기"
+                onClick={() => update((d) => setScale(d, panel, d.scale[panel] - 0.05))}
+              >
                 <Minus />
               </Button>
               <span className="w-14 text-center text-base tabular-nums">{Math.round(doc.scale[panel] * 100)}%</span>
-              <Button variant="ghost" size="icon" className="size-11" aria-label="키우기" onClick={() => update((d) => setScale(d, panel, d.scale[panel] + 0.05))}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                aria-label="키우기"
+                onClick={() => update((d) => setScale(d, panel, d.scale[panel] + 0.05))}
+              >
                 <Plus />
               </Button>
             </div>
@@ -136,9 +162,9 @@ export function PaperInspector({ doc, panels, update, onAdd }: { doc: BulletinDo
           />
         ))}
       </Section>
-      <p className="text-base text-muted-foreground">
-        블록을 끌어 옮기고 모서리로 크기를 바꿔요. 다른 블록과 여백에 자석처럼 붙고, Alt를 누르고 끌면 자유롭게 움직여요. 화살표는 1mm, Shift와 함께 5mm씩
-        옮겨요.
+      <p className="text-muted-foreground text-base">
+        블록을 끌어 옮기고 모서리로 크기를 바꿔요. 다른 블록과 여백에 자석처럼 붙고, Alt를 누르고 끌면 자유롭게
+        움직여요. 화살표는 1mm, Shift와 함께 5mm씩 옮겨요.
       </p>
     </div>
   )
@@ -189,8 +215,10 @@ export function BlockInspector({
     <div className="flex flex-col gap-5">
       <div>
         <div className="text-lg font-bold">{BLOCK_TYPE_LABELS[block.type]}</div>
-        <div className="text-base text-muted-foreground">{PANEL_LABELS[panel]} 면</div>
-        {issue && <p className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">{ISSUE_TEXT[issue]}</p>}
+        <div className="text-muted-foreground text-base">{PANEL_LABELS[panel]} 면</div>
+        {issue && (
+          <p className="bg-destructive/10 text-destructive mt-2 rounded-md px-3 py-2 text-base">{ISSUE_TEXT[issue]}</p>
+        )}
       </div>
 
       <Section title="위치">
@@ -201,8 +229,9 @@ export function BlockInspector({
           </label>
         )}
         {!frame && (
-          <p className="text-base text-muted-foreground">
-            위에서부터 차례로 쌓이는 블록이에요. 순서와 내용은 주보 작성에서 정하고, 여기서는 글자만 정해요. 끌어서 옮기면 고정 칸이 돼요.
+          <p className="text-muted-foreground text-base">
+            위에서부터 차례로 쌓이는 블록이에요. 순서와 내용은 주보 작성에서 정하고, 여기서는 글자만 정해요. 끌어서
+            옮기면 고정 칸이 돼요.
           </p>
         )}
         {frame && (
@@ -214,7 +243,7 @@ export function BlockInspector({
               <NumberField label="높이" value={frame.h} onChange={(v) => patchFrame({ h: v ?? 0 })} />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-base text-muted-foreground">내용 붙이기</span>
+              <span className="text-muted-foreground text-base">내용 붙이기</span>
               <ChoiceTabs
                 items={[
                   { key: 'top', label: '위로' },
@@ -225,10 +254,18 @@ export function BlockInspector({
               />
             </div>
             <div className="grid gap-2">
-              <Button variant="outline" className="h-11 text-base" onClick={() => update((d) => setFrame(d, block.id, pinToBottom(frame, margins)))}>
+              <Button
+                variant="outline"
+                className="h-11 text-base"
+                onClick={() => update((d) => setFrame(d, block.id, pinToBottom(frame, margins)))}
+              >
                 아래 여백에 붙이기
               </Button>
-              <Button variant="outline" className="h-11 text-base" onClick={() => update((d) => setFrame(d, block.id, fitContentWidth(frame, margins)))}>
+              <Button
+                variant="outline"
+                className="h-11 text-base"
+                onClick={() => update((d) => setFrame(d, block.id, fitContentWidth(frame, margins)))}
+              >
                 여백 폭에 맞추기
               </Button>
               <Button variant="outline" className="h-11 text-base" onClick={fitHeight} disabled={!measured}>
@@ -238,14 +275,16 @@ export function BlockInspector({
           </>
         )}
         <div className="flex flex-col gap-1">
-          <span className="text-base text-muted-foreground">면</span>
+          <span className="text-muted-foreground text-base">면</span>
           <div className="grid grid-cols-2 gap-1">
             {PANEL_KEYS.map((key) => (
               <Button
                 key={key}
                 variant={key === panel ? 'default' : 'outline'}
                 className="h-11 text-base"
-                onClick={() => key !== panel && update((d) => moveBlock(d, block.id, { panel: key, index: d.panels[key].length }))}
+                onClick={() =>
+                  key !== panel && update((d) => moveBlock(d, block.id, { panel: key, index: d.panels[key].length }))
+                }
               >
                 {PANEL_LABELS[key]}
               </Button>
@@ -263,7 +302,7 @@ export function BlockInspector({
             onChange={(size) => patchFont({ size: size && size >= 5 && size <= 40 ? size : undefined })}
           />
           <div className="flex flex-col gap-1">
-            <span className="text-base text-muted-foreground">굵기</span>
+            <span className="text-muted-foreground text-base">굵기</span>
             <ChoiceTabs
               items={[
                 { key: 'base', label: '기본' },
@@ -283,7 +322,7 @@ export function BlockInspector({
         </Button>
         <Button
           variant="outline"
-          className="h-11 text-base text-destructive"
+          className="text-destructive h-11 text-base"
           onClick={() => {
             update((d) => removeBlock(d, block.id))
             onDeselect()

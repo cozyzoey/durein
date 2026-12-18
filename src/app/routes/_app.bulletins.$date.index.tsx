@@ -1,7 +1,13 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { getBulletinByDate, getVersion, getVersionByNo, listBulletins, pdfPublicUrl } from '@/entities/bulletin/api/queries'
+import {
+  getBulletinByDate,
+  getVersion,
+  getVersionByNo,
+  listBulletins,
+  pdfPublicUrl,
+} from '@/entities/bulletin/api/queries'
 import { listAssignments, listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS } from '@/entities/duty/model/types'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
@@ -46,13 +52,24 @@ const loadBulletin = createServerFn()
     }
   })
 
-async function dutiesBetween(supabase: ReturnType<typeof createPublicClient>, from: string, to: string): Promise<ReaderDuty[]> {
+async function dutiesBetween(
+  supabase: ReturnType<typeof createPublicClient>,
+  from: string,
+  to: string,
+): Promise<ReaderDuty[]> {
   const roles = (await Promise.all(BOARD_IDS.map((board) => listRoles(supabase, board)))).flat()
   const byId = new Map(roles.map((r) => [r.id, r]))
-  const assignments = await listAssignments(supabase, roles.map((r) => r.id), from, to)
+  const assignments = await listAssignments(
+    supabase,
+    roles.map((r) => r.id),
+    from,
+    to,
+  )
   return assignments.flatMap((a) => {
     const role = byId.get(a.role_id)
-    return role && a.value ? [{ board: role.board_id, date: a.date, group: role.group_name, role: role.name, value: a.value }] : []
+    return role && a.value
+      ? [{ board: role.board_id, date: a.date, group: role.group_name, role: role.name, value: a.value }]
+      : []
   })
 }
 
@@ -92,7 +109,7 @@ function BulletinPage() {
           today={today}
         />
       ) : (
-        <p className="px-4 py-10 text-center text-base text-muted-foreground">아직 발행하지 않은 주보예요.</p>
+        <p className="text-muted-foreground px-4 py-10 text-center text-base">아직 발행하지 않은 주보예요.</p>
       )}
       {viewer.isEditor && (
         <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4 md:max-w-320 md:px-8 lg:px-12">

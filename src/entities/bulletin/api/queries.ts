@@ -89,7 +89,11 @@ export async function listTemplates(supabase: SupabaseClient) {
 }
 
 export async function getTemplate(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from('bulletin_templates').select('id, name, doc, updated_at').eq('id', id).maybeSingle()
+  const { data, error } = await supabase
+    .from('bulletin_templates')
+    .select('id, name, doc, updated_at')
+    .eq('id', id)
+    .maybeSingle()
   if (error) throw error
   return data ? ({ ...data, doc: parseDoc(data.doc) } as BulletinTemplate) : null
 }

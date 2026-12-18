@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -52,7 +51,14 @@ const selectClass =
   'border-input bg-background h-11 w-full rounded-md border px-3 text-base focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none'
 
 function defaultRule(roleId: string): RoleRule {
-  return { roleId, method: 'manual', pool: { kind: 'candidates' }, minGapWeeks: 0, calendarRules: [], allowSameDayWith: [] }
+  return {
+    roleId,
+    method: 'manual',
+    pool: { kind: 'candidates' },
+    minGapWeeks: 0,
+    calendarRules: [],
+    allowSameDayWith: [],
+  }
 }
 
 function normalize(spec: unknown, roles: DutyRole[]): RuleSpec {
@@ -138,7 +144,14 @@ export function RuleWorkspace({
   function save() {
     startTransition(async () => {
       const result = await saveSpec({
-        data: { boardId, name, spec: currentSpec(), validFrom: from, prompt: aiNote?.prompt, aiSummary: aiNote?.summary },
+        data: {
+          boardId,
+          name,
+          spec: currentSpec(),
+          validFrom: from,
+          prompt: aiNote?.prompt,
+          aiSummary: aiNote?.summary,
+        },
       })
       if (!result.ok) {
         toast.error(result.message)
@@ -221,9 +234,16 @@ export function RuleWorkspace({
       <section className="flex flex-col gap-3 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">저장된 규칙</h2>
         {specs.length === 0 ? (
-          <p className="text-muted-foreground text-base">아직 저장된 규칙이 없어요. 아래에서 역할마다 방식을 정하고 저장해 주세요.</p>
+          <p className="text-muted-foreground text-base">
+            아직 저장된 규칙이 없어요. 아래에서 역할마다 방식을 정하고 저장해 주세요.
+          </p>
         ) : (
-          <select className={selectClass} value={specId} onChange={(e) => selectSpec(e.target.value)} aria-label="저장된 규칙">
+          <select
+            className={selectClass}
+            value={specId}
+            onChange={(e) => selectSpec(e.target.value)}
+            aria-label="저장된 규칙"
+          >
             {specs.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} v{s.version} · {formatDateTime(s.created_at)}
@@ -310,7 +330,10 @@ export function RuleWorkspace({
                             value={rule.derivedFrom?.offset ?? 1}
                             onChange={(e) =>
                               updateRule(rule.roleId, {
-                                derivedFrom: { roleId: rule.derivedFrom?.roleId ?? '', offset: Number(e.target.value) || 0 },
+                                derivedFrom: {
+                                  roleId: rule.derivedFrom?.roleId ?? '',
+                                  offset: Number(e.target.value) || 0,
+                                },
                               })
                             }
                           />
@@ -326,7 +349,9 @@ export function RuleWorkspace({
                           className="h-11 text-base"
                           value={rule.minGapWeeks}
                           onChange={(e) =>
-                            updateRule(rule.roleId, { minGapWeeks: Math.max(0, Math.min(52, Number(e.target.value) || 0)) })
+                            updateRule(rule.roleId, {
+                              minGapWeeks: Math.max(0, Math.min(52, Number(e.target.value) || 0)),
+                            })
                           }
                         />
                       </div>
@@ -388,7 +413,8 @@ export function RuleWorkspace({
       <section id="rule-preview" className="flex scroll-mt-4 flex-col gap-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">미리 만들어 보기</h2>
         <p className="text-muted-foreground text-base">
-          {dirty ? '편집 중인 규칙' : `${savedSpec?.name} v${savedSpec?.version}`}으로 만들어요. 공개된 날짜는 바꾸지 않아요.
+          {dirty ? '편집 중인 규칙' : `${savedSpec?.name} v${savedSpec?.version}`}으로 만들어요. 공개된 날짜는 바꾸지
+          않아요.
           {dirty && ' 적용하려면 먼저 새 버전으로 저장해 주세요.'}
         </p>
         <div className="grid gap-3 md:grid-cols-3">
@@ -396,13 +422,25 @@ export function RuleWorkspace({
             <Label htmlFor="run-from" className="text-base">
               시작
             </Label>
-            <Input id="run-from" type="date" className="h-11 text-base" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Input
+              id="run-from"
+              type="date"
+              className="h-11 text-base"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="run-to" className="text-base">
               끝
             </Label>
-            <Input id="run-to" type="date" className="h-11 text-base" value={to} onChange={(e) => setTo(e.target.value)} />
+            <Input
+              id="run-to"
+              type="date"
+              className="h-11 text-base"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="run-seed" className="text-base">
@@ -427,7 +465,11 @@ export function RuleWorkspace({
               onClick={() => setConfirmOpen(true)}
               disabled={pending || diff.changes === 0 || dirty || !previewFresh}
             >
-              {dirty ? '저장한 뒤 적용할 수 있어요' : !previewFresh ? '다시 미리 본 뒤 적용할 수 있어요' : `${diff.changes}칸 적용하기`}
+              {dirty
+                ? '저장한 뒤 적용할 수 있어요'
+                : !previewFresh
+                  ? '다시 미리 본 뒤 적용할 수 있어요'
+                  : `${diff.changes}칸 적용하기`}
             </Button>
           )}
         </div>
@@ -444,13 +486,17 @@ export function RuleWorkspace({
               </ul>
             )}
             {diff.roleIds.length === 0 ? (
-              <p className="text-muted-foreground text-base">자동으로 채울 역할이 없어요. 방식을 직접 입력 외로 바꿔 주세요.</p>
+              <p className="text-muted-foreground text-base">
+                자동으로 채울 역할이 없어요. 방식을 직접 입력 외로 바꿔 주세요.
+              </p>
             ) : (
               <div className="max-h-[70vh] overflow-auto rounded-md border">
                 <table className="border-separate border-spacing-0 text-base">
                   <thead>
                     <tr>
-                      <th className="bg-background sticky top-0 left-0 z-20 min-w-36 border-r border-b px-3 py-2 text-left">역할</th>
+                      <th className="bg-background sticky top-0 left-0 z-20 min-w-36 border-r border-b px-3 py-2 text-left">
+                        역할
+                      </th>
                       {preview.columns.map((c) => (
                         <th
                           key={c.date}
@@ -487,7 +533,9 @@ export function RuleWorkspace({
                               )}
                             >
                               {locked ? now : (next ?? now ?? '')}
-                              {changed && now && <span className="text-muted-foreground block line-through">{now}</span>}
+                              {changed && now && (
+                                <span className="text-muted-foreground block line-through">{now}</span>
+                              )}
                             </td>
                           )
                         })}

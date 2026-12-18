@@ -1,4 +1,3 @@
-
 import { Inbox, Undo2 } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useTransition } from 'react'
@@ -10,7 +9,13 @@ import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 
-const dayFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })
+const dayFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  weekday: 'short',
+})
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' })
 
 type Entry = { key: string; changes: AssignmentChange[] }
@@ -52,8 +57,10 @@ function ValueChange({ change }: { change: AssignmentChange }) {
       <span className={cn(change.old_value ? 'line-through decoration-1' : 'text-muted-foreground')}>
         {change.old_value || '빈칸'}
       </span>
-      <span className="mx-1 text-muted-foreground">→</span>
-      <strong className={cn(!change.new_value && 'font-normal text-muted-foreground')}>{change.new_value || '빈칸'}</strong>
+      <span className="text-muted-foreground mx-1">→</span>
+      <strong className={cn(!change.new_value && 'text-muted-foreground font-normal')}>
+        {change.new_value || '빈칸'}
+      </strong>
     </span>
   )
 }
@@ -86,7 +93,7 @@ export function ChangeTimeline({
 
   if (changes.length === 0) {
     return (
-      <div className="m-auto flex flex-col items-center gap-3 py-10 text-muted-foreground">
+      <div className="text-muted-foreground m-auto flex flex-col items-center gap-3 py-10">
         <Inbox className="size-10" aria-hidden />
         <p className="text-base">아직 바뀐 내용이 없어요.</p>
       </div>
@@ -97,18 +104,24 @@ export function ChangeTimeline({
     <div className="flex flex-col gap-6">
       {groupEntries(changes).map(([day, entries]) => (
         <section key={day}>
-          <h3 className="mb-2 text-base font-semibold text-muted-foreground">{day}</h3>
+          <h3 className="text-muted-foreground mb-2 text-base font-semibold">{day}</h3>
           <ol className="relative ml-2 border-l pl-6">
             {entries.map((entry) => {
               const first = entry.changes[0]
               const isSwap = first.source === 'swap' && entry.changes.length === 2
               return (
                 <li key={entry.key} className="relative pb-5 last:pb-1">
-                  <span className={cn('absolute top-2 -left-[31px] size-3 rounded-full ring-4 ring-background', dotColor(first))} />
+                  <span
+                    className={cn(
+                      'ring-background absolute top-2 -left-[31px] size-3 rounded-full ring-4',
+                      dotColor(first),
+                    )}
+                  />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     {isSwap ? (
                       <span className="text-base font-semibold">
-                        {first.role_name} {shortDateWithDay(entry.changes[1].date)} ↔ {shortDateWithDay(first.date)} 맞바꿈
+                        {first.role_name} {shortDateWithDay(entry.changes[1].date)} ↔ {shortDateWithDay(first.date)}{' '}
+                        맞바꿈
                       </span>
                     ) : null}
                     {entry.changes.length > 1 && !isSwap && (
@@ -126,7 +139,7 @@ export function ChangeTimeline({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-11 text-base text-muted-foreground"
+                            className="text-muted-foreground h-11 text-base"
                             disabled={pending}
                             onClick={() => handleRevert(change)}
                           >
@@ -136,10 +149,10 @@ export function ChangeTimeline({
                       </div>
                     ))}
                     {entry.changes.length > 8 && (
-                      <span className="text-base text-muted-foreground">외 {entry.changes.length - 8}칸</span>
+                      <span className="text-muted-foreground text-base">외 {entry.changes.length - 8}칸</span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-sm text-muted-foreground">
+                  <div className="text-muted-foreground mt-0.5 text-sm">
                     {timeFormat.format(new Date(first.changed_at))} · {first.changed_by_name ?? '이름 없음'} ·{' '}
                     {SOURCE_LABELS[first.source] ?? first.source}
                     {first.reason ? ` · ${first.reason}` : ''}

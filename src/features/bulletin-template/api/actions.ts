@@ -7,7 +7,9 @@ import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { seoulToday } from '@/shared/lib/dates'
 
 function cleanName(value: unknown) {
-  const name = String(value ?? '').trim().slice(0, 40)
+  const name = String(value ?? '')
+    .trim()
+    .slice(0, 40)
   if (!name) throw new Error('이름을 입력해 주세요.')
   return name
 }

@@ -13,7 +13,15 @@ export type UnitOption = PickerOption & { id: string }
 
 const KIND_LABELS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
 
-export function MembershipEditor({ personId, memberships, units }: { personId: string; memberships: Membership[]; units: UnitOption[] }) {
+export function MembershipEditor({
+  personId,
+  memberships,
+  units,
+}: {
+  personId: string
+  memberships: Membership[]
+  units: UnitOption[]
+}) {
   const add = useFormAction(addMember)
   const end = useFormAction(endMembership)
   const [pending, start] = useTransition()
@@ -51,7 +59,7 @@ export function MembershipEditor({ personId, memberships, units }: { personId: s
             </Button>
           </li>
         ))}
-        {memberships.length === 0 && <li className="text-base text-muted-foreground">소속 없음</li>}
+        {memberships.length === 0 && <li className="text-muted-foreground text-base">소속 없음</li>}
         {!adding && (
           <li>
             <Button variant="ghost" className="h-11 text-base" onClick={() => setAdding(true)}>
@@ -77,7 +85,7 @@ export function MembershipEditor({ personId, memberships, units }: { personId: s
           </Button>
         </div>
       )}
-      {error && <p className="text-base text-destructive">{error}</p>}
+      {error && <p className="text-destructive text-base">{error}</p>}
     </div>
   )
 }

@@ -1,4 +1,3 @@
-
 import {
   type CollisionDetection,
   DndContext,
@@ -210,8 +209,8 @@ export function BulletinEditor({
   const currentSide = SIDES[sideIndex]
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="sticky top-0 z-30 flex h-15 items-center gap-1 bg-canvas/90 px-6 backdrop-blur-md">
+    <div className="bg-canvas flex min-h-dvh flex-col">
+      <header className="bg-canvas/90 sticky top-0 z-30 flex h-15 items-center gap-1 px-6 backdrop-blur-md">
         <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="주보 목록">
           <AppLink href="/bulletins">
             <ArrowLeft className="size-6" />
@@ -219,9 +218,13 @@ export function BulletinEditor({
         </Button>
         <div className="mr-auto min-w-0 leading-tight">
           <div className="truncate text-lg font-bold">{koreanDateLabel(date)} 주보</div>
-          <div className={cn('truncate text-base', saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-            {issue}호 · 
-            {SAVE_LABELS[saveState]}
+          <div
+            className={cn(
+              'truncate text-base',
+              saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {issue}호 ·{SAVE_LABELS[saveState]}
           </div>
         </div>
         <div className="flex items-center">
@@ -234,7 +237,7 @@ export function BulletinEditor({
         </div>
         <Button variant="secondary" className="press h-11 rounded-xl px-3.5 text-base" onClick={() => setPreview(true)}>
           <Eye /> 미리보기
-          <kbd className="ml-1 hidden rounded border px-1.5 text-xs text-muted-foreground lg:inline">P</kbd>
+          <kbd className="text-muted-foreground ml-1 hidden rounded border px-1.5 text-xs lg:inline">P</kbd>
         </Button>
         {toolbar?.({ flush, saveState, doc, replaceDoc })}
       </header>
@@ -247,7 +250,7 @@ export function BulletinEditor({
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="sticky top-15 z-20 bg-canvas/90 px-6 pt-1 pb-2 backdrop-blur-md">
+        <div className="bg-canvas/90 sticky top-15 z-20 px-6 pt-1 pb-2 backdrop-blur-md">
           <div role="tablist" aria-label="면" className="flex gap-2">
             {SIDES.map((side, index) => (
               <TabButton
@@ -294,7 +297,13 @@ export function BulletinEditor({
         <SheetRoot variant="print" className={sheetClasses.measuring}>
           <div className="flex flex-col">
             {PANEL_KEYS.map((panel) => (
-              <PanelView key={panel} panelRef={register(panel)} blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
+              <PanelView
+                key={panel}
+                panelRef={register(panel)}
+                blocks={doc.panels[panel]}
+                scale={doc.scale[panel]}
+                margins={doc.margins}
+              />
             ))}
           </div>
         </SheetRoot>
@@ -328,10 +337,12 @@ function TabButton({
       onClick={onClick}
       className={cn(
         'press flex h-11 shrink-0 items-center gap-2 rounded-full border border-transparent px-4 text-base font-semibold',
-        active ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]' : 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
+        active
+          ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]'
+          : 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]',
         warn && !active && 'border-destructive text-destructive',
-        warn && active && 'ring-2 ring-destructive ring-offset-1',
-        isOver && 'ring-2 ring-ring',
+        warn && active && 'ring-destructive ring-2 ring-offset-1',
+        isOver && 'ring-ring ring-2',
       )}
     >
       {children}

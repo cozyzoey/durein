@@ -42,7 +42,13 @@ describe('generate', () => {
         { roleId: 'clean', method: 'derived', derivedFrom: { roleId: 'guide', offset: 2 } },
       ],
     })
-    const result = generate(spec, roster, { dates: sundays.slice(0, 3), skip: [] }, { ...empty, rotation: { guide: 1 } }, 'x')
+    const result = generate(
+      spec,
+      roster,
+      { dates: sundays.slice(0, 3), skip: [] },
+      { ...empty, rotation: { guide: 1 } },
+      'x',
+    )
     const guide = result.table.filter((c) => c.roleId === 'guide').map((c) => c.value)
     const clean = result.table.filter((c) => c.roleId === 'clean').map((c) => c.value)
     expect(guide).toEqual(['팀B', '팀C', '팀D'])
@@ -53,7 +59,13 @@ describe('generate', () => {
   it('applies calendar rules without advancing the rotation', () => {
     const spec = ruleSpecSchema.parse({
       specVersion: 1,
-      roles: [{ roleId: 'guide', method: 'rotation', calendarRules: [{ rrule: 'FREQ=MONTHLY;BYDAY=-1SU', value: '노방전도' }] }],
+      roles: [
+        {
+          roleId: 'guide',
+          method: 'rotation',
+          calendarRules: [{ rrule: 'FREQ=MONTHLY;BYDAY=-1SU', value: '노방전도' }],
+        },
+      ],
     })
     const result = generate(spec, roster, { dates: sundays, skip: [] }, empty, 'x')
     expect(result.table.map((c) => c.value)).toEqual(['팀A', '팀B', '팀C', '팀D', '노방전도', '팀A'])
@@ -72,7 +84,10 @@ describe('generate', () => {
   })
 
   it('spreads balanced assignments evenly', () => {
-    const spec = ruleSpecSchema.parse({ specVersion: 1, roles: [{ roleId: 'prayer', method: 'balanced', minGapWeeks: 0 }] })
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [{ roleId: 'prayer', method: 'balanced', minGapWeeks: 0 }],
+    })
     const result = generate(spec, roster, { dates: sundays, skip: [] }, empty, 'x')
     const counts = new Map<string, number>()
     for (const cell of result.table) counts.set(cell.value, (counts.get(cell.value) ?? 0) + 1)

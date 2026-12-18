@@ -47,7 +47,7 @@ export function DutyViews({ title, actions, ...props }: DutyGridProps & { title:
   )
 }
 
-function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProps) {
+function WeekView({ boardId, roles, columns, assignments, today, from, to }: DutyGridProps) {
   const { name } = useMyName()
   const initial = columns.find((c) => c.date >= today)?.date ?? columns.at(-1)?.date ?? ''
   const [date, setDate] = useState(initial)
@@ -116,7 +116,10 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
                   return (
                     <div
                       key={role.id}
-                      className="border-muted grid min-h-12 grid-cols-[7.5rem_1fr] items-center gap-3 border-t first:border-0"
+                      className={cn(
+                        'border-muted grid min-h-12 items-center gap-3 border-t first:border-0',
+                        boardId === 'serving' ? 'grid-cols-[6rem_1fr]' : 'grid-cols-[7.5rem_1fr]',
+                      )}
                     >
                       <span className="text-muted-foreground text-[17px]">{role.name}</span>
                       <span

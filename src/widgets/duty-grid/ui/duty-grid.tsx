@@ -300,7 +300,7 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="bg-background sticky top-0 left-0 z-30 min-w-32 border-r border-b px-3 py-2 text-left font-semibold"
+                className="bg-background sticky top-0 left-0 z-30 border-r border-b px-3 py-2 text-left font-semibold"
               >
                 역할
               </th>

@@ -407,7 +407,13 @@ export function DutyGrid(props: DutyGridProps) {
                       const isPast = column.date < today && !isCurrent
                       const hit = searching && matchesQuery(value, query)
                       const mine = !canEdit && matchesQuery(value, highlight)
-                      const interactive = editing || changed.has(key) || !!value
+                      const cellClass = cn(
+                        'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
+                        hit && 'bg-highlight text-highlight-foreground font-bold',
+                        mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
+                        editing && 'hover:bg-accent',
+                        assignment?.out_of_pool && 'italic',
+                      )
                       return (
                         <td
                           key={column.date}
@@ -418,22 +424,19 @@ export function DutyGrid(props: DutyGridProps) {
                             searching && !hit && 'opacity-35',
                           )}
                         >
-                          <button
-                            type="button"
-                            disabled={!interactive}
-                            onClick={() =>
-                              setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
-                            }
-                            className={cn(
-                              'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
-                              hit && 'bg-highlight text-highlight-foreground font-bold',
-                              mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
-                              editing && 'hover:bg-accent',
-                              assignment?.out_of_pool && 'italic',
-                            )}
-                          >
-                            {value}
-                          </button>
+                          {editing ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
+                              }
+                              className={cellClass}
+                            >
+                              {value}
+                            </button>
+                          ) : (
+                            <div className={cellClass}>{value}</div>
+                          )}
                           {canEdit && changed.has(key) && (
                             <span
                               className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500"

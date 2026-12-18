@@ -347,13 +347,12 @@ export function DutyGrid(props: DutyGridProps) {
                   <button
                     type="button"
                     onClick={scrollToCurrent}
-                    className={cn(
-                      'text-primary flex h-11 w-full items-center gap-1 px-3 whitespace-nowrap',
-                      !away && 'invisible',
-                    )}
+                    className={cn('press flex h-11 w-full items-center px-2', !away && 'invisible')}
                   >
-                    <CalendarCheck className="size-4.5" aria-hidden />
-                    이번 주
+                    <span className="bg-primary text-primary-foreground flex h-8 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(47_98_234/0.3)]">
+                      <CalendarCheck className="size-4" aria-hidden />
+                      이번 주
+                    </span>
                   </button>
                 </div>
               </th>

@@ -32,27 +32,29 @@ function RosterPage() {
   const { viewer } = useViewer()
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col pb-6 md:max-w-none lg:max-w-320">
-      <header className="flex items-center justify-between gap-4 px-4 pt-5 pb-3 md:px-8 md:pt-8 md:pb-5 lg:px-12">
-        <h1 className="text-[28px] font-extrabold tracking-tight md:text-[34px] lg:text-[40px]">
-          {BOARD_LABELS[data.boardId]}
-        </h1>
-        <div className="flex items-center gap-2">
-          <HistorySheet
-            board={data.boardId}
-            trigger={
-              <button
-                type="button"
-                className="press text-muted-foreground flex h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold md:h-12 md:px-4 md:text-[17px]"
-              >
-                <History className="hidden size-5.5 md:block" aria-hidden />
-                변경 이력
-              </button>
-            }
-          />
-          {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
-        </div>
-      </header>
-      <DutyViews key={data.boardId} {...data} canEdit={false} />
+      <DutyViews
+        key={data.boardId}
+        {...data}
+        canEdit={false}
+        title={BOARD_LABELS[data.boardId]}
+        actions={
+          <>
+            <HistorySheet
+              board={data.boardId}
+              trigger={
+                <button
+                  type="button"
+                  className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
+                >
+                  <History className="size-5.5" aria-hidden />
+                  <span className="max-md:sr-only">변경 이력</span>
+                </button>
+              }
+            />
+            {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
+          </>
+        }
+      />
     </main>
   )
 }

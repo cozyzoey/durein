@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildGroups, matchesQuery } from '@/entities/duty/model/grid'
 import { cellKey, roleActiveOn } from '@/entities/duty/model/types'
@@ -12,7 +12,7 @@ type View = 'week' | 'table'
 
 const VIEWS: { key: View; label: string }[] = [
   { key: 'week', label: '주별' },
-  { key: 'table', label: '전체 보기' },
+  { key: 'table', label: '전체' },
 ]
 
 function monthDay(date: string) {
@@ -24,19 +24,21 @@ function daysBetween(from: string, to: string) {
   return Math.round((parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / 86400000)
 }
 
-export function DutyViews(props: DutyGridProps) {
+export function DutyViews({ title, actions, ...props }: DutyGridProps & { title: string; actions: ReactNode }) {
   const [view, setView] = useState<View>('week')
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col lg:hidden">
-        <div className="px-4 pt-1 pb-4 md:px-8">
-          <ChoiceTabs className="md:max-w-100" items={VIEWS} value={view} onChange={setView} />
-        </div>
-        <div key={view} className="flex min-h-0 flex-1 flex-col">
-          {view === 'week' && <WeekView {...props} />}
-          {view === 'table' && <TableView {...props} />}
-        </div>
+      <header className="flex items-center gap-1 px-4 pt-5 pb-3 md:gap-2 md:px-8 md:pt-8 md:pb-5 lg:px-12">
+        <h1 className="mr-auto text-[28px] font-extrabold tracking-tight whitespace-nowrap md:text-[34px] lg:text-[40px]">
+          {title}
+        </h1>
+        <ChoiceTabs className="w-28 shrink-0 p-0.5 lg:hidden" items={VIEWS} value={view} onChange={setView} />
+        {actions}
+      </header>
+      <div key={view} className="flex min-h-0 flex-1 flex-col lg:hidden">
+        {view === 'week' && <WeekView {...props} />}
+        {view === 'table' && <TableView {...props} />}
       </div>
       <div className="hidden min-h-0 flex-1 flex-col px-12 lg:flex">
         <TableView {...props} />
@@ -114,12 +116,12 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
                   return (
                     <div
                       key={role.id}
-                      className="border-muted flex min-h-12 items-center justify-between gap-3 border-t first:border-0"
+                      className="border-muted grid min-h-12 grid-cols-[7.5rem_1fr] items-center gap-3 border-t first:border-0"
                     >
-                      <span className="text-[17px]">{role.name}</span>
+                      <span className="text-muted-foreground text-[17px]">{role.name}</span>
                       <span
                         className={cn(
-                          'rounded-lg px-2.5 py-1 text-right text-[17px] font-semibold whitespace-pre-line',
+                          '-ml-2.5 justify-self-start rounded-lg px-2.5 py-1 text-[17px] font-semibold whitespace-pre-line',
                           mine && 'bg-highlight text-primary',
                           !value && 'text-muted-foreground/60 font-normal',
                         )}
@@ -141,7 +143,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
 function TableView(props: DutyGridProps) {
   const { name } = useMyName()
   return (
-    <div className="enter overflow-hidden lg:rounded-[20px] lg:shadow-[0_0_0_1px_var(--color-border)]">
+    <div className="enter overflow-hidden max-md:-mb-[calc(7rem+env(safe-area-inset-bottom))] lg:rounded-[20px] lg:shadow-[0_0_0_1px_var(--color-border)]">
       <DutyGrid {...props} canEdit={false} highlight={name} />
     </div>
   )

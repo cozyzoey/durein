@@ -18,6 +18,7 @@ import { PERIOD_LABELS, type Period, periodFor, periodKind } from '@/entities/du
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
+import { useAxisLock } from '@/shared/lib/use-axis-lock'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
@@ -71,6 +72,7 @@ export function DutyGrid(props: DutyGridProps) {
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
   const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  useAxisLock(scroller)
 
   const [source, setSource] = useState(props.assignments)
   if (source !== props.assignments) {
@@ -290,7 +292,7 @@ export function DutyGrid(props: DutyGridProps) {
           'relative overflow-auto overscroll-contain',
           canEdit
             ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]'
-            : 'max-h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-12rem)]',
+            : 'max-h-[calc(100dvh-15rem)] select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-5rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-12rem)]',
         )}
       >
         <table className="border-separate border-spacing-0 text-base">
@@ -298,7 +300,7 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="bg-background sticky top-0 left-0 z-30 min-w-32 border-r border-b px-3 py-2 text-left font-semibold"
+                className="bg-background sticky top-0 left-0 z-30 border-r border-b px-3 py-2 text-left font-semibold"
               >
                 역할
               </th>
@@ -405,7 +407,13 @@ export function DutyGrid(props: DutyGridProps) {
                       const isPast = column.date < today && !isCurrent
                       const hit = searching && matchesQuery(value, query)
                       const mine = !canEdit && matchesQuery(value, highlight)
-                      const interactive = editing || changed.has(key) || !!value
+                      const cellClass = cn(
+                        'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
+                        hit && 'bg-highlight text-highlight-foreground font-bold',
+                        mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
+                        editing && 'hover:bg-accent',
+                        assignment?.out_of_pool && 'italic',
+                      )
                       return (
                         <td
                           key={column.date}
@@ -416,22 +424,19 @@ export function DutyGrid(props: DutyGridProps) {
                             searching && !hit && 'opacity-35',
                           )}
                         >
-                          <button
-                            type="button"
-                            disabled={!interactive}
-                            onClick={() =>
-                              setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
-                            }
-                            className={cn(
-                              'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
-                              hit && 'bg-highlight text-highlight-foreground font-bold',
-                              mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
-                              editing && 'hover:bg-accent',
-                              assignment?.out_of_pool && 'italic',
-                            )}
-                          >
-                            {value}
-                          </button>
+                          {editing ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
+                              }
+                              className={cellClass}
+                            >
+                              {value}
+                            </button>
+                          ) : (
+                            <div className={cellClass}>{value}</div>
+                          )}
                           {canEdit && changed.has(key) && (
                             <span
                               className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500"

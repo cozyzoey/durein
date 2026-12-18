@@ -17,7 +17,6 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { ArrowLeft, Eye, Redo2, Undo2 } from 'lucide-react'
-import { AppLink } from '@/shared/ui/app-link'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import {
@@ -41,16 +40,15 @@ import {
   type PanelKey,
   SIDES,
 } from '@/entities/bulletin/model/types'
+import { useHistory } from '@/shared/lib/use-history'
 import { cn } from '@/shared/lib/utils'
+import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
-import { PanelView, SheetRoot, sheetClasses } from '@/widgets/bulletin-sheet'
+import { PanelView, PreviewDialog, SheetRoot, sheetClasses, usePanelFill } from '@/widgets/bulletin-sheet'
 
 import { type SaveState, useAutosave } from '../model/use-autosave'
-import { useDocHistory } from '../model/use-doc-history'
-import { usePanelFill } from '../model/use-panel-fill'
 import { type BlockActions, BlockCardOverlay } from './block-card'
 import { PanelColumn } from './panel-column'
-import { PreviewDialog } from './preview-dialog'
 
 const SAVE_LABELS: Record<SaveState, string> = {
   saved: '자동 저장됨',
@@ -64,7 +62,7 @@ export type EditorToolbarContext = {
   flush: () => Promise<void>
   saveState: SaveState
   doc: BulletinDoc
-  placement: 'header' | 'bottom'
+  replaceDoc: (doc: BulletinDoc) => void
 }
 
 const collision: CollisionDetection = (args) => {
@@ -92,11 +90,10 @@ export function BulletinEditor({
   initialRevision: number
   toolbar?: (ctx: EditorToolbarContext) => ReactNode
 }) {
-  const { doc, setDoc, undo, redo } = useDocHistory(initialDoc)
+  const { value: doc, set: setDoc, undo, redo } = useHistory(initialDoc)
   const { state: saveState, flush } = useAutosave(bulletinId, doc, initialRevision)
-  const { fill, register } = usePanelFill(doc)
+  const { fill, issues, register } = usePanelFill(doc)
   const [sideIndex, setSideIndex] = useState(1)
-  const [mobilePanel, setMobilePanel] = useState<PanelKey>('day')
   const [openId, setOpenId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -133,12 +130,15 @@ export function BulletinEditor({
 
   function selectSide(index: number) {
     setSideIndex(index)
-    setMobilePanel(SIDES[index].panels[0])
   }
 
   function selectPanel(panel: PanelKey) {
-    setMobilePanel(panel)
     setSideIndex(SIDES.findIndex((side) => (side.panels as readonly PanelKey[]).includes(panel)))
+  }
+
+  function replaceDoc(next: BulletinDoc) {
+    setDoc(() => next)
+    setOpenId(null)
   }
 
   function actionsFor(block: Block): BlockActions {
@@ -179,10 +179,6 @@ export function BulletinEditor({
       const index = SIDES.findIndex((side) => side.key === overId.slice(9))
       if (index >= 0 && index !== sideIndex) selectSide(index)
     }
-    if (overId.startsWith('tab:panel:')) {
-      const panel = overId.slice(10) as PanelKey
-      if (panel !== mobilePanel) selectPanel(panel)
-    }
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -194,12 +190,16 @@ export function BulletinEditor({
     if (overId === activeKey) return
     const sortable = over.data.current?.sortable as { containerId: PanelKey; index: number } | undefined
     if (sortable) {
-      setDoc((d) => moveBlock(d, activeKey, { panel: sortable.containerId, index: sortable.index }))
+      setDoc((d) => {
+        const list = d.panels[sortable.containerId]
+        const target = list.filter((b) => !b.frame && b.type !== 'reserved')[sortable.index]
+        const index = target ? list.indexOf(target) : list.length
+        return moveBlock(d, activeKey, { panel: sortable.containerId, index })
+      })
       return
     }
     let panel: PanelKey | null = null
     if (overId.startsWith('panel:')) panel = overId.slice(6) as PanelKey
-    if (overId.startsWith('tab:panel:')) panel = overId.slice(10) as PanelKey
     if (overId.startsWith('tab:side:')) panel = SIDES.find((side) => side.key === overId.slice(9))?.panels[0] ?? null
     if (panel) {
       const target = panel
@@ -211,8 +211,8 @@ export function BulletinEditor({
   const currentSide = SIDES[sideIndex]
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-28 md:pb-0">
-      <header className="sticky top-0 z-30 flex h-15 items-center gap-1 bg-canvas/90 px-2 backdrop-blur-md lg:px-6">
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="sticky top-0 z-30 flex h-15 items-center gap-1 bg-canvas/90 px-6 backdrop-blur-md">
         <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="주보 목록">
           <AppLink href="/bulletins">
             <ArrowLeft className="size-6" />
@@ -221,11 +221,11 @@ export function BulletinEditor({
         <div className="mr-auto min-w-0 leading-tight">
           <div className="truncate text-lg font-bold">{koreanDateLabel(date)} 주보</div>
           <div className={cn('truncate text-base', saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-            <span className="hidden sm:inline">{issue}호 · </span>
+            {issue}호 · 
             {SAVE_LABELS[saveState]}
           </div>
         </div>
-        <div className="hidden items-center md:flex">
+        <div className="flex items-center">
           <Button variant="ghost" size="icon" className="size-11" onClick={undo} aria-label="되돌리기">
             <Undo2 />
           </Button>
@@ -237,7 +237,7 @@ export function BulletinEditor({
           <Eye /> 미리보기
           <kbd className="ml-1 hidden rounded border px-1.5 text-xs text-muted-foreground lg:inline">P</kbd>
         </Button>
-        <div className="hidden md:block">{toolbar?.({ flush, saveState, doc, placement: 'header' })}</div>
+        {toolbar?.({ flush, saveState, doc, replaceDoc })}
       </header>
 
       <DndContext
@@ -248,14 +248,14 @@ export function BulletinEditor({
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="sticky top-15 z-20 bg-canvas/90 px-3 pt-1 pb-2 backdrop-blur-md lg:px-6">
-          <div role="tablist" aria-label="면" className="hidden gap-2 md:flex">
+        <div className="sticky top-15 z-20 bg-canvas/90 px-6 pt-1 pb-2 backdrop-blur-md">
+          <div role="tablist" aria-label="면" className="flex gap-2">
             {SIDES.map((side, index) => (
               <TabButton
                 key={side.key}
                 id={`tab:side:${side.key}`}
                 active={index === sideIndex}
-                warn={side.panels.some((p) => fill[p] > 100)}
+                warn={side.panels.some((p) => fill[p] > 100 || Object.keys(issues[p]).length > 0)}
                 onClick={() => selectSide(index)}
               >
                 <span className="font-semibold">{side.label}</span>
@@ -265,39 +265,19 @@ export function BulletinEditor({
               </TabButton>
             ))}
           </div>
-          <div role="tablist" aria-label="쪽" className="flex gap-1 overflow-x-auto md:hidden">
-            {(['cover', 'day', 'pm', 'notice'] as PanelKey[]).map((panel) => (
-              <TabButton
-                key={panel}
-                id={`tab:panel:${panel}`}
-                active={panel === mobilePanel}
-                warn={fill[panel] > 100}
-                onClick={() => selectPanel(panel)}
-              >
-                {PANEL_LABELS[panel]}
-              </TabButton>
-            ))}
-          </div>
         </div>
 
-        <div className="flex flex-1 gap-4 p-3 lg:p-6">
+        <div className="flex flex-1 gap-4 p-6">
           {PANEL_KEYS.map((panel) => {
-            const onDesktop = (currentSide.panels as readonly PanelKey[]).includes(panel)
+            const shown = (currentSide.panels as readonly PanelKey[]).includes(panel)
             const order = currentSide.panels.indexOf(panel as never)
             return (
-              <div
-                key={panel}
-                className={cn(
-                  'min-w-0 flex-1 flex-col',
-                  panel === mobilePanel ? 'flex' : 'hidden',
-                  onDesktop ? 'md:flex' : 'md:hidden',
-                )}
-                style={{ order }}
-              >
+              <div key={panel} className={cn('min-w-0 flex-1 flex-col', shown ? 'flex' : 'hidden')} style={{ order }}>
                 <PanelColumn
                   panel={panel}
                   blocks={doc.panels[panel]}
                   fill={fill[panel]}
+                  issues={issues[panel]}
                   scale={doc.scale[panel]}
                   openId={openId}
                   setOpenId={setOpenId}
@@ -317,17 +297,11 @@ export function BulletinEditor({
         <SheetRoot variant="print" className={sheetClasses.measuring}>
           <div className="flex flex-col">
             {PANEL_KEYS.map((panel) => (
-              <PanelView key={panel} panelRef={register(panel)} blocks={doc.panels[panel]} scale={doc.scale[panel]} />
+              <PanelView key={panel} panelRef={register(panel)} blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
             ))}
           </div>
         </SheetRoot>
       </div>
-
-      {toolbar && (
-        <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-b from-canvas/0 to-canvas to-30% px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden">
-          {toolbar({ flush, saveState, doc, placement: 'bottom' })}
-        </div>
-      )}
 
       <PreviewDialog open={preview} onOpenChange={setPreview} doc={doc} printHref={`/print/draft/${bulletinId}`} />
     </div>

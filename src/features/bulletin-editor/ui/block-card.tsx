@@ -1,7 +1,7 @@
 
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from 'lucide-react'
+import { ChevronDown, ChevronUp, GripVertical, Lock, MoreHorizontal } from 'lucide-react'
 
 import { BLOCK_TYPE_LABELS, PANEL_KEYS, PANEL_LABELS, type Block, type PanelKey } from '@/entities/bulletin/model/types'
 import { cn } from '@/shared/lib/utils'
@@ -34,6 +34,7 @@ export function BlockCard({
   panel,
   index,
   count,
+  locked = false,
   open,
   onToggle,
   actions,
@@ -43,6 +44,7 @@ export function BlockCard({
   panel: PanelKey
   index: number
   count: number
+  locked?: boolean
   open: boolean
   onToggle: () => void
   actions: BlockActions
@@ -51,6 +53,7 @@ export function BlockCard({
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
     data: { panel },
+    disabled: locked,
   })
 
   return (
@@ -64,51 +67,59 @@ export function BlockCard({
       )}
     >
       <div className="flex items-center gap-1 px-1.5 pt-1">
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          className="flex size-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
-          aria-label="끌어서 옮기기"
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="size-5 max-md:size-6" />
-        </button>
+        {locked ? (
+          <span className="flex size-11 items-center justify-center text-muted-foreground" title="위치는 템플릿에서 정해요">
+            <Lock className="size-4" />
+          </span>
+        ) : (
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            className="flex size-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
+            aria-label="끌어서 옮기기"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="size-5 max-md:size-6" />
+          </button>
+        )}
         <button type="button" onClick={onToggle} className="flex h-11 flex-1 items-center gap-2 text-left text-base font-semibold">
           {BLOCK_TYPE_LABELS[block.type]}
           {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
         </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="블록 메뉴">
-              <MoreHorizontal className="size-5 max-md:size-6" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
-            <DropdownMenuItem disabled={index === 0} onSelect={() => actions.onShift(-1)}>
-              위로
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === count - 1} onSelect={() => actions.onShift(1)}>
-              아래로
-            </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="min-h-11 text-base">다른 면으로 옮기기</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
-                {PANEL_KEYS.filter((key) => key !== panel).map((key) => (
-                  <DropdownMenuItem key={key} onSelect={() => actions.onMoveTo(key)}>
-                    {PANEL_LABELS[key]}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuItem onSelect={actions.onAddBelow}>아래에 블록 추가</DropdownMenuItem>
-            <DropdownMenuItem onSelect={actions.onDuplicate}>복제</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={actions.onRemove}>
-              삭제
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!locked && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-11" aria-label="블록 메뉴">
+                <MoreHorizontal className="size-5 max-md:size-6" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+              <DropdownMenuItem disabled={index === 0} onSelect={() => actions.onShift(-1)}>
+                위로
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={index === count - 1} onSelect={() => actions.onShift(1)}>
+                아래로
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="min-h-11 text-base">다른 면으로 옮기기</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+                  {PANEL_KEYS.filter((key) => key !== panel).map((key) => (
+                    <DropdownMenuItem key={key} onSelect={() => actions.onMoveTo(key)}>
+                      {PANEL_LABELS[key]}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem onSelect={actions.onAddBelow}>아래에 블록 추가</DropdownMenuItem>
+              <DropdownMenuItem onSelect={actions.onDuplicate}>복제</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={actions.onRemove}>
+                삭제
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
       {open ? (
         <div className="p-3">

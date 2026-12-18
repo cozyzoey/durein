@@ -48,9 +48,14 @@ function BulletinsPage() {
         title="주보"
         actions={
           isEditor && (
-            <Button asChild className="h-11 text-base">
-              <AppLink href="/bulletins/new">새 주보</AppLink>
-            </Button>
+            <div className="hidden gap-2 md:flex">
+              <Button asChild variant="secondary" className="h-11 text-base">
+                <AppLink href="/bulletins/templates">템플릿</AppLink>
+              </Button>
+              <Button asChild className="h-11 text-base">
+                <AppLink href="/bulletins/new">새 주보</AppLink>
+              </Button>
+            </div>
           )
         }
       />

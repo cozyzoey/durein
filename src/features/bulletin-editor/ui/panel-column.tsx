@@ -1,13 +1,14 @@
 
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Minus, Plus } from 'lucide-react'
+import { Lock, Minus, Plus } from 'lucide-react'
 
-import { PANEL_LABELS, type Block, type BlockType, type PanelKey } from '@/entities/bulletin/model/types'
+import { BLOCK_TYPE_LABELS, PANEL_LABELS, type Block, type BlockType, type PanelKey } from '@/entities/bulletin/model/types'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import type { BlockIssue } from '@/widgets/bulletin-sheet'
 
-import { AddBlockMenu } from './add-block-menu'
+import { AddBlockMenu } from '@/entities/bulletin/ui/add-block-menu'
 import { type BlockActions, BlockCard } from './block-card'
 
 function fillLabel(fill: number) {
@@ -33,6 +34,7 @@ export function PanelColumn({
   panel,
   blocks,
   fill,
+  issues,
   scale,
   openId,
   setOpenId,
@@ -44,6 +46,7 @@ export function PanelColumn({
   panel: PanelKey
   blocks: Block[]
   fill: number
+  issues: Record<string, BlockIssue>
   scale: number
   openId: string | null
   setOpenId: (id: string | null) => void
@@ -54,6 +57,9 @@ export function PanelColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `panel:${panel}`, data: { panel } })
   const overflow = fill > 100
+  const flows = blocks.filter((b) => !b.frame && b.type !== 'reserved')
+  const fixed = blocks.filter((b) => b.frame && b.type !== 'reserved')
+  const troubled = blocks.filter((b) => issues[b.id])
 
   return (
     <section
@@ -87,15 +93,20 @@ export function PanelColumn({
           </Button>
         </div>
       )}
+      {troubled.length > 0 && (
+        <div className="rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">
+          {troubled.map((b) => BLOCK_TYPE_LABELS[b.type]).join(', ')} 칸이 넘치거나 다른 블록과 겹쳐요. 내용을 줄이거나 템플릿에서 칸을 키우세요.
+        </div>
+      )}
       <div ref={setNodeRef} className="flex min-h-24 flex-col gap-3">
-        <SortableContext id={panel} items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-          {blocks.map((block, index) => (
+        <SortableContext id={panel} items={flows.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+          {flows.map((block, index) => (
             <BlockCard
               key={block.id}
               block={block}
               panel={panel}
               index={index}
-              count={blocks.length}
+              count={flows.length}
               open={openId === block.id}
               onToggle={() => setOpenId(openId === block.id ? null : block.id)}
               actions={actionsFor(block, index)}
@@ -103,7 +114,7 @@ export function PanelColumn({
             />
           ))}
         </SortableContext>
-        {blocks.length === 0 && (
+        {flows.length === 0 && (
           <p className="rounded-lg border border-dashed py-8 text-center text-base text-muted-foreground">
             블록을 여기로 끌어오거나 추가하세요
           </p>
@@ -117,6 +128,27 @@ export function PanelColumn({
           </Button>
         }
       />
+      {fixed.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="flex items-center gap-1.5 pt-2 text-base font-semibold text-muted-foreground">
+            <Lock className="size-4" /> 템플릿 고정 칸
+          </h3>
+          {fixed.map((block, index) => (
+            <BlockCard
+              key={block.id}
+              block={block}
+              panel={panel}
+              index={index}
+              count={fixed.length}
+              locked
+              open={openId === block.id}
+              onToggle={() => setOpenId(openId === block.id ? null : block.id)}
+              actions={actionsFor(block, index)}
+              bulletinDate={bulletinDate}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

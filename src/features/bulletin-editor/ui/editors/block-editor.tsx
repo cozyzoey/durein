@@ -4,7 +4,7 @@ import type { Block } from '@/entities/bulletin/model/types'
 import { OrderEditor } from './order-editor'
 import { RosterEditor } from './roster-editor'
 import { ScriptureEditor } from './scripture-editor'
-import { CoverEditor, HeaderEditor, NewsEditor, ScheduleEditor } from './simple-editors'
+import { CoverEditor, HeaderEditor, NewsEditor, ReservedEditor, ScheduleEditor } from './simple-editors'
 import { TextEditor } from './text-editor'
 
 export function BlockEditor({
@@ -33,5 +33,7 @@ export function BlockEditor({
       return <NewsEditor block={block} onChange={onChange} />
     case 'schedule':
       return <ScheduleEditor block={block} onChange={onChange} />
+    case 'reserved':
+      return <ReservedEditor block={block} onChange={onChange} />
   }
 }

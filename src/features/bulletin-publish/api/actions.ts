@@ -1,9 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { getDraft, getVersion } from '@/entities/bulletin/api/queries'
+import { getDraft, getLatestDraft, getTemplate, getVersion } from '@/entities/bulletin/api/queries'
 import { parseDoc, retargetDoc } from '@/entities/bulletin/model/doc'
 import { issueFor } from '@/entities/bulletin/model/issue'
-import { templateDoc } from '@/entities/bulletin/model/template'
+import { applyTemplate, templateDoc } from '@/entities/bulletin/model/template'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 
@@ -20,19 +20,13 @@ export const createBulletin = createServerFn({ method: 'POST' })
     const { data: existing } = await supabase.from('bulletins').select('id').eq('date', date).maybeSingle()
     if (existing) return { href: editHref }
 
-    let doc = templateDoc(date)
-    if (source === 'previous') {
-      const { data: prev } = await supabase
-        .from('bulletins')
-        .select('id')
-        .lt('date', date)
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-      if (prev) {
-        const draft = await getDraft(supabase, prev.id)
-        if (draft) doc = retargetDoc(draft.doc, date)
-      }
+    const previous = await getLatestDraft(supabase, date)
+    let doc = previous ? retargetDoc(previous.doc, date) : templateDoc(date)
+    if (source === 'basic') doc = templateDoc(date)
+    if (source.startsWith('saved:')) {
+      const template = await getTemplate(supabase, source.slice(6))
+      if (!template) throw new Error('템플릿을 찾지 못했어요.')
+      doc = applyTemplate(template.doc, previous?.doc ?? null, date)
     }
 
     const { data: bulletin, error } = await supabase

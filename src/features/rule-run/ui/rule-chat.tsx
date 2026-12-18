@@ -4,6 +4,7 @@ import type { BoardId } from '@/entities/duty/model/types'
 import type { RuleSpec } from '@/entities/rule-spec/model/schema'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { Markdown } from '@/shared/ui/markdown'
 import { Textarea } from '@/shared/ui/textarea'
 
 import type { AssistEvent } from '../api/assist.server'
@@ -159,7 +160,12 @@ export function RuleChat({
                 message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-muted self-start',
               )}
             >
-              {message.text && <p className="whitespace-pre-line">{message.text}</p>}
+              {message.text &&
+                (message.role === 'assistant' ? (
+                  <Markdown>{message.text}</Markdown>
+                ) : (
+                  <p className="whitespace-pre-line">{message.text}</p>
+                ))}
               {message.role === 'assistant' &&
                 !message.text &&
                 !message.error &&

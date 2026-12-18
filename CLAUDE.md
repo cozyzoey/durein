@@ -74,6 +74,7 @@ src/
 pnpm dev    # 개발 서버
 pnpm build  # 프로덕션 빌드
 pnpm lint   # 린트 + 자동 수정
+pnpm format # 포맷(Prettier)
 pnpm type   # 타입 체크
 pnpm test   # 단위 테스트
 ```

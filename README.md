@@ -81,6 +81,7 @@ pnpm dev     # 개발 서버
 pnpm build   # 프로덕션 빌드(.output)
 pnpm start   # 빌드 결과 실행
 pnpm lint    # 린트 + 자동 수정
+pnpm format  # 포맷(Prettier, 설정은 .prettierrc.json)
 pnpm type    # 타입 체크(라우트 트리는 dev, build가 생성)
 pnpm test    # 단위 테스트(주보 문서 모델, 배정 엔진)
 ```

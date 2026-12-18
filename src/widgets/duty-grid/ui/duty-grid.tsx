@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  CalendarCheck,
   ArrowUp,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +14,15 @@ import {
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
-import { actualDate, buildGroups, type GridColumn, matchesQuery, toCsv, valueMap } from '@/entities/duty/model/grid'
+import {
+  actualDate,
+  buildGroups,
+  type GridColumn,
+  matchesQuery,
+  shortRoleName,
+  toCsv,
+  valueMap,
+} from '@/entities/duty/model/grid'
 import { PERIOD_LABELS, type Period, periodFor, periodKind } from '@/entities/duty/model/period'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
@@ -60,6 +69,13 @@ function periodHref(base: string, year: number, period: Period) {
   return `${base}?year=${year}&period=${period}`
 }
 
+function columnOffset(scroller: HTMLElement, date: string) {
+  const th = scroller.querySelector<HTMLElement>(`[data-date="${date}"]`)
+  if (!th) return null
+  const first = scroller.querySelector<HTMLElement>('[data-sticky-col]')
+  return Math.max(th.offsetLeft - (first?.offsetWidth ?? 0), 0)
+}
+
 export function DutyGrid(props: DutyGridProps) {
   const { boardId, roles, columns, canEdit, today, year, period, from, to, highlight = '' } = props
   const base = canEdit ? `/roster/${boardId}/edit` : `/roster/${boardId}`
@@ -95,12 +111,36 @@ export function DutyGrid(props: DutyGridProps) {
     return count
   }, [groups, columns, values, query, searching])
 
+  const [away, setAway] = useState(false)
+
   useEffect(() => {
-    if (!currentDate || !scroller.current) return
-    const th = scroller.current.querySelector<HTMLElement>(`[data-date="${currentDate}"]`)
-    const first = scroller.current.querySelector<HTMLElement>('[data-sticky-col]')
-    if (th) scroller.current.scrollLeft = th.offsetLeft - (first?.offsetWidth ?? 0) - 8
+    const el = scroller.current
+    if (!el || !currentDate) return
+    const target = el
+    const date = currentDate
+    target.dataset.scrollRestorationId = Math.random().toString(36).slice(2)
+    target.scrollTop = 0
+    target.scrollLeft = columnOffset(target, date) ?? 0
+    let frame = 0
+    function check() {
+      frame = 0
+      const left = columnOffset(target, date)
+      setAway(left !== null && Math.abs(target.scrollLeft - left) > 48)
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(check)
+    }
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      target.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
   }, [currentDate])
+
+  function scrollToCurrent() {
+    const left = scroller.current && currentDate ? columnOffset(scroller.current, currentDate) : null
+    if (left !== null) scroller.current?.scrollTo({ left, behavior: 'smooth' })
+  }
 
   function valueAt(roleId: string, date: string) {
     return values.get(cellKey(roleId, date))?.value ?? ''
@@ -176,7 +216,7 @@ export function DutyGrid(props: DutyGridProps) {
   const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col">
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
           <div className="flex items-center rounded-md border">
@@ -300,7 +340,7 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="bg-muted border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 px-3 py-2 text-left font-bold"
+                className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 px-3 py-2 text-left font-bold"
               >
                 역할
               </th>
@@ -323,7 +363,7 @@ export function DutyGrid(props: DutyGridProps) {
                     key={column.date}
                     data-date={column.date}
                     className={cn(
-                      'bg-muted border-foreground/15 sticky top-0 z-20 min-w-[5.5rem] border-b-2 px-2 py-2 font-normal',
+                      'bg-border border-foreground/15 [&:not(:last-child)]:border-r-background sticky top-0 z-20 min-w-[5.5rem] border-b-2 px-2 py-2 font-normal [&:not(:last-child)]:border-r',
                       isCurrent && 'bg-highlight text-primary',
                       isPast && 'text-muted-foreground',
                     )}
@@ -357,7 +397,7 @@ export function DutyGrid(props: DutyGridProps) {
                     ? columns.map((column) => (
                         <td
                           key={column.date}
-                          className="text-muted-foreground border-b px-2 pt-3 pb-1.5 text-center text-sm"
+                          className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
                         >
                           {shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
@@ -396,7 +436,7 @@ export function DutyGrid(props: DutyGridProps) {
                           </Button>
                         </div>
                       ) : (
-                        role.name
+                        shortRoleName(role)
                       )}
                     </th>
                     {columns.map((column) => {
@@ -418,7 +458,7 @@ export function DutyGrid(props: DutyGridProps) {
                         <td
                           key={column.date}
                           className={cn(
-                            'relative border-b p-0 text-center',
+                            'relative border-r border-b p-0 text-center last:border-r-0',
                             isCurrent && 'bg-highlight/50',
                             isPast && !hit && 'text-muted-foreground',
                             searching && !hit && 'opacity-35',
@@ -460,6 +500,15 @@ export function DutyGrid(props: DutyGridProps) {
           </tbody>
         </table>
       </div>
+      {!canEdit && away && (
+        <Button
+          className="enter absolute bottom-4 left-1/2 z-40 h-11 -translate-x-1/2 rounded-full px-5 text-base shadow-[0_6px_16px_rgb(47_98_234/0.28)] max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+          onClick={scrollToCurrent}
+        >
+          <CalendarCheck />
+          이번 주로
+        </Button>
+      )}
       {canEdit && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base lg:px-8">
           <span className="flex items-center gap-1.5">

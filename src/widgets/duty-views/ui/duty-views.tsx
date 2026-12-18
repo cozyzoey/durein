@@ -121,7 +121,7 @@ function WeekView({ roles, columns, assignments, today, from, to }: DutyGridProp
                       <span className="text-muted-foreground text-[17px]">{role.name}</span>
                       <span
                         className={cn(
-                          '-ml-2.5 justify-self-start rounded-lg px-2.5 py-1 text-[17px] font-semibold whitespace-pre-line',
+                          'justify-self-center rounded-lg px-2.5 py-1 text-center text-[17px] font-semibold whitespace-pre-line',
                           mine && 'bg-highlight text-primary',
                           !value && 'text-muted-foreground/60 font-normal',
                         )}

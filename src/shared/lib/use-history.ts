@@ -1,18 +1,16 @@
 
 import { useCallback, useRef, useState } from 'react'
 
-import type { BulletinDoc } from '@/entities/bulletin/model/types'
-
 const LIMIT = 60
 
-export function useDocHistory(initial: BulletinDoc) {
-  const [doc, setDocState] = useState(initial)
-  const past = useRef<BulletinDoc[]>([])
-  const future = useRef<BulletinDoc[]>([])
+export function useHistory<T>(initial: T) {
+  const [value, setValue] = useState(initial)
+  const past = useRef<T[]>([])
+  const future = useRef<T[]>([])
   const lastPush = useRef(0)
 
-  const setDoc = useCallback((updater: (prev: BulletinDoc) => BulletinDoc, coalesce = false) => {
-    setDocState((prev) => {
+  const set = useCallback((updater: (prev: T) => T, coalesce = false) => {
+    setValue((prev) => {
       const next = updater(prev)
       if (next === prev) return prev
       const now = Date.now()
@@ -26,7 +24,7 @@ export function useDocHistory(initial: BulletinDoc) {
   }, [])
 
   const undo = useCallback(() => {
-    setDocState((prev) => {
+    setValue((prev) => {
       const last = past.current.at(-1)
       if (!last) return prev
       past.current = past.current.slice(0, -1)
@@ -36,7 +34,7 @@ export function useDocHistory(initial: BulletinDoc) {
   }, [])
 
   const redo = useCallback(() => {
-    setDocState((prev) => {
+    setValue((prev) => {
       const [next, ...rest] = future.current
       if (!next) return prev
       future.current = rest
@@ -45,5 +43,5 @@ export function useDocHistory(initial: BulletinDoc) {
     })
   }, [])
 
-  return { doc, setDoc, undo, redo }
+  return { value, set, undo, redo }
 }

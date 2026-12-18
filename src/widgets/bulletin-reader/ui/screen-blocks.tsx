@@ -67,19 +67,21 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
         </>
       )}
       {rows.length > 0 && (
-        <ul className={cn('flex flex-col', header && 'mt-3.5')}>
+        <ul className={cn('grid grid-cols-[auto_1fr_auto] gap-x-3', header && 'mt-3.5')}>
           {rows.map((row, i) => (
             <li
               key={row.id}
               className={cn(
-                'flex min-h-12 items-center gap-3 py-2 text-base md:min-h-14 md:text-[17px]',
+                'col-span-full grid min-h-12 grid-cols-subgrid items-center py-2 text-base md:min-h-14 md:text-[17px]',
                 (header || i > 0) && 'border-muted border-t',
               )}
             >
-              <span className="w-18 shrink-0 font-semibold">{row.name}</span>
-              <span className="min-w-0 flex-1">{row.content}</span>
-              {row.by && <span className="text-muted-foreground shrink-0">{row.by}</span>}
-              {row.stand && <StandMark />}
+              <span className="w-18 font-semibold">{row.name}</span>
+              <span className="min-w-0 text-center">{row.content}</span>
+              <span className="text-muted-foreground flex items-center justify-end gap-3">
+                {row.by}
+                {row.stand && <StandMark />}
+              </span>
             </li>
           ))}
         </ul>

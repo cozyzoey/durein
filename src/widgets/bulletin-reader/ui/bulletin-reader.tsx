@@ -5,6 +5,7 @@ import { issueDisplay } from '@/entities/bulletin/model/issue'
 import { type Block, type BulletinDoc, type CoverBlock, PANEL_LABELS, SIDES } from '@/entities/bulletin/model/types'
 import { matchesQuery } from '@/entities/duty/model/grid'
 import { BOARD_IDS, type BoardId } from '@/entities/duty/model/types'
+import type { Hymn } from '@/entities/hymn/model/hymn'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { parseIsoDate, shortDate } from '@/shared/lib/dates'
@@ -13,6 +14,7 @@ import { ChoiceTabs } from '@/shared/ui/choice-tabs'
 import { MM, ScaledBox } from '@/shared/ui/scaled-box'
 import { SheetRoot, SpreadView } from '@/widgets/bulletin-sheet'
 
+import { HymnLyrics } from './hymn-lyrics'
 import { ScreenBlocks } from './screen-blocks'
 
 export type ReaderDuty = { board: BoardId; date: string; group: string; role: string; value: string }
@@ -50,6 +52,7 @@ export function BulletinReader({
   issueLabel,
   latest,
   duties,
+  hymns,
   dutySunday,
   today,
 }: {
@@ -57,6 +60,7 @@ export function BulletinReader({
   issueLabel: string
   latest: boolean
   duties: ReaderDuty[]
+  hymns: Hymn[]
   dutySunday: string
   today: string
 }) {
@@ -105,9 +109,11 @@ export function BulletinReader({
         <>
           <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col divide-y-12 divide-muted md:max-w-none lg:hidden">
             {current && <ScreenBlocks blocks={current.blocks} />}
+            {current?.key === 'day' && <HymnLyrics hymns={hymns} />}
           </div>
           <div className="mx-auto hidden w-full max-w-320 gap-12 px-12 [column-rule:1px_solid_var(--color-border)] lg:block lg:columns-2 min-[1360px]:columns-3">
             <ScreenBlocks blocks={tabs.flatMap((t) => t.blocks)} />
+            <HymnLyrics hymns={hymns} />
           </div>
         </>
       ) : (

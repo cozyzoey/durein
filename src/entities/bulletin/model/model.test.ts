@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createBlock, duplicateBlock, findBlock, moveBlock, parseDoc, retargetDoc, shiftBlock } from './doc'
+import { dayHymnNumbers, hymnNumber } from './hymns'
 import { issueDisplay, issueFor } from './issue'
 import { templateDoc } from './template'
 import { parseVerseLines, splitVerses } from './verses'
@@ -91,5 +92,30 @@ describe('doc operations', () => {
     for (const type of ['cover', 'header', 'order', 'scripture', 'text', 'roster', 'news', 'schedule'] as const) {
       expect(createBlock(type).type).toBe(type)
     }
+  })
+})
+
+describe('hymnNumber', () => {
+  it('reads the number from printed hymn rows', () => {
+    expect(hymnNumber('찬송가 198장 주 예수 해변서')).toBe(198)
+    expect(hymnNumber('새찬송가 1 장')).toBe(1)
+    expect(hymnNumber('645장')).toBe(645)
+  })
+
+  it('rejects rows without a valid hymn number', () => {
+    expect(hymnNumber('왕이신 나의 하나님')).toBeNull()
+    expect(hymnNumber('찬송가 0장')).toBeNull()
+    expect(hymnNumber('찬송가 646장')).toBeNull()
+  })
+})
+
+describe('dayHymnNumbers', () => {
+  it('collects numbered hymn rows from the day service only', () => {
+    const doc = templateDoc('2026-12-13')
+    const rows = (panel: 'day' | 'pm') => doc.panels[panel].flatMap((b) => (b.type === 'order' ? b.rows : []))
+    rows('day').filter((r) => r.name === '찬송').at(-1)!.content = '찬송가 198장 주 예수 해변서'
+    rows('day').find((r) => r.name === '성경봉독')!.content = '마가복음 6장 35-44절'
+    rows('pm').find((r) => r.name === '찬송')!.content = '찬송가 284장 오랫동안'
+    expect(dayHymnNumbers(doc)).toEqual([198])
   })
 })

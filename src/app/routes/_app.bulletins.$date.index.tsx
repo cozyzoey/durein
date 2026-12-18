@@ -2,7 +2,9 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getBulletinByDate, getVersion, getVersionByNo, listBulletins, pdfPublicUrl } from '@/entities/bulletin/api/queries'
+import { dayHymnNumbers } from '@/entities/bulletin/model/hymns'
 import { listAssignments, listRoles } from '@/entities/duty/api/queries'
+import { getHymns } from '@/entities/hymn/api/queries'
 import { BOARD_IDS } from '@/entities/duty/model/types'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
@@ -43,6 +45,7 @@ const loadBulletin = createServerFn()
       today,
       dutySunday,
       duties: await dutiesBetween(supabase, dutyFrom, dutySunday),
+      hymns: version ? await getHymns(supabase, dayHymnNumbers(version.doc)) : [],
     }
   })
 
@@ -75,7 +78,7 @@ export const Route = createFileRoute('/_app/bulletins/$date/')({
 
 function BulletinPage() {
   const { date } = Route.useParams()
-  const { bulletin, version, pdf, dates, today, dutySunday, duties } = Route.useLoaderData()
+  const { bulletin, version, pdf, dates, today, dutySunday, duties, hymns } = Route.useLoaderData()
   const { viewer } = useViewer()
 
   return (
@@ -88,6 +91,7 @@ function BulletinPage() {
           issueLabel={bulletin.issue}
           latest={dates[0] === date}
           duties={duties}
+          hymns={hymns}
           dutySunday={dutySunday}
           today={today}
         />

@@ -1,7 +1,7 @@
 
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Lock, Minus, Plus } from 'lucide-react'
+import { Lock, Plus } from 'lucide-react'
 
 import { BLOCK_TYPE_LABELS, PANEL_LABELS, type Block, type BlockType, type PanelKey } from '@/entities/bulletin/model/types'
 import { cn } from '@/shared/lib/utils'
@@ -35,10 +35,8 @@ export function PanelColumn({
   blocks,
   fill,
   issues,
-  scale,
   openId,
   setOpenId,
-  onScale,
   onAdd,
   actionsFor,
   bulletinDate,
@@ -47,10 +45,8 @@ export function PanelColumn({
   blocks: Block[]
   fill: number
   issues: Record<string, BlockIssue>
-  scale: number
   openId: string | null
   setOpenId: (id: string | null) => void
-  onScale: (scale: number) => void
   onAdd: (index: number, type: BlockType) => void
   actionsFor: (block: Block, index: number) => BlockActions
   bulletinDate: string
@@ -74,23 +70,11 @@ export function PanelColumn({
         <h2 className="text-lg font-bold">{PANEL_LABELS[panel]}</h2>
         <div className="flex items-center gap-2">
           <FillBar fill={fill} />
-          <div className="flex items-center rounded-xl bg-card shadow-[0_1px_2px_rgb(25_31_40/0.06)]" title="글자 크기">
-            <Button variant="ghost" size="icon" className="size-11" aria-label="글자 줄이기" onClick={() => onScale(scale - 0.05)}>
-              <Minus />
-            </Button>
-            <span className="w-12 text-center text-base tabular-nums">{Math.round(scale * 100)}%</span>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="글자 키우기" onClick={() => onScale(scale + 0.05)}>
-              <Plus />
-            </Button>
-          </div>
         </div>
       </div>
       {overflow && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">
-          A4 한 면을 넘어요. 인쇄하면 아래가 잘려요.
-          <Button variant="outline" className="h-11 text-base" onClick={() => onScale(scale * (100 / fill) - 0.01)}>
-            글자 줄여 맞추기
-          </Button>
+        <div className="rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">
+          A4 한 면을 넘어요. 인쇄하면 아래가 잘려요. 내용을 줄이거나 템플릿에서 글자 배율을 줄이세요.
         </div>
       )}
       {troubled.length > 0 && (

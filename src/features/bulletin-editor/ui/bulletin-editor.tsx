@@ -26,7 +26,6 @@ import {
   insertBlock,
   moveBlock,
   removeBlock,
-  setScale,
   shiftBlock,
   updateBlock,
 } from '@/entities/bulletin/model/doc'
@@ -278,10 +277,8 @@ export function BulletinEditor({
                   blocks={doc.panels[panel]}
                   fill={fill[panel]}
                   issues={issues[panel]}
-                  scale={doc.scale[panel]}
                   openId={openId}
                   setOpenId={setOpenId}
-                  onScale={(value) => setDoc((d) => setScale(d, panel, value))}
                   onAdd={(index, type) => handleAdd(panel, index, type)}
                   actionsFor={actionsFor}
                   bulletinDate={date}

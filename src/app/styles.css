@@ -159,3 +159,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@utility glass-rim {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 5px;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(2.5px) saturate(1.8) brightness(1.06);
+    backdrop-filter: blur(2.5px) saturate(1.8) brightness(1.06);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}

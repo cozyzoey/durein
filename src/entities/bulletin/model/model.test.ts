@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createBlock, duplicateBlock, findBlock, moveBlock, parseDoc, retargetDoc, shiftBlock } from './doc'
 import { issueDisplay, issueFor } from './issue'
+import { DOC_VERSION, migrateDoc } from './migrate'
 import { templateDoc } from './template'
 import { parseVerseLines, splitVerses } from './verses'
 
@@ -81,10 +82,16 @@ describe('doc operations', () => {
     expect(cover.type === 'cover' && cover.dateLabel).toBe('12월 20일')
   })
 
-  it('falls back to an empty doc on invalid input', () => {
-    expect(parseDoc({ nope: true }).panels.day).toEqual([])
+  it('refuses invalid input instead of returning an empty doc', () => {
+    expect(() => parseDoc({ nope: true })).toThrow()
+    expect(() => parseDoc({ ...templateDoc('2026-12-20'), version: DOC_VERSION + 1 })).toThrow()
     const valid = templateDoc('2026-12-20')
     expect(parseDoc(JSON.parse(JSON.stringify(valid)))).toEqual(valid)
+  })
+
+  it('keeps current docs unchanged when migrating', () => {
+    const doc = templateDoc('2026-12-20')
+    expect(migrateDoc(doc)).toEqual(doc)
   })
 
   it('creates every block type', () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { DOC_VERSION } from './migrate'
 import { PANEL_KEYS, type RichNode } from './types'
 
 export const panelKeySchema = z.enum(PANEL_KEYS)
@@ -172,7 +173,7 @@ export const blockSchema = z.discriminatedUnion('type', [
 ])
 
 export const docSchema = z.object({
-  version: z.literal(1),
+  version: z.literal(DOC_VERSION),
   panels: z.object({
     notice: z.array(blockSchema),
     cover: z.array(blockSchema),

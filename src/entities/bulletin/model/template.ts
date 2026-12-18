@@ -1,5 +1,6 @@
 import { retargetDoc } from './doc'
 import { newId } from './ids'
+import { DOC_VERSION } from './migrate'
 import { type Block, type BulletinDoc, type OrderRow, PANEL_KEYS, type PanelKey } from './types'
 
 function row(stand: boolean, name: string, content: string, by: string): OrderRow {
@@ -8,7 +9,7 @@ function row(stand: boolean, name: string, content: string, by: string): OrderRo
 
 export function templateDoc(date: string): BulletinDoc {
   const doc: BulletinDoc = {
-    version: 1,
+    version: DOC_VERSION,
     scale: { notice: 1, cover: 1, day: 1, pm: 1 },
     panels: {
       notice: [

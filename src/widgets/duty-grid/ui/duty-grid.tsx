@@ -292,7 +292,7 @@ export function DutyGrid(props: DutyGridProps) {
           'relative overflow-auto overscroll-contain',
           canEdit
             ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]'
-            : 'max-h-[calc(100dvh-15rem)] select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-5rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-12rem)]',
+            : 'max-h-[calc(100dvh-15rem)] select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-12rem)]',
         )}
       >
         <table className="border-separate border-spacing-0 text-base">
@@ -300,7 +300,7 @@ export function DutyGrid(props: DutyGridProps) {
             <tr>
               <th
                 data-sticky-col
-                className="bg-background sticky top-0 left-0 z-30 border-r border-b px-3 py-2 text-left font-semibold"
+                className="bg-muted border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 px-3 py-2 text-left font-bold"
               >
                 역할
               </th>
@@ -323,7 +323,7 @@ export function DutyGrid(props: DutyGridProps) {
                     key={column.date}
                     data-date={column.date}
                     className={cn(
-                      'bg-background sticky top-0 z-20 min-w-[5.5rem] border-b px-2 py-2 font-normal',
+                      'bg-muted border-foreground/15 sticky top-0 z-20 min-w-[5.5rem] border-b-2 px-2 py-2 font-normal',
                       isCurrent && 'bg-highlight text-primary',
                       isPast && 'text-muted-foreground',
                     )}
@@ -350,23 +350,23 @@ export function DutyGrid(props: DutyGridProps) {
             {groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
-                  <th className="bg-muted sticky left-0 z-10 border-r border-b px-3 py-1.5 text-left font-bold">
+                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
                     ? columns.map((column) => (
                         <td
                           key={column.date}
-                          className="bg-muted text-muted-foreground border-b px-2 py-1.5 text-center text-sm"
+                          className="text-muted-foreground border-b px-2 pt-3 pb-1.5 text-center text-sm"
                         >
                           {shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
                       ))
-                    : columns.length > 0 && <td colSpan={columns.length} className="bg-muted border-b" />}
+                    : columns.length > 0 && <td colSpan={columns.length} className="border-b" />}
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
-                    <th className="bg-background sticky left-0 z-10 border-r border-b px-3 py-1 text-left font-medium whitespace-nowrap">
+                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap">
                       {editing ? (
                         <div className="flex items-center gap-0.5">
                           <button

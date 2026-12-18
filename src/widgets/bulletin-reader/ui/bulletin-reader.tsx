@@ -1,5 +1,5 @@
 import { ChevronRight, HandHeart, Heart } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { issueDisplay } from '@/entities/bulletin/model/issue'
 import { type Block, type BulletinDoc, type CoverBlock, PANEL_LABELS, SIDES } from '@/entities/bulletin/model/types'
@@ -64,12 +64,19 @@ export function BulletinReader({
 }) {
   const tabs = readerTabs(doc)
   const [active, setActive] = useState(tabs[0]?.key ?? 'day')
+  const panel = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState<'flow' | 'a4'>('flow')
   const cover = coverOf(doc)
   const sermon = orderContent(doc, '설교')
   const subline = sermon ? orderContent(doc, '성경봉독') : cover?.motto && cover.churchName
   const current = tabs.find((t) => t.key === active) ?? tabs[0]
   const hidden = useScrollHidden()
+
+  function changeTab(key: string) {
+    setActive(key)
+    const el = panel.current
+    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <div className="flex flex-col">
@@ -98,7 +105,7 @@ export function BulletinReader({
         )}
       >
         {mode === 'flow' && tabs.length > 1 && (
-          <ChoiceTabs className="flex-1 md:max-w-140 lg:hidden" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={setActive} />
+          <ChoiceTabs className="flex-1 md:max-w-140 lg:hidden" items={tabs.map(({ key, label }) => ({ key, label }))} value={current?.key ?? ''} onChange={changeTab} />
         )}
         <button
           type="button"
@@ -111,7 +118,7 @@ export function BulletinReader({
 
       {mode === 'flow' ? (
         <>
-          <div key={current?.key} className="mx-auto flex w-full max-w-xl flex-col divide-y-12 divide-muted md:max-w-none lg:hidden">
+          <div ref={panel} key={current?.key} className="mx-auto flex w-full max-w-xl scroll-mt-32 flex-col md:scroll-mt-22 divide-y-12 divide-muted md:max-w-none lg:hidden">
             {current && <ScreenBlocks blocks={current.blocks} />}
           </div>
           <div className="mx-auto hidden w-full max-w-320 gap-12 px-12 [column-rule:1px_solid_var(--color-border)] lg:block lg:columns-2 min-[1360px]:columns-3">

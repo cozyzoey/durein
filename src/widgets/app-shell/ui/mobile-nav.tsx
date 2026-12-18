@@ -8,11 +8,11 @@ export function MobileNav({ items }: { items: ShellNavItem[] }) {
   const primary = items.filter((item) => item.primary)
   const index = primary.findIndex((item) => isActive(item.match))
   return (
-    <nav className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 rounded-full border border-white/60 bg-white/45 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_0_0_0.5px_rgb(25_31_40/0.08),0_2px_12px_rgb(25_31_40/0.08)] backdrop-blur-[6px] backdrop-saturate-[1.8] md:hidden">
+    <nav className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 rounded-full border border-white/60 bg-white/60 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_0_0_0.5px_rgb(25_31_40/0.08),0_2px_12px_rgb(25_31_40/0.08)] backdrop-blur-[2px] backdrop-saturate-[1.8] md:hidden">
       <span
         aria-hidden
         className={cn(
-          'absolute top-1 left-1 h-12 w-17 rounded-full bg-primary/10 transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none',
+          'absolute top-1 left-1 h-12 w-17 rounded-full bg-highlight transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none',
           index < 0 && 'opacity-0',
         )}
         style={{ translate: `${Math.max(index, 0) * 100}% 0` }}

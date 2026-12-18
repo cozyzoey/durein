@@ -36,6 +36,12 @@ export function buildGroups(roles: DutyRole[], from: string, to: string): GridGr
   return groups
 }
 
+export function shortRoleName(role: Pick<DutyRole, 'name' | 'group_name'>) {
+  const group = role.group_name.trim()
+  if (!group || !role.name.startsWith(group)) return role.name
+  return role.name.slice(group.length).trim() || role.name
+}
+
 export function valueMap(assignments: DutyAssignment[]) {
   return new Map(assignments.map((a) => [cellKey(a.role_id, a.date), a]))
 }

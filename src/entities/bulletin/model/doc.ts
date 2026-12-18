@@ -1,5 +1,6 @@
 import { newId } from './ids'
 import { issueFor, koreanDateLabel } from './issue'
+import { migrateDoc } from './migrate'
 import { docSchema } from './schema'
 import { type Block, type BlockType, type BulletinDoc, PANEL_KEYS, type PanelKey, type RichNode } from './types'
 
@@ -50,17 +51,10 @@ export function richParagraphs(lines: string[]): RichNode {
   }
 }
 
-export function emptyDoc(): BulletinDoc {
-  return {
-    version: 1,
-    panels: { notice: [], cover: [], day: [], pm: [] },
-    scale: { notice: 1, cover: 1, day: 1, pm: 1 },
-  }
-}
-
 export function parseDoc(raw: unknown): BulletinDoc {
-  const result = docSchema.safeParse(raw)
-  return result.success ? result.data : emptyDoc()
+  const result = docSchema.safeParse(migrateDoc(raw))
+  if (!result.success) throw new Error(`주보 내용을 읽지 못했어요: ${result.error.message}`)
+  return result.data
 }
 
 export function findBlock(doc: BulletinDoc, blockId: string): (BlockLocation & { block: Block }) | null {

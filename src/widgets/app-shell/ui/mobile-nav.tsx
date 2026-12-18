@@ -6,23 +6,31 @@ import { type ShellNavItem, useIsActive } from './nav-links'
 export function MobileNav({ items }: { items: ShellNavItem[] }) {
   const isActive = useIsActive()
   const primary = items.filter((item) => item.primary)
+  const index = primary.findIndex((item) => isActive(item.match))
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg rounded-t-3xl bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgb(25_31_40/0.08)] backdrop-blur md:hidden">
-      <div className="grid h-17 grid-cols-4">
-        {primary.map((item) => (
-          <AppLink
-            key={item.href}
-            href={item.href}
-            className={cn(
-              'press flex flex-col items-center justify-center gap-1 text-base font-semibold text-muted-foreground/80',
-              isActive(item.match) && 'text-primary',
-            )}
-          >
-            {item.icon}
-            {item.label}
-          </AppLink>
-        ))}
-      </div>
+    <nav className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 rounded-full bg-white/70 p-1 shadow-[0_0_0_0.5px_rgb(25_31_40/0.08),0_2px_12px_rgb(25_31_40/0.08)] backdrop-blur-[2px] backdrop-saturate-[1.8] md:hidden">
+      <span
+        aria-hidden
+        className={cn(
+          'absolute top-1 left-1 h-12 w-17 rounded-full bg-highlight transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none',
+          index < 0 && 'opacity-0',
+        )}
+        style={{ translate: `${Math.max(index, 0) * 100}% 0` }}
+      />
+      {primary.map((item, i) => (
+        <AppLink
+          key={item.href}
+          href={item.href}
+          aria-label={item.label}
+          aria-current={i === index ? 'page' : undefined}
+          className={cn(
+            'press relative flex h-12 w-17 items-center justify-center rounded-full text-muted-foreground/80 transition-colors duration-300',
+            i === index && 'text-primary [&_svg]:stroke-[2.4]',
+          )}
+        >
+          {item.icon}
+        </AppLink>
+      ))}
     </nav>
   )
 }

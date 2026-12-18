@@ -30,7 +30,7 @@ export function DutyViews(props: DutyGridProps) {
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col lg:hidden">
-        <div className="sticky top-0 z-20 bg-background/95 px-4 pt-1 pb-3 backdrop-blur-md md:px-8 md:pb-4">
+        <div className="px-4 pt-1 pb-4 md:px-8">
           <ChoiceTabs className="md:max-w-100" items={VIEWS} value={view} onChange={setView} />
         </div>
         <div key={view} className="flex min-h-0 flex-1 flex-col">

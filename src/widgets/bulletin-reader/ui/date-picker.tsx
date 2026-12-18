@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
+import { useScrollHidden } from '@/shared/lib/use-scroll-hidden'
 import { cn } from '@/shared/lib/utils'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
@@ -29,6 +30,7 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
   const older = index >= 0 ? dates[index + 1] : undefined
   const newer = index > 0 ? dates[index - 1] : undefined
   const { m, d } = parts(date)
+  const hidden = useScrollHidden()
 
   function go(target?: string) {
     if (!target) return
@@ -83,7 +85,12 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
           </button>
         </div>
       </div>
-      <div className="sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background/95 px-2 backdrop-blur-md md:hidden">
+      <div
+        className={cn(
+          'sticky top-0 z-30 mx-auto flex h-15 w-full max-w-xl items-center justify-between bg-background px-2 transition-[top] duration-300 md:hidden',
+          hidden && '-top-16',
+        )}
+      >
         <button
           type="button"
           onClick={() => go(older)}

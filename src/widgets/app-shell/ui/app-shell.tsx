@@ -38,7 +38,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           />
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
       <MobileNav items={items} />
     </div>
   )

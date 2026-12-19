@@ -2,7 +2,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { addMember, closeUnit, createUnit, endMembership, renameUnit } from '@/features/people-manage/api/actions'
+import {
+  addMember,
+  closeUnit,
+  createUnit,
+  endMembership,
+  renameUnit,
+  setUnitParent,
+} from '@/features/people-manage/api/actions'
+import { unitTree } from '@/features/people-manage/model/unit-tree'
 import { ChipListEditor } from '@/features/people-manage/ui/chip-list-editor'
 import { InlineInput } from '@/features/people-manage/ui/inline-input'
 import { TABLE_HEAD } from '@/features/people-manage/ui/people-table'
@@ -28,6 +36,7 @@ type UnitRow = {
   active_from: string | null
   active_to: string | null
   merged_into: string | null
+  parent_id: string | null
   unit_names: { name: string; valid_from: string }[]
   unit_members: {
     id: string
@@ -52,7 +61,7 @@ const loadUnits = createServerFn().handler(async () => {
     supabase
       .from('units')
       .select(
-        'id, kind, active_from, active_to, merged_into, unit_names(name, valid_from), unit_members(id, person_id, valid_from, valid_to, is_leader, people(name))',
+        'id, kind, active_from, active_to, merged_into, parent_id, unit_names(name, valid_from), unit_members(id, person_id, valid_from, valid_to, is_leader, people(name))',
       )
       .order('kind')
       .order('sort'),
@@ -75,6 +84,9 @@ function UnitsPage() {
   const { today, units, people } = Route.useLoaderData()
   const active = units.filter((u) => !u.active_to || u.active_to >= today)
   const closed = units.filter((u) => u.active_to && u.active_to < today)
+  const departments = active
+    .filter((u) => u.kind === 'department')
+    .map((u) => ({ id: u.id, name: currentName(u, today) }))
 
   return (
     <div className="flex flex-col gap-4">
@@ -96,6 +108,14 @@ function UnitsPage() {
           <option value="department">부서</option>
           <option value="group">묶음</option>
         </select>
+        <select name="parent_id" className="bg-background h-11 rounded-md border px-2 text-base" aria-label="상위 부서">
+          <option value="">상위 부서 없음</option>
+          {departments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name} 아래
+            </option>
+          ))}
+        </select>
         <Input
           name="from"
           type="date"
@@ -105,11 +125,12 @@ function UnitsPage() {
         />
       </ActionForm>
       <div className="overflow-x-auto border-y">
-        <table className="w-full min-w-[760px] text-base">
+        <table className="w-full min-w-[900px] text-base">
           <thead className="bg-muted/50 border-b">
             <tr>
               <th className={cn(TABLE_HEAD, 'w-52')}>이름</th>
               <th className={cn(TABLE_HEAD, 'w-20')}>종류</th>
+              <th className={cn(TABLE_HEAD, 'w-44')}>상위 부서</th>
               <th className={TABLE_HEAD}>구성원</th>
               <th className={cn(TABLE_HEAD, 'w-24')}>
                 <span className="sr-only">관리</span>
@@ -117,10 +138,12 @@ function UnitsPage() {
             </tr>
           </thead>
           <tbody>
-            {active.map((unit) => (
+            {unitTree(active).map(({ unit, depth }) => (
               <UnitRowView
                 key={unit.id}
                 unit={unit}
+                depth={depth}
+                departments={departments}
                 today={today}
                 people={people}
                 others={active.filter((u) => u.id !== unit.id).map((u) => ({ id: u.id, name: currentName(u, today) }))}
@@ -140,16 +163,21 @@ function UnitsPage() {
 
 function UnitRowView({
   unit,
+  depth,
+  departments,
   today,
   people,
   others,
 }: {
   unit: UnitRow
+  depth: number
+  departments: { id: string; name: string }[]
   today: string
   people: PersonOption[]
   others: { id: string; name: string }[]
 }) {
   const rename = useFormAction(renameUnit)
+  const move = useFormAction(setUnitParent)
   const add = useFormAction(addMember)
   const end = useFormAction(endMembership)
   const name = currentName(unit, today)
@@ -166,9 +194,19 @@ function UnitRowView({
     return Boolean(result?.ok)
   }
 
+  async function saveParent(parentId: string) {
+    const result = await move(toFormData({ unit_id: unit.id, parent_id: parentId }))
+    if (!result?.ok) void notify('error', result?.message ?? '바꾸지 못했어요.')
+  }
+
   return (
-    <tr className="hover:bg-muted/30 border-b align-top last:border-b-0">
-      <td className="px-0.5 py-1">
+    <tr
+      className={cn(
+        'hover:bg-muted/30 border-b align-top last:border-b-0',
+        depth === 0 && unit.kind === 'department' && 'bg-muted/20',
+      )}
+    >
+      <td className={cn('px-0.5 py-1', depth > 0 && 'pl-6')}>
         <InlineInput
           value={name}
           required
@@ -183,6 +221,25 @@ function UnitRowView({
       </td>
       <td className="text-muted-foreground px-3 py-1">
         <span className="flex h-11 items-center">{KIND_LABELS[unit.kind]}</span>
+      </td>
+      <td className="px-2 py-1">
+        {unit.kind === 'team' ? (
+          <select
+            value={unit.parent_id ?? ''}
+            onChange={(e) => void saveParent(e.target.value)}
+            className="hover:border-input h-11 w-full rounded-md border border-transparent bg-transparent px-2 text-base"
+            aria-label={`${name} 상위 부서`}
+          >
+            <option value="">없음</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="text-muted-foreground flex h-11 items-center px-2">-</span>
+        )}
       </td>
       <td className="px-2 py-1">
         <ChipListEditor

@@ -44,12 +44,28 @@ export const createUnit = createServerFn({ method: 'POST' })
     if (!name || !['team', 'department', 'group'].includes(kind))
       return { ok: false, message: '이름과 종류를 확인해 주세요.' }
     const from = dateOr(formData, 'from', seoulToday())
-    const { data, error } = await supabase.from('units').insert({ kind, active_from: from }).select('id').single()
+    const parentId = kind === 'team' ? text(formData, 'parent_id', 40) || null : null
+    const { data, error } = await supabase
+      .from('units')
+      .insert({ kind, active_from: from, parent_id: parentId })
+      .select('id')
+      .single()
     if (error) return { ok: false, message: '만들지 못했어요.' }
     const { error: nameError } = await supabase
       .from('unit_names')
       .insert({ unit_id: data.id, name, valid_from: '1900-01-01' })
     return nameError ? { ok: false, message: '이름을 저장하지 못했어요.' } : done('만들었어요.')
+  })
+
+export const setUnitParent = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<Result> => {
+    const { supabase } = await requireEditor()
+    const unitId = text(formData, 'unit_id', 40)
+    const parentId = text(formData, 'parent_id', 40) || null
+    if (!unitId) return { ok: false, message: '팀을 확인해 주세요.' }
+    const { error } = await supabase.from('units').update({ parent_id: parentId }).eq('id', unitId)
+    return error ? { ok: false, message: '상위 부서를 바꾸지 못했어요.' } : done('상위 부서를 바꿨어요.')
   })
 
 export const renameUnit = createServerFn({ method: 'POST' })

@@ -36,6 +36,7 @@ export const roleRuleSchema = z.object({
   calendarRules: z.array(calendarRuleSchema).default([]),
   allowSameDayWith: z.array(z.string()).default([]),
   oncePerMonth: z.array(refSchema).default([]),
+  skipLunarHolidays: z.boolean().default(false),
 })
 export type RoleRule = z.infer<typeof roleRuleSchema>
 

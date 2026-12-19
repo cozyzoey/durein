@@ -1,5 +1,6 @@
 import { RRule, rrulestr } from 'rrule'
 
+import { LUNAR_HOLIDAYS } from './lunar-holidays'
 import {
   type Calendar,
   type Pair,
@@ -115,7 +116,9 @@ export function generate(
       !rule.allowSameDayWith.includes(other) && offsetOf(other) === offsetOf(rule.roleId)
     const servingWith = (rule: RuleSpec['roles'][number], pairs: Pair[], key: string) =>
       partners(pairs, rule.roleId, key).some((partner) =>
-        (dayRefs.get(partner) ?? []).some((r) => offsetOf(r) === offsetOf(rule.roleId) && pairs.some((p) => pairApplies(p, r))),
+        (dayRefs.get(partner) ?? []).some(
+          (r) => offsetOf(r) === offsetOf(rule.roleId) && pairs.some((p) => pairApplies(p, r)),
+        ),
       )
     for (const rule of spec.roles) {
       const exception = spec.exceptions.find((e) => e.date === date && (!e.roleIds || e.roleIds.includes(rule.roleId)))
@@ -126,6 +129,7 @@ export function generate(
       }
       if (calendar.only?.[date] && !calendar.only[date].includes(rule.roleId)) continue
       const actual = shiftDate(date, offsetOf(rule.roleId))
+      if (rule.skipLunarHolidays && LUNAR_HOLIDAYS.has(actual)) continue
       const calendarHit = rule.calendarRules.find((c) => matchesRRule(c.rrule, actual))
       if (calendarHit) {
         if (calendarHit.value) table.push({ roleId: rule.roleId, date, value: calendarHit.value })

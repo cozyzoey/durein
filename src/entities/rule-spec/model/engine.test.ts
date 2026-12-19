@@ -81,6 +81,105 @@ describe('generate', () => {
     ])
   })
 
+  it('keeps apart pairs off the same day and defers the blocked person', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        { roleId: 'prayer', method: 'rotation' },
+        { roleId: 'guide', method: 'rotation' },
+      ],
+      apart: [{ refs: [{ person: '1' }, { unit: 'A' }] }],
+    })
+    const result = generate(spec, roster, { dates: sundays.slice(0, 2), skip: [] }, empty, 'x')
+    const guide = result.table.filter((c) => c.roleId === 'guide').map((c) => c.value)
+    expect(guide).toEqual(['팀B', '팀A'])
+  })
+
+  it('pulls a preferred partner forward only when next in line', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        { roleId: 'prayer', method: 'rotation' },
+        { roleId: 'guide', method: 'rotation' },
+      ],
+      together: [{ refs: [{ person: '2' }, { unit: 'C' }] }],
+    })
+    const result = generate(
+      spec,
+      roster,
+      { dates: sundays.slice(0, 4), skip: [] },
+      { ...empty, rotation: { prayer: 1, guide: 1 } },
+      'x',
+    )
+    const rows = sundays.slice(0, 4).map((d) => result.table.filter((c) => c.date === d).map((c) => c.value))
+    expect(rows).toEqual([
+      ['나', '팀C'],
+      ['다', '팀B'],
+      ['가', '팀D'],
+      ['나', '팀A'],
+    ])
+  })
+
+  it('limits a person to once a month in a role', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        {
+          roleId: 'prayer',
+          method: 'rotation',
+          pool: { kind: 'explicit', refs: [{ person: '1' }, { person: '2' }] },
+          oncePerMonth: [{ person: '2' }],
+        },
+      ],
+    })
+    const result = generate(spec, roster, { dates: sundays.slice(0, 4), skip: [] }, empty, 'x')
+    expect(result.table.map((c) => c.value)).toEqual(['가', '나', '가', '가'])
+  })
+
+  it('matches calendar rules and lunar holidays on the actual day of an offset role', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        {
+          roleId: 'friday',
+          method: 'manual',
+          calendarRules: [
+            { rrule: 'FREQ=MONTHLY;BYDAY=1FR', value: '첫째' },
+            { rrule: 'FREQ=MONTHLY;BYDAY=5FR', value: '다섯째' },
+          ],
+        },
+        { roleId: 'prayer', method: 'rotation', skipLunarHolidays: true },
+      ],
+    })
+    const result = generate(
+      spec,
+      roster,
+      { dates: ['2027-01-03', '2027-01-31', '2027-02-07'], skip: [], offsets: { friday: -2 } },
+      empty,
+      'x',
+    )
+    expect(result.table.map((c) => `${c.date}:${c.roleId}:${c.value}`)).toEqual([
+      '2027-01-03:friday:첫째',
+      '2027-01-03:prayer:가',
+      '2027-01-31:friday:다섯째',
+      '2027-01-31:prayer:나',
+      '2027-02-07:friday:첫째',
+    ])
+  })
+
+  it('lets a person serve a Friday role and a Sunday role in the same column', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        { roleId: 'prayer', method: 'fixed' },
+        { roleId: 'night', method: 'fixed', pool: { kind: 'explicit', refs: [{ person: '1' }] } },
+      ],
+    })
+    const result = generate(spec, roster, { dates: sundays.slice(0, 1), skip: [], offsets: { night: -2 } }, empty, 'x')
+    expect(result.table.map((c) => c.value)).toEqual(['가', '가'])
+    expect(result.warnings).toEqual([])
+  })
+
   it('applies calendar rules without advancing the rotation', () => {
     const spec = ruleSpecSchema.parse({
       specVersion: 1,

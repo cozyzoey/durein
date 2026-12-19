@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { useScrollHidden } from '@/shared/lib/use-scroll-hidden'
 import { cn } from '@/shared/lib/utils'
@@ -24,7 +24,7 @@ function groupByMonth(dates: string[]) {
   return groups
 }
 
-export function BulletinDatePicker({ date, dates }: { date: string; dates: string[] }) {
+export function BulletinDatePicker({ date, dates, actions }: { date: string; dates: string[]; actions?: ReactNode }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const index = dates.indexOf(date)
@@ -48,45 +48,48 @@ export function BulletinDatePicker({ date, dates }: { date: string; dates: strin
         title="주보"
         className="flex-nowrap gap-x-4 max-md:hidden"
         actions={
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => go(older)}
-              disabled={!older}
-              aria-label="이전 주보"
-              className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
-            >
-              <ChevronLeft className="size-5.5" />
-            </button>
-            <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto">
-              {chips.map((item) => {
-                const active = item === date
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => go(item)}
-                    aria-current={active ? 'date' : undefined}
-                    className={cn(
-                      'press bg-muted text-muted-foreground h-12 min-w-19 shrink-0 rounded-[14px] px-3.5 text-[17px] font-semibold',
-                      active && 'bg-highlight text-primary font-bold shadow-[inset_0_0_0_2px_var(--color-primary)]',
-                    )}
-                  >
-                    {parts(item).m}/{parts(item).d}
-                  </button>
-                )
-              })}
+          <>
+            {actions}
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => go(older)}
+                disabled={!older}
+                aria-label="이전 주보"
+                className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
+              >
+                <ChevronLeft className="size-5.5" />
+              </button>
+              <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto">
+                {chips.map((item) => {
+                  const active = item === date
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => go(item)}
+                      aria-current={active ? 'date' : undefined}
+                      className={cn(
+                        'press bg-muted text-muted-foreground h-12 min-w-19 shrink-0 rounded-[14px] px-3.5 text-[17px] font-semibold',
+                        active && 'bg-highlight text-primary font-bold shadow-[inset_0_0_0_2px_var(--color-primary)]',
+                      )}
+                    >
+                      {parts(item).m}/{parts(item).d}
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => go(newer)}
+                disabled={!newer}
+                aria-label="다음 주보"
+                className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
+              >
+                <ChevronRight className="size-5.5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => go(newer)}
-              disabled={!newer}
-              aria-label="다음 주보"
-              className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
-            >
-              <ChevronRight className="size-5.5" />
-            </button>
-          </div>
+          </>
         }
       />
       <div

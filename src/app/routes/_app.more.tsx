@@ -129,7 +129,9 @@ function MorePage() {
               <HistoryRow board="serving" />
               <HistoryRow board="volunteer" />
               <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
-              <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+              {viewer.isAdmin && (
+                <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+              )}
             </section>
           )}
         </div>

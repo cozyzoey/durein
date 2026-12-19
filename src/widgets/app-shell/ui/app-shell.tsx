@@ -32,7 +32,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           <NavLinks items={desktop.filter((item) => !item.minRole)} />
           {desktop.some((item) => item.minRole) && (
             <>
-              <h2 className="text-muted-foreground mt-4 hidden px-3.5 pb-1 text-base font-bold lg:block">편집</h2>
+              <h2 className="text-muted-foreground mt-4 hidden px-3.5 pb-1 text-base font-bold lg:block">관리</h2>
               <hr className="my-2 w-10 lg:hidden" />
               <NavLinks items={desktop.filter((item) => item.minRole)} />
             </>

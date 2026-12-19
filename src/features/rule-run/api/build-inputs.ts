@@ -179,6 +179,7 @@ export async function buildInputs(
     skip: dates.filter((d) => d.skip).map((d) => d.date),
     fixed,
     only: boardId === 'serving' ? specialDayRoles(columns, roles) : undefined,
+    offsets: Object.fromEntries(roles.map((r) => [r.id, r.day_offset])),
   }
   const issues = findIssues(frozen, pools, roster.names)
   return { roles, roster, calendar, carryIn, columns, published: [...published], current, issues }

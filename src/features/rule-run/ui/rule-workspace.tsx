@@ -60,17 +60,20 @@ function defaultRule(roleId: string): RoleRule {
     minGapWeeks: 0,
     calendarRules: [],
     allowSameDayWith: [],
+    oncePerMonth: [],
   }
 }
 
 function normalize(spec: unknown, roles: DutyRole[]): RuleSpec {
   const parsed = ruleSpecSchema.safeParse(spec)
-  const existing = parsed.success ? parsed.data : { specVersion: SPEC_VERSION, roles: [], exceptions: [] }
+  const existing = parsed.success
+    ? parsed.data
+    : { specVersion: SPEC_VERSION, roles: [], exceptions: [], apart: [], together: [] }
   const byRole = new Map(existing.roles.map((r) => [r.roleId, r]))
   return {
+    ...existing,
     specVersion: SPEC_VERSION,
     roles: roles.map((role) => byRole.get(role.id) ?? defaultRule(role.id)),
-    exceptions: existing.exceptions,
   }
 }
 

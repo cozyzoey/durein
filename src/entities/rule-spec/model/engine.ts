@@ -2,6 +2,7 @@ import { RRule, rrulestr } from 'rrule'
 
 import {
   type Calendar,
+  type Pair,
   type CarryIn,
   type GenerateResult,
   type GeneratedCell,
@@ -39,6 +40,13 @@ export function matchesRRule(rule: string, date: string) {
   return parsed.between(day, day, true).length > 0
 }
 
+function shiftDate(date: string, days: number) {
+  if (!days) return date
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
 function cloneCarry(carry: CarryIn): CarryIn {
   return {
     rotation: { ...carry.rotation },
@@ -61,6 +69,17 @@ export function generate(
   const skip = new Set(calendar.skip)
   const fixed = calendar.fixed ?? {}
   const usedIndex = new Map<string, number>()
+  const offsetOf = (roleId: string) => calendar.offsets?.[roleId] ?? 0
+
+  function pairApplies(pair: Pair, roleId: string) {
+    return pair.roleIds.length === 0 || pair.roleIds.includes(roleId)
+  }
+
+  function partners(pairs: Pair[], roleId: string, key: string) {
+    return pairs
+      .filter((pair) => pairApplies(pair, roleId))
+      .flatMap(({ refs: [a, b] }) => (refKey(a) === key ? [refKey(b)] : refKey(b) === key ? [refKey(a)] : []))
+  }
 
   function poolFor(roleId: string): Ref[] {
     const rule = spec.roles.find((r) => r.roleId === roleId)
@@ -92,6 +111,12 @@ export function generate(
   for (const date of calendar.dates) {
     if (skip.has(date)) continue
     const dayRefs = new Map<string, string[]>()
+    const sharesDay = (rule: RuleSpec['roles'][number], other: string) =>
+      !rule.allowSameDayWith.includes(other) && offsetOf(other) === offsetOf(rule.roleId)
+    const servingWith = (rule: RuleSpec['roles'][number], pairs: Pair[], key: string) =>
+      partners(pairs, rule.roleId, key).some((partner) =>
+        (dayRefs.get(partner) ?? []).some((r) => offsetOf(r) === offsetOf(rule.roleId) && pairs.some((p) => pairApplies(p, r))),
+      )
     for (const rule of spec.roles) {
       const exception = spec.exceptions.find((e) => e.date === date && (!e.roleIds || e.roleIds.includes(rule.roleId)))
       if (exception) {
@@ -100,7 +125,8 @@ export function generate(
         continue
       }
       if (calendar.only?.[date] && !calendar.only[date].includes(rule.roleId)) continue
-      const calendarHit = rule.calendarRules.find((c) => matchesRRule(c.rrule, date))
+      const actual = shiftDate(date, offsetOf(rule.roleId))
+      const calendarHit = rule.calendarRules.find((c) => matchesRRule(c.rrule, actual))
       if (calendarHit) {
         if (calendarHit.value) table.push({ roleId: rule.roleId, date, value: calendarHit.value })
         if (!calendarHit.advance) continue
@@ -135,8 +161,24 @@ export function generate(
       } else if (rule.method === 'rotation') {
         const n = pool.length
         const ahead = new Set((state.ahead![rule.roleId] ?? []).filter((i) => i < n))
-        const busy = (ref: Ref) =>
-          'person' in ref && (dayRefs.get(refKey(ref)) ?? []).some((r) => !rule.allowSameDayWith.includes(r))
+        const monthly = new Set(rule.oncePerMonth.map(refKey))
+        const busy = (ref: Ref) => {
+          const key = refKey(ref)
+          if ('person' in ref && (dayRefs.get(key) ?? []).some((r) => sharesDay(rule, r))) return true
+          if (servingWith(rule, spec.apart, key)) return true
+          const last = state.lastDate[rule.roleId]?.[key]
+          return monthly.has(key) && !!last && last.slice(0, 7) === actual.slice(0, 7)
+        }
+        function preferredNext(from: number) {
+          for (let step = 1; step < n; step++) {
+            const at = (from + step) % n
+            if (ahead.has(at)) continue
+            const candidate = pool[at]
+            if (absent(refKey(candidate), date) || busy(candidate)) continue
+            return servingWith(rule, spec.together, refKey(candidate)) ? at : -1
+          }
+          return -1
+        }
         let index = state.rotation[rule.roleId] ?? 0
         let held = -1
         for (let tries = 0; tries < n * 2 && !picked; tries++, index++) {
@@ -155,13 +197,21 @@ export function generate(
             continue
           }
           picked = candidate
-          usedIndex.set(`${rule.roleId}|${date}`, at)
+          if (held < 0 && !servingWith(rule, spec.together, refKey(candidate))) {
+            const next = preferredNext(at)
+            if (next >= 0) {
+              held = at
+              picked = pool[next]
+              index = next
+            }
+          }
+          usedIndex.set(`${rule.roleId}|${date}`, index % n)
           if (held >= 0) {
-            ahead.add(at)
+            ahead.add(index % n)
             warnings.push({
               roleId: rule.roleId,
               date,
-              message: `${nameOf(pool[held])} 같은 날 다른 역할이 있어 다음 차례로 미룸`,
+              message: `${nameOf(pool[held])} 조건에 걸려 다음 차례로 미룸`,
             })
           }
         }
@@ -185,10 +235,8 @@ export function generate(
             const prev = last[refKey(ref)]
             return !prev || daysBetween(prev, date) >= rule.minGapWeeks * 7
           })
-          .filter((ref) => {
-            const roles = dayRefs.get(refKey(ref)) ?? []
-            return roles.every((r) => rule.allowSameDayWith.includes(r))
-          })
+          .filter((ref) => !(dayRefs.get(refKey(ref)) ?? []).some((r) => sharesDay(rule, r)))
+          .filter((ref) => !servingWith(rule, spec.apart, refKey(ref)))
           .sort((a, b) => {
             const ka = refKey(a)
             const kb = refKey(b)
@@ -206,7 +254,7 @@ export function generate(
       if (!picked) continue
       const key = refKey(picked)
       const already = dayRefs.get(key) ?? []
-      if ('person' in picked && already.some((r) => !rule.allowSameDayWith.includes(r))) {
+      if ('person' in picked && already.some((r) => sharesDay(rule, r))) {
         warnings.push({ roleId: rule.roleId, date, message: `${nameOf(picked)} 같은 날 겸직` })
       }
       dayRefs.set(key, [...already, rule.roleId])

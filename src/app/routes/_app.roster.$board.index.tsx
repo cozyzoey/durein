@@ -31,7 +31,7 @@ function RosterPage() {
   const data = Route.useLoaderData()
   const { viewer } = useViewer()
   return (
-    <main className="flex min-h-0 w-full flex-1 flex-col pb-6">
+    <main className="flex min-h-0 w-full flex-1 flex-col pb-6 md:h-dvh md:pb-0">
       <DutyViews
         key={data.boardId}
         {...data}

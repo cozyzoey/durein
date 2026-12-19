@@ -35,6 +35,8 @@ export type SavedSpec = {
   created_at: string
 }
 
+export type Presets = { next: { from: string; to: string }; redo: { from: string; to: string } }
+
 type Preview = Extract<Awaited<ReturnType<typeof previewDraft>>, { ok: true }> & { key: string }
 
 const METHOD_LABELS: Record<RoleRule['method'], string> = {
@@ -78,12 +80,16 @@ export function RuleWorkspace({
   specs,
   defaultFrom,
   defaultTo,
+  presets,
+  autoRedo = false,
 }: {
   boardId: BoardId
   roles: DutyRole[]
   specs: SavedSpec[]
   defaultFrom: string
   defaultTo: string
+  presets: Presets
+  autoRedo?: boolean
 }) {
   const router = useRouter()
   const scheduled = useMemo(() => roles.filter((r) => r.scheduled && !r.valid_to), [roles])
@@ -94,8 +100,8 @@ export function RuleWorkspace({
   const [spec, setSpec] = useState<RuleSpec>(() => normalize(incoming?.spec ?? specs[0]?.spec, scheduled))
   const [jsonMode, setJsonMode] = useState(false)
   const [json, setJson] = useState('')
-  const [from, setFrom] = useState(defaultFrom)
-  const [to, setTo] = useState(defaultTo)
+  const [from, setFrom] = useState(autoRedo ? presets.redo.from : defaultFrom)
+  const [to, setTo] = useState(autoRedo ? presets.redo.to : defaultTo)
   const [seed, setSeed] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -164,10 +170,10 @@ export function RuleWorkspace({
     })
   }
 
-  function runPreview(draft: unknown = currentSpec()) {
+  function runPreview(draft: unknown = currentSpec(), range = { from, to }) {
     const key = JSON.stringify(draft)
     startTransition(async () => {
-      const result = await previewDraft({ data: { boardId, spec: draft, from, to, seed } })
+      const result = await previewDraft({ data: { boardId, spec: draft, from: range.from, to: range.to, seed } })
       if (!result.ok) {
         toast.error(result.message)
         return
@@ -175,6 +181,17 @@ export function RuleWorkspace({
       setPreview({ ...result, key })
       setSeed(result.seed)
     })
+  }
+
+  useEffect(() => {
+    if (autoRedo) runPreview(currentSpec(), presets.redo)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function choosePreset(range: { from: string; to: string }) {
+    setFrom(range.from)
+    setTo(range.to)
+    runPreview(currentSpec(), range)
   }
 
   function adopt({ spec: proposed, summary, prompt }: Adoption) {
@@ -205,7 +222,7 @@ export function RuleWorkspace({
     const published = new Set(preview.published)
     const current = new Map(preview.current.map((c) => [`${c.role_id}|${c.date}`, c.value]))
     const next = new Map(preview.table.map((c) => [`${c.roleId}|${c.date}`, c.value]))
-    let changes = 0
+    let changes = preview.issues.renamed.length
     for (const cell of preview.table) {
       if (!published.has(cell.date) && current.get(`${cell.roleId}|${cell.date}`) !== cell.value) changes += 1
     }
@@ -218,7 +235,6 @@ export function RuleWorkspace({
     window.history.replaceState({ ...window.history.state, ruleDraft: undefined }, '')
     runPreview(normalize(incoming.spec, scheduled))
     document.getElementById('rule-preview')?.scrollIntoView({ behavior: 'smooth' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const diff = buildDiff()
@@ -413,8 +429,8 @@ export function RuleWorkspace({
       <section id="rule-preview" className="flex scroll-mt-4 flex-col gap-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">미리 만들어 보기</h2>
         <p className="text-muted-foreground text-base">
-          {dirty ? '편집 중인 규칙' : `${savedSpec?.name} v${savedSpec?.version}`}으로 만들어요. 공개된 날짜는 바꾸지
-          않아요.
+          {dirty ? '편집 중인 규칙' : `${savedSpec?.name} v${savedSpec?.version}`}으로 만들어요. 공개된 날짜와 손으로
+          고친 칸은 바꾸지 않고, 순서는 지난 배정에서 이어가요.
           {dirty && ' 적용하려면 먼저 새 버전으로 저장해 주세요.'}
         </p>
         <div className="grid gap-3 md:grid-cols-3">
@@ -456,6 +472,22 @@ export function RuleWorkspace({
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            className="h-11 text-base"
+            onClick={() => choosePreset(presets.next)}
+            disabled={pending}
+          >
+            다음 2개월 만들기
+          </Button>
+          <Button
+            variant="outline"
+            className="h-11 text-base"
+            onClick={() => choosePreset(presets.redo)}
+            disabled={pending}
+          >
+            2주 뒤부터 다시 만들기
+          </Button>
           <Button variant="outline" className="h-11 text-base" onClick={() => runPreview()} disabled={pending}>
             미리 보기
           </Button>
@@ -476,6 +508,26 @@ export function RuleWorkspace({
 
         {preview && diff && (
           <div className="flex flex-col gap-3">
+            {(preview.issues.removed.length > 0 || preview.issues.renamed.length > 0) && (
+              <div className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-base dark:bg-amber-950/30">
+                <p className="font-medium">시작일 전 칸은 순서를 그대로 둬요.</p>
+                {preview.issues.renamed.length > 0 && (
+                  <p>이름이 바뀐 칸 {preview.issues.renamed.length}개는 새 이름으로 함께 고쳐요.</p>
+                )}
+                {preview.issues.removed.length > 0 && (
+                  <>
+                    <p>후보에서 빠진 사람이 아직 배정된 칸이에요. 편집 화면에서 직접 바꿔 주세요.</p>
+                    <ul className="flex flex-col gap-1">
+                      {preview.issues.removed.map((c, i) => (
+                        <li key={i}>
+                          {shortDateWithDay(c.date)} {roleName.get(c.roleId)}: {c.value}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
             {preview.warnings.length > 0 && (
               <ul className="bg-highlight/40 flex flex-col gap-1 rounded-md p-3 text-base">
                 {preview.warnings.map((w, i) => (

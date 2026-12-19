@@ -44,6 +44,7 @@ function cloneCarry(carry: CarryIn): CarryIn {
     rotation: { ...carry.rotation },
     lastDate: Object.fromEntries(Object.entries(carry.lastDate).map(([k, v]) => [k, { ...v }])),
     counts: Object.fromEntries(Object.entries(carry.counts).map(([k, v]) => [k, { ...v }])),
+    ahead: Object.fromEntries(Object.entries(carry.ahead ?? {}).map(([k, v]) => [k, [...v]])),
   }
 }
 
@@ -58,6 +59,7 @@ export function generate(
   const table: GeneratedCell[] = []
   const warnings: Warning[] = []
   const skip = new Set(calendar.skip)
+  const fixed = calendar.fixed ?? {}
   const usedIndex = new Map<string, number>()
 
   function poolFor(roleId: string): Ref[] {
@@ -75,11 +77,15 @@ export function generate(
     return roster.names[refKey(ref)] ?? '?'
   }
 
-  function record(roleId: string, date: string, ref: Ref) {
+  function count(roleId: string, date: string, ref: Ref) {
     const key = refKey(ref)
     ;(state.lastDate[roleId] ??= {})[key] = date
     const counts = (state.counts[roleId] ??= {})
     counts[key] = (counts[key] ?? 0) + 1
+  }
+
+  function record(roleId: string, date: string, ref: Ref) {
+    count(roleId, date, ref)
     table.push({ roleId, date, value: nameOf(ref), ref })
   }
 
@@ -101,6 +107,22 @@ export function generate(
       if (rule.method === 'manual') continue
 
       const pool = poolFor(rule.roleId)
+      const held = fixed[`${rule.roleId}|${date}`]
+      if (held) {
+        if (held.value) table.push({ roleId: rule.roleId, date, value: held.value, ref: held.ref, fixed: true })
+        if (held.ref) {
+          count(rule.roleId, date, held.ref)
+          const key = refKey(held.ref)
+          dayRefs.set(key, [...(dayRefs.get(key) ?? []), rule.roleId])
+          const index = pool.findIndex((r) => refKey(r) === key)
+          if (index >= 0) usedIndex.set(`${rule.roleId}|${date}`, index)
+        }
+        if (rule.method === 'rotation' && pool.length) {
+          state.rotation[rule.roleId] = ((state.rotation[rule.roleId] ?? 0) + 1) % pool.length
+        }
+        continue
+      }
+
       if (pool.length === 0 && rule.method !== 'derived') {
         warnings.push({ roleId: rule.roleId, date, message: '후보가 없어요' })
         continue
@@ -110,19 +132,40 @@ export function generate(
       if (rule.method === 'fixed') {
         picked = pool[0]
       } else if (rule.method === 'rotation') {
+        const n = pool.length
+        const ahead = new Set((state.ahead![rule.roleId] ?? []).filter((i) => i < n))
+        const busy = (ref: Ref) =>
+          'person' in ref && (dayRefs.get(refKey(ref)) ?? []).some((r) => !rule.allowSameDayWith.includes(r))
         let index = state.rotation[rule.roleId] ?? 0
-        for (let tries = 0; tries < pool.length; tries++) {
-          const candidate = pool[index % pool.length]
-          index += 1
+        let held = -1
+        for (let tries = 0; tries < n * 2 && !picked; tries++, index++) {
+          const at = index % n
+          if (ahead.has(at)) {
+            if (held < 0) ahead.delete(at)
+            continue
+          }
+          const candidate = pool[at]
           if (absent(refKey(candidate), date)) {
             warnings.push({ roleId: rule.roleId, date, message: `${nameOf(candidate)} 부재로 건너뜀` })
             continue
           }
+          if (busy(candidate)) {
+            if (held < 0) held = at
+            continue
+          }
           picked = candidate
-          usedIndex.set(`${rule.roleId}|${date}`, (index - 1) % pool.length)
-          break
+          usedIndex.set(`${rule.roleId}|${date}`, at)
+          if (held >= 0) {
+            ahead.add(at)
+            warnings.push({
+              roleId: rule.roleId,
+              date,
+              message: `${nameOf(pool[held])} 같은 날 다른 역할이 있어 다음 차례로 미룸`,
+            })
+          }
         }
-        state.rotation[rule.roleId] = index % pool.length
+        state.rotation[rule.roleId] = held >= 0 ? held : index % n
+        state.ahead![rule.roleId] = [...ahead]
       } else if (rule.method === 'derived' && rule.derivedFrom) {
         const base = usedIndex.get(`${rule.derivedFrom.roleId}|${date}`)
         const basePool = poolFor(rule.derivedFrom.roleId)

@@ -16,6 +16,12 @@ export function addDays(value: string, days: number) {
   return toIsoDate(date)
 }
 
+export function addMonths(value: string, months: number) {
+  const date = parseIsoDate(value)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  return toIsoDate(date)
+}
+
 export function seoulToday() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',

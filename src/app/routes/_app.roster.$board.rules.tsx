@@ -5,6 +5,7 @@ import { listRoles } from '@/entities/duty/api/queries'
 import { defaultPeriod, periodRange } from '@/entities/duty/model/period'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { buildPresets, lastFilledDate } from '@/features/rule-run/api/roster-notice.server'
 import { type SavedSpec, RuleWorkspace } from '@/features/rule-run/ui/rule-workspace'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
@@ -28,10 +29,23 @@ const loadRules = createServerFn()
     const today = seoulToday()
     const next = defaultPeriod(today)
     const { from, to } = periodRange(next.year, next.period)
-    return { board, roles, specs: (data ?? []) as SavedSpec[], defaultFrom: from < today ? today : from, defaultTo: to }
+    const lastFilled = await lastFilledDate(
+      supabase,
+      roles.map((r) => r.id),
+      today,
+    )
+    return {
+      board,
+      roles,
+      specs: (data ?? []) as SavedSpec[],
+      defaultFrom: from < today ? today : from,
+      defaultTo: to,
+      presets: buildPresets(today, lastFilled),
+    }
   })
 
 export const Route = createFileRoute('/_app/roster/$board/rules')({
+  validateSearch: (search: Record<string, unknown>): { redo?: boolean } => (search.redo ? { redo: true } : {}),
   loader: ({ params }) => {
     if (!isBoardId(params.board)) throw notFound()
     return loadRules({ data: params.board })
@@ -41,7 +55,8 @@ export const Route = createFileRoute('/_app/roster/$board/rules')({
 })
 
 function RulesPage() {
-  const { board, roles, specs, defaultFrom, defaultTo } = Route.useLoaderData()
+  const { board, roles, specs, defaultFrom, defaultTo, presets } = Route.useLoaderData()
+  const { redo } = Route.useSearch()
   return (
     <main className="flex w-full flex-1 flex-col">
       <PageHeader
@@ -53,7 +68,15 @@ function RulesPage() {
           </Button>
         }
       />
-      <RuleWorkspace boardId={board} roles={roles} specs={specs} defaultFrom={defaultFrom} defaultTo={defaultTo} />
+      <RuleWorkspace
+        boardId={board}
+        roles={roles}
+        specs={specs}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+        presets={presets}
+        autoRedo={!!redo}
+      />
     </main>
   )
 }

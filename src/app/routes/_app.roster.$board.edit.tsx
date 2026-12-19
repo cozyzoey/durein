@@ -4,6 +4,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { type BoardSearch, loadBoard, parseBoardSearch } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { loadRosterNotice } from '@/features/rule-run/api/roster-notice.server'
+import { RosterNoticeBanner } from '@/features/rule-run/ui/roster-notice'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
@@ -16,7 +18,12 @@ const loadEditableBoard = createServerFn()
   .validator((input: { board: BoardId } & BoardSearch) => input)
   .handler(async ({ data: { board, ...search } }) => {
     const { supabase } = await guardPage(`/roster/${board}/edit`, 'editor')
-    return loadBoard(supabase, board, search, seoulToday(), true)
+    const today = seoulToday()
+    const [data, notice] = await Promise.all([
+      loadBoard(supabase, board, search, today, true),
+      loadRosterNotice(supabase, board, today),
+    ])
+    return { ...data, notice }
   })
 
 export const Route = createFileRoute('/_app/roster/$board/edit')({
@@ -51,6 +58,7 @@ function RosterEditPage() {
           </>
         }
       />
+      {data.notice && <RosterNoticeBanner board={data.boardId} notice={data.notice} />}
       <DutyGrid key={data.boardId} {...data} canEdit />
     </main>
   )

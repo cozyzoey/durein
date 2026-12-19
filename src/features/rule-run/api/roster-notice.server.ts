@@ -29,10 +29,10 @@ export function buildPresets(today: string, lastFilled: string | null) {
   const nextFrom = lastFilled ? addDays(lastFilled, 1) : today
   const redoFrom = addDays(today, 14)
   return {
-    next: { from: nextFrom, to: addDays(addMonths(nextFrom, 2), -1) },
+    next: { from: nextFrom, to: addDays(addMonths(nextFrom, 3), -1) },
     redo: {
       from: redoFrom,
-      to: lastFilled && lastFilled > redoFrom ? lastFilled : addDays(addMonths(redoFrom, 2), -1),
+      to: lastFilled && lastFilled > redoFrom ? lastFilled : addDays(addMonths(redoFrom, 3), -1),
     },
   }
 }

@@ -273,8 +273,8 @@ export function DutyGrid(props: DutyGridProps) {
         className={cn(
           'relative overflow-auto overscroll-contain',
           canEdit
-            ? 'max-h-[calc(100dvh-12rem)] border-t lg:max-h-[calc(100dvh-9rem)]'
-            : 'max-h-[calc(100dvh-15rem)] select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-12rem)]',
+            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
+            : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
         <table className="min-w-full border-separate border-spacing-0 text-base">

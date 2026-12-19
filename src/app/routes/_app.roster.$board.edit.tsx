@@ -66,7 +66,7 @@ function RosterEditPage() {
   }
 
   return (
-    <main className="flex min-h-0 w-full flex-1 flex-col">
+    <main className="flex min-h-0 w-full flex-1 flex-col md:h-dvh">
       <PageHeader
         title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
         className="max-w-none flex-nowrap gap-x-1 md:gap-x-2 md:px-6"

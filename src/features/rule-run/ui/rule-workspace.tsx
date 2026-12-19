@@ -184,7 +184,9 @@ export function RuleWorkspace({
   }
 
   useEffect(() => {
-    if (autoRedo) runPreview(currentSpec(), presets.redo)
+    if (!autoRedo) return
+    runPreview(currentSpec(), presets.redo)
+    document.getElementById('rule-preview')?.scrollIntoView({ behavior: 'smooth' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

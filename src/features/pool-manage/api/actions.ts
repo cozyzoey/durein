@@ -4,6 +4,8 @@ import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, seoulToday } from '@/shared/lib/dates'
 import { formData as asFormData } from '@/shared/lib/form-data'
 
+import { reorderIds } from '../model/candidates'
+
 type Result = { ok: boolean; message: string } | null
 
 export const addCandidate = createServerFn({ method: 'POST' })
@@ -69,24 +71,25 @@ export const endCandidate = createServerFn({ method: 'POST' })
         .eq('id', id)
   })
 
-export const moveCandidate = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }) => {
+export const reorderCandidates = createServerFn({ method: 'POST' })
+  .validator((input: { roleId: string; ids: string[] }) => ({
+    roleId: String(input.roleId),
+    ids: Array.isArray(input.ids) ? input.ids.map(String) : [],
+  }))
+  .handler(async ({ data: { roleId, ids } }) => {
     const { supabase } = await requireEditor()
-    const roleId = String(formData.get('role_id') ?? '')
-    const id = String(formData.get('id') ?? '')
-    const delta = Number(formData.get('delta')) === -1 ? -1 : 1
-    const today = seoulToday()
     const { data } = await supabase
       .from('duty_role_candidates')
-      .select('id, position')
+      .select('id')
       .eq('role_id', roleId)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .or(`valid_to.is.null,valid_to.gte.${seoulToday()}`)
       .order('position')
-    const list = data ?? []
-    const index = list.findIndex((c) => c.id === id)
-    const target = index + delta
-    if (index < 0 || target < 0 || target >= list.length) return
-    ;[list[index], list[target]] = [list[target], list[index]]
-    await Promise.all(list.map((c, i) => supabase.from('duty_role_candidates').update({ position: i }).eq('id', c.id)))
+    const order = reorderIds(
+      (data ?? []).map((c) => c.id as string),
+      ids,
+    )
+    const results = await Promise.all(
+      order.map((id, i) => supabase.from('duty_role_candidates').update({ position: i }).eq('id', id)),
+    )
+    if (results.some((r) => r.error)) throw new Error('순서를 저장하지 못했어요.')
   })

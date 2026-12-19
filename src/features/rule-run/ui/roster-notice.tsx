@@ -25,7 +25,7 @@ export function RosterNoticeBanner({ board, notice }: { board: BoardId; notice: 
         <p>{describe(notice)}. 2주 뒤부터 지금 순서를 이어서 다시 만들고, 그전 2주는 그대로 둬요.</p>
       </div>
       <Button asChild className="h-11 shrink-0 text-base">
-        <AppLink href={`/roster/${board}/rules?redo=1#rule-preview`}>바뀐 순서 미리 보기</AppLink>
+        <AppLink href={`/roster/${board}/edit?panel=rules&redo=1`}>바뀐 순서 미리 보기</AppLink>
       </Button>
     </div>
   )

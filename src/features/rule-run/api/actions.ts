@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
+import { createPublicClient } from '@/shared/lib/supabase/server'
 
 import { checkCells, type DraftCell } from '../model/agent-check'
 import { latestRuleDoc, loadBase, planWrites, recordRun, runAgent } from './agent.server'
@@ -19,6 +20,14 @@ function badRange(input: RangeInput) {
   if (addDays(input.from, 200) < input.to) return '한 번에 6개월까지만 만들 수 있어요.'
   return null
 }
+
+export const loadPublicRuleDoc = createServerFn({ method: 'GET' })
+  .validator((input: { boardId: BoardId }) => ({ boardId: input.boardId }))
+  .handler(async ({ data: { boardId } }) => {
+    if (!isBoardId(boardId)) return null
+    const doc = await latestRuleDoc(createPublicClient(), boardId)
+    return doc && { version: doc.version, body: doc.body, createdAt: doc.created_at }
+  })
 
 export const saveRuleDoc = createServerFn({ method: 'POST' })
   .validator((input: { boardId: BoardId; body: string }) => ({ boardId: input.boardId, body: String(input.body) }))

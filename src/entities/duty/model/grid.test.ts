@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildColumns, shortRoleName } from './grid'
+import { assignedColumns, buildColumns, shortRoleName } from './grid'
 
 describe('shortRoleName', () => {
   it('그룹 이름으로 시작하면 앞부분을 뺀다', () => {
@@ -38,5 +38,22 @@ describe('buildColumns', () => {
     ] as Parameters<typeof buildColumns>[2]
     expect(buildColumns('2027-12-20', '2027-12-31', dates, true).map((c) => c.label)).toEqual(['성탄절', null])
     expect(buildColumns('2027-12-20', '2027-12-31', [], false).map((c) => c.date)).toEqual(['2027-12-26'])
+  })
+})
+
+describe('assignedColumns', () => {
+  const columns = buildColumns('2026-11-01', '2026-11-29', [])
+
+  it('첫 배정 주부터 마지막 배정 주까지만 남긴다', () => {
+    const kept = assignedColumns(columns, [
+      { date: '2026-11-15', value: '가' },
+      { date: '2026-11-08', value: '나' },
+      { date: '2026-11-29', value: '' },
+    ])
+    expect(kept.map((c) => c.date)).toEqual(['2026-11-08', '2026-11-15'])
+  })
+
+  it('배정이 없으면 열을 보이지 않는다', () => {
+    expect(assignedColumns(columns, [])).toEqual([])
   })
 })

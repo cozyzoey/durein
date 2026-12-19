@@ -46,6 +46,18 @@ export function buildColumns(from: string, to: string, dates: DutyDate[], withHo
     })
 }
 
+export function anchorDate(columns: GridColumn[], today: string) {
+  return columns.find((c) => c.date >= today)?.date ?? columns.at(-1)?.date ?? today
+}
+
+export function assignedColumns(columns: GridColumn[], assignments: Pick<DutyAssignment, 'date' | 'value'>[]) {
+  const dates = assignments.filter((a) => a.value).map((a) => a.date)
+  if (dates.length === 0) return []
+  const first = dates.reduce((a, b) => (a < b ? a : b))
+  const last = dates.reduce((a, b) => (a > b ? a : b))
+  return columns.filter((c) => c.date >= first && c.date <= last)
+}
+
 export function buildGroups(roles: DutyRole[], from: string, to: string): GridGroup[] {
   const visible = roles
     .filter((r) => r.scheduled && (roleActiveOn(r, from) || roleActiveOn(r, to) || (r.valid_from ?? '') >= from))

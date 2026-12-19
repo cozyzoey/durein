@@ -1,12 +1,36 @@
 import { createServerFn } from '@tanstack/react-start'
 
+import { listRoles } from '@/entities/duty/api/queries'
+import { shortRoleName } from '@/entities/duty/model/grid'
+import { roleActiveOn } from '@/entities/duty/model/types'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, seoulToday } from '@/shared/lib/dates'
 import { formData as asFormData } from '@/shared/lib/form-data'
+import { createPublicClient } from '@/shared/lib/supabase/server'
 
-import { reorderIds } from '../model/candidates'
+import { candidateName, reorderIds } from '../model/candidates'
+import { listActiveCandidates } from './load-pools.server'
 
 type Result = { ok: boolean; message: string } | null
+
+export const loadPublicPools = createServerFn({ method: 'GET' }).handler(async () => {
+  const supabase = createPublicClient()
+  const today = seoulToday()
+  const roles = (await listRoles(supabase, 'serving')).filter((r) => roleActiveOn(r, today))
+  const candidates = await listActiveCandidates(
+    supabase,
+    roles.map((r) => r.id),
+    today,
+  )
+  return roles
+    .map((role) => ({
+      id: role.id,
+      group: role.group_name,
+      name: shortRoleName(role),
+      names: candidates.filter((c) => c.role_id === role.id).map(candidateName),
+    }))
+    .filter((role) => role.names.length > 0)
+})
 
 export const addCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)

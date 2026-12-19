@@ -11,10 +11,11 @@ import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { createPublicClient } from '@/shared/lib/supabase/server'
 import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyViews } from '@/widgets/duty-views/ui/duty-views'
+import { RosterInfoDialog } from '@/widgets/roster-panel/ui/roster-info-dialog'
 
 const loadPublicBoard = createServerFn()
   .validator((input: { board: BoardId }) => input)
-  .handler(({ data: { board } }) => loadBoard(createPublicClient(), board, 'rolling', seoulToday(), false))
+  .handler(({ data: { board } }) => loadBoard(createPublicClient(), board, seoulToday(), 'read'))
 
 export const Route = createFileRoute('/_app/roster/$board/')({
   loader: ({ params }) => {
@@ -30,7 +31,7 @@ function RosterPage() {
   const data = Route.useLoaderData()
   const { viewer } = useViewer()
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col pb-6 md:max-w-320">
+    <main className="flex min-h-0 w-full flex-1 flex-col pb-6">
       <DutyViews
         key={data.boardId}
         {...data}
@@ -38,6 +39,7 @@ function RosterPage() {
         title={BOARD_LABELS[data.boardId]}
         actions={
           <>
+            <RosterInfoDialog board={data.boardId} />
             <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
             {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
           </>

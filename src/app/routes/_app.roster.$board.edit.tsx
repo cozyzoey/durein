@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { type BoardSearch, loadBoard, parseBoardSearch } from '@/entities/duty/api/load-board'
+import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { loadPools } from '@/features/pool-manage/api/load-pools.server'
@@ -13,27 +13,27 @@ import { pageHead } from '@/shared/lib/head'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { PageHeader } from '@/shared/ui/page-header'
 import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
-import { DutyGrid } from '@/widgets/duty-grid/ui/duty-grid'
+import { BoardTitle, DutyGrid, useVisibleYear } from '@/widgets/duty-grid/ui/duty-grid'
 import {
   type RosterPanel,
   type RosterPanelData,
   RosterPanelDialog,
 } from '@/widgets/roster-panel/ui/roster-panel-dialog'
 
-type EditSearch = BoardSearch & { panel?: RosterPanel; redo?: boolean }
+type EditSearch = { panel?: RosterPanel; redo?: boolean }
 
 function parseEditSearch(search: Record<string, unknown>): EditSearch {
   const panel = search.panel === 'pools' || search.panel === 'rules' ? search.panel : undefined
-  return { ...parseBoardSearch(search), panel, redo: panel === 'rules' && !!search.redo ? true : undefined }
+  return { panel, redo: panel === 'rules' && !!search.redo ? true : undefined }
 }
 
 const loadEditableBoard = createServerFn()
-  .validator((input: { board: BoardId; panel?: RosterPanel } & BoardSearch) => input)
-  .handler(async ({ data: { board, panel, ...search } }) => {
+  .validator((input: { board: BoardId; panel?: RosterPanel }) => input)
+  .handler(async ({ data: { board, panel } }) => {
     const { supabase } = await guardPage(`/roster/${board}/edit`, 'editor')
     const today = seoulToday()
     const [data, notice, panelData] = await Promise.all([
-      loadBoard(supabase, board, search, today, true),
+      loadBoard(supabase, board, today, 'edit'),
       loadRosterNotice(supabase, board, today),
       panel === 'pools' && board === 'serving'
         ? loadPools(supabase, today).then((pools): RosterPanelData => ({ kind: 'pools', pools }))
@@ -46,7 +46,7 @@ const loadEditableBoard = createServerFn()
 
 export const Route = createFileRoute('/_app/roster/$board/edit')({
   validateSearch: parseEditSearch,
-  loaderDeps: ({ search: { year, period, panel } }) => ({ year, period, panel }),
+  loaderDeps: ({ search: { panel } }) => ({ panel }),
   loader: ({ params, deps }) => {
     if (!isBoardId(params.board)) throw notFound()
     return loadEditableBoard({ data: { board: params.board, ...deps } })
@@ -59,16 +59,17 @@ function RosterEditPage() {
   const { panelData, ...data } = Route.useLoaderData()
   const { redo } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const [year, setYear] = useVisibleYear(data.columns, data.today)
 
   function setPanel(panel: RosterPanel | undefined) {
     void navigate({ search: (prev) => ({ ...prev, panel, redo: undefined }), resetScroll: false })
   }
 
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-320 flex-1 flex-col">
+    <main className="flex min-h-0 w-full flex-1 flex-col">
       <PageHeader
-        title={BOARD_LABELS[data.boardId]}
-        className="flex-nowrap gap-x-1 md:gap-x-2"
+        title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
+        className="max-w-none flex-nowrap gap-x-1 md:gap-x-2 md:px-6"
         actions={
           <>
             <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
@@ -77,7 +78,7 @@ function RosterEditPage() {
         }
       />
       {data.notice && <RosterNoticeBanner board={data.boardId} notice={data.notice} />}
-      <DutyGrid key={data.boardId} {...data} canEdit onOpenPanel={setPanel} />
+      <DutyGrid key={data.boardId} {...data} canEdit onOpenPanel={setPanel} onYearChange={setYear} />
       <RosterPanelDialog board={data.boardId} data={panelData} redo={!!redo} onClose={() => setPanel(undefined)} />
     </main>
   )

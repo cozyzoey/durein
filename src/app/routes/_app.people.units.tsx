@@ -4,11 +4,11 @@ import { createServerFn } from '@tanstack/react-start'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import {
   addMember,
-  closeUnit,
   createUnit,
   deleteUnit,
-  endMembership,
+  removeMembership,
   renameUnit,
+  setLeader,
   setUnitParent,
 } from '@/features/people-manage/api/actions'
 import { unitTree } from '@/features/people-manage/model/unit-tree'
@@ -27,6 +27,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
+import { Switch } from '@/shared/ui/switch'
 
 const KIND_LABELS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
 
@@ -85,7 +86,6 @@ export const Route = createFileRoute('/_app/people/units')({
 function UnitsPage() {
   const { today, units, people } = Route.useLoaderData()
   const active = units.filter((u) => !u.active_to || u.active_to >= today)
-  const closed = units.filter((u) => u.active_to && u.active_to < today)
   const departments = active
     .filter((u) => u.kind === 'department')
     .map((u) => ({ id: u.id, name: currentName(u, today) }))
@@ -118,13 +118,6 @@ function UnitsPage() {
             </option>
           ))}
         </select>
-        <Input
-          name="from"
-          type="date"
-          defaultValue={today}
-          className="h-11 w-44 text-base md:text-base"
-          aria-label="시작일"
-        />
       </ActionForm>
       <div className="overflow-x-auto border-y">
         <table className="w-full min-w-[900px] text-base">
@@ -148,17 +141,11 @@ function UnitsPage() {
                 departments={departments}
                 today={today}
                 people={people}
-                others={active.filter((u) => u.id !== unit.id).map((u) => ({ id: u.id, name: currentName(u, today) }))}
               />
             ))}
           </tbody>
         </table>
       </div>
-      {closed.length > 0 && (
-        <p className="text-muted-foreground text-base">
-          종료된 곳: {closed.map((u) => `${currentName(u, u.active_to!)}(~${u.active_to})`).join(', ')}
-        </p>
-      )}
     </div>
   )
 }
@@ -169,30 +156,24 @@ function UnitRowView({
   departments,
   today,
   people,
-  others,
 }: {
   unit: UnitRow
   depth: number
   departments: { id: string; name: string }[]
   today: string
   people: PersonOption[]
-  others: { id: string; name: string }[]
 }) {
   const rename = useFormAction(renameUnit)
   const move = useFormAction(setUnitParent)
   const remove = useFormAction(deleteUnit)
   const add = useFormAction(addMember)
-  const end = useFormAction(endMembership)
+  const end = useFormAction(removeMembership)
   const name = currentName(unit, today)
   const members = unit.unit_members.filter((m) => !m.valid_to || m.valid_to >= today)
-  const previous = [...unit.unit_names]
-    .sort((a, b) => a.valid_from.localeCompare(b.valid_from))
-    .slice(0, -1)
-    .map((h) => h.name)
   const taken = new Set(members.map((m) => m.person_id))
 
   async function saveName(next: string) {
-    const result = await rename(toFormData({ unit_id: unit.id, name: next, from: today }))
+    const result = await rename(toFormData({ unit_id: unit.id, name: next }))
     if (!result?.ok) void notify('error', result?.message ?? '바꾸지 못했어요.')
     return Boolean(result?.ok)
   }
@@ -218,9 +199,6 @@ function UnitRowView({
           className="font-semibold"
           onSave={saveName}
         />
-        {previous.length > 0 && (
-          <p className="text-muted-foreground px-3 pb-1 text-base">이전: {previous.join(', ')}</p>
-        )}
       </td>
       <td className="text-muted-foreground px-3 py-1">
         <span className="flex h-11 items-center">{KIND_LABELS[unit.kind]}</span>
@@ -248,7 +226,7 @@ function UnitRowView({
         <ChipListEditor
           items={members.map((m) => ({
             id: m.id,
-            removeLabel: `${m.people?.name ?? ''} 오늘부로 빼기`,
+            removeLabel: `${m.people?.name ?? ''} 빼기`,
             label: (
               <>
                 {m.people?.name}
@@ -267,13 +245,13 @@ function UnitRowView({
       </td>
       <td className="px-2 py-1 text-right">
         <div className="flex items-center justify-end">
-          <UnitManageDialog unitId={unit.id} name={name} today={today} others={others} />
+          <LeaderDialog name={name} members={members} />
           <DeleteRowButton
             name={name}
             description={
               unit.kind === 'department'
-                ? '구성원 기록과 이름 이력도 함께 지워지고 되돌릴 수 없어요. 아래 팀은 상위 부서 없이 남아요. 운영을 멈춘 곳이면 관리에서 종료해 주세요.'
-                : '구성원 기록과 이름 이력도 함께 지워지고 되돌릴 수 없어요. 이미 채운 섬김표, 봉사표 칸의 이름은 남아요. 운영을 멈춘 곳이면 관리에서 종료해 주세요.'
+                ? '구성원 기록도 함께 지워지고 되돌릴 수 없어요. 아래 팀은 상위 부서 없이 남아요.'
+                : '구성원 기록도 함께 지워지고 되돌릴 수 없어요. 이미 채운 섬김표, 봉사표 칸의 이름은 남아요.'
             }
             onDelete={() => remove(toFormData({ id: unit.id }))}
           />
@@ -283,89 +261,36 @@ function UnitRowView({
   )
 }
 
-function UnitManageDialog({
-  unitId,
-  name,
-  today,
-  others,
-}: {
-  unitId: string
-  name: string
-  today: string
-  others: { id: string; name: string }[]
-}) {
+function LeaderDialog({ name, members }: { name: string; members: UnitRow['unit_members'] }) {
+  const save = useFormAction(setLeader)
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-muted-foreground h-11 text-base">
-          관리
+        <Button variant="ghost" className="text-muted-foreground h-11 text-base" disabled={members.length === 0}>
+          팀장
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto text-left sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto text-left sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg">{name} 관리</DialogTitle>
+          <DialogTitle className="text-lg">{name} 팀장</DialogTitle>
         </DialogHeader>
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">날짜를 정해 구성원 추가</h3>
-          <ActionForm action={addMember} submit="추가">
-            <input type="hidden" name="unit_id" value={unitId} />
-            <Input name="person" placeholder="이름" className="h-11 w-32 text-base md:text-base" aria-label="이름" />
-            <Input
-              name="from"
-              type="date"
-              defaultValue={today}
-              className="h-11 w-44 text-base md:text-base"
-              aria-label="시작일"
-            />
-            <label className="flex h-11 items-center gap-2">
-              <input type="checkbox" name="leader" className="size-5" /> 팀장
-            </label>
-          </ActionForm>
-        </section>
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">날짜를 정해 이름 바꾸기</h3>
-          <ActionForm action={renameUnit} submit="바꾸기">
-            <input type="hidden" name="unit_id" value={unitId} />
-            <Input
-              name="name"
-              placeholder="새 이름"
-              className="h-11 w-40 text-base md:text-base"
-              aria-label="새 이름"
-            />
-            <Input
-              name="from"
-              type="date"
-              defaultValue={today}
-              className="h-11 w-44 text-base md:text-base"
-              aria-label="적용일"
-            />
-          </ActionForm>
-        </section>
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">종료하거나 합치기</h3>
-          <ActionForm action={closeUnit} submit="적용">
-            <input type="hidden" name="unit_id" value={unitId} />
-            <select
-              name="merged_into"
-              className="bg-background h-11 rounded-md border px-2 text-base"
-              aria-label="합칠 곳"
-            >
-              <option value="">합치지 않고 종료</option>
-              {others.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}(으)로 합치기
-                </option>
-              ))}
-            </select>
-            <Input
-              name="to"
-              type="date"
-              defaultValue={today}
-              className="h-11 w-44 text-base md:text-base"
-              aria-label="종료일"
-            />
-          </ActionForm>
-        </section>
+        <ul className="flex flex-col">
+          {members.map((m) => (
+            <li key={m.id} className="border-b last:border-b-0">
+              <label className="flex h-12 cursor-pointer items-center justify-between gap-3 text-base">
+                {m.people?.name}
+                <Switch
+                  defaultChecked={m.is_leader}
+                  aria-label={`${m.people?.name ?? ''} 팀장`}
+                  onCheckedChange={async (checked) => {
+                    const result = await save(toFormData({ id: m.id, leader: checked ? 'on' : 'off' }))
+                    if (!result?.ok) void notify('error', result?.message ?? '바꾸지 못했어요.')
+                  }}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
       </DialogContent>
     </Dialog>
   )

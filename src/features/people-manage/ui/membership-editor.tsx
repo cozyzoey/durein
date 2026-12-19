@@ -3,7 +3,7 @@ import { useFormAction } from '@/shared/lib/use-form-action'
 import { Badge } from '@/shared/ui/badge'
 import type { PickerOption } from '@/shared/ui/entity-picker'
 
-import { addMember, endMembership } from '../api/actions'
+import { addMember, removeMembership } from '../api/actions'
 import { ChipListEditor } from './chip-list-editor'
 
 export type Membership = { id: string; unitName: string; kind: string; isLeader: boolean }
@@ -21,14 +21,14 @@ export function MembershipEditor({
   units: UnitOption[]
 }) {
   const add = useFormAction(addMember)
-  const end = useFormAction(endMembership)
+  const end = useFormAction(removeMembership)
   const taken = new Set(memberships.map((m) => m.unitName))
 
   return (
     <ChipListEditor
       items={memberships.map((m) => ({
         id: m.id,
-        removeLabel: `${m.unitName}에서 오늘부로 빼기`,
+        removeLabel: `${m.unitName}에서 빼기`,
         label: (
           <>
             <span className="text-muted-foreground">{KIND_LABELS[m.kind]}</span>

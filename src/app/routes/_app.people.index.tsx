@@ -3,11 +3,11 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { savePerson } from '@/features/people-manage/api/actions'
-import { type Membership, MembershipEditor, type UnitOption } from '@/features/people-manage/ui/membership-editor'
+import type { Membership, UnitOption } from '@/features/people-manage/ui/membership-editor'
+import { PeopleTable } from '@/features/people-manage/ui/people-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ActionForm } from '@/shared/ui/action-form'
-import { Badge } from '@/shared/ui/badge'
 import { Input } from '@/shared/ui/input'
 
 const loadPeople = createServerFn()
@@ -73,50 +73,36 @@ function PeoplePage() {
   const { people, units } = Route.useLoaderData()
   const { q = '' } = Route.useSearch()
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2 rounded-lg border p-4">
-        <h2 className="text-lg font-bold">사람 추가</h2>
-        <ActionForm action={savePerson} submit="추가">
-          <Input name="name" placeholder="이름" className="h-11 w-40 text-base" required aria-label="이름" />
-          <Input name="title" placeholder="직분 (집사, 권사…)" className="h-11 w-48 text-base" aria-label="직분" />
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <form key={q} action="/people" className="flex items-center gap-3">
+          <Input
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="이름 찾기"
+            className="h-11 w-56 text-base md:text-base"
+            aria-label="이름 찾기"
+          />
+          <span className="text-muted-foreground whitespace-nowrap">{people.length}명</span>
+        </form>
+        <ActionForm action={savePerson} submit="추가" className="items-center">
+          <Input
+            name="name"
+            placeholder="새 사람 이름"
+            className="h-11 w-40 text-base md:text-base"
+            required
+            aria-label="새 사람 이름"
+          />
+          <Input
+            name="title"
+            placeholder="직분"
+            className="h-11 w-28 text-base md:text-base"
+            aria-label="새 사람 직분"
+          />
         </ActionForm>
-      </section>
-      <form key={q} className="flex gap-2" action="/people">
-        <Input name="q" defaultValue={q} placeholder="이름 찾기" className="h-11 text-base" aria-label="이름 찾기" />
-      </form>
-      <ul className="flex flex-col">
-        {people.map((person) => (
-          <li key={person.id} className="border-b py-2">
-            <ActionForm action={savePerson} submit="저장" className="flex-nowrap">
-              <input type="hidden" name="id" value={person.id} />
-              <Input
-                name="name"
-                defaultValue={person.name}
-                className="h-11 min-w-0 flex-1 text-base"
-                aria-label="이름"
-              />
-              <Input
-                name="title"
-                defaultValue={person.title ?? ''}
-                placeholder="직분"
-                className="h-11 w-28 text-base"
-                aria-label="직분"
-              />
-              <select
-                name="active"
-                defaultValue={person.active ? 'on' : 'off'}
-                className="bg-background h-11 rounded-md border px-2 text-base"
-                aria-label="활동"
-              >
-                <option value="on">활동</option>
-                <option value="off">쉼</option>
-              </select>
-            </ActionForm>
-            {!person.active && <Badge variant="outline">쉼</Badge>}
-            <MembershipEditor personId={person.id} memberships={person.memberships} units={units} />
-          </li>
-        ))}
-      </ul>
+      </div>
+      <PeopleTable people={people} units={units} />
     </div>
   )
 }

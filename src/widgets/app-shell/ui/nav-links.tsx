@@ -1,35 +1,33 @@
-import { AppLink } from '@/shared/ui/app-link'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { activeHref } from '@/shared/config/nav'
 import { cn } from '@/shared/lib/utils'
+import { AppLink } from '@/shared/ui/app-link'
 
 export type ShellNavItem = {
   href: string
   label: string
-  match: string
+  match: RegExp
   icon: ReactNode
-  primary?: boolean
 }
 
-export function useIsActive() {
+export function useActiveHref(items: ShellNavItem[]) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  return function isActive(match: string) {
-    return pathname === match || pathname.startsWith(`${match}/`)
-  }
+  return activeHref(items, pathname)
 }
 
-export function NavLinks({ items, onNavigate }: { items: ShellNavItem[]; onNavigate?: () => void }) {
-  const isActive = useIsActive()
+export const RAIL_ITEM =
+  'press text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-15 w-19 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-center text-base leading-tight break-keep font-semibold transition-colors lg:min-h-12 lg:w-full lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-left lg:text-[17px]'
+
+export function NavLinks({ items }: { items: ShellNavItem[] }) {
+  const active = useActiveHref(items)
   return items.map((item) => (
     <AppLink
       key={item.href}
       href={item.href}
-      onClick={onNavigate}
-      className={cn(
-        'press text-muted-foreground hover:bg-accent hover:text-foreground flex min-h-17 w-19 flex-col items-center justify-center gap-1 rounded-2xl text-base font-semibold transition-colors lg:min-h-13 lg:w-full lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-[17px]',
-        isActive(item.match) && 'bg-highlight text-primary font-semibold',
-      )}
+      aria-current={item.href === active ? 'page' : undefined}
+      className={cn(RAIL_ITEM, item.href === active && 'bg-highlight text-primary')}
     >
       {item.icon}
       {item.label}

@@ -11,7 +11,7 @@ import { createClient, createPublicClient } from '@/shared/lib/supabase/server'
 import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const publishedBulletins = createServerFn().handler(() => listBulletins(createPublicClient()))
 const allBulletins = createServerFn().handler(() => listBulletins(createClient()))
@@ -43,7 +43,7 @@ function BulletinsPage() {
   const bulletins = isEditor && all?.for === viewer.userId ? all.list : published
 
   return (
-    <main className="mx-auto w-full max-w-3xl">
+    <main className="w-full pb-10">
       <PageHeader
         title="주보"
         actions={
@@ -59,29 +59,31 @@ function BulletinsPage() {
           )
         }
       />
-      <ul className="flex flex-col px-4 lg:px-8">
-        {bulletins.map((b) => (
-          <li key={b.id} className="border-b">
-            <AppLink
-              href={b.status === 'published' || !isEditor ? `/bulletins/${b.date}` : `/bulletins/${b.date}/edit`}
-              className="flex min-h-16 items-center justify-between gap-3 py-3"
-            >
-              <div>
-                <div className="text-lg font-semibold">{longKoreanDate(b.date)}</div>
-                <div className="text-muted-foreground text-base">{b.issue}호</div>
-              </div>
-              {isEditor && (
-                <Badge variant={b.status === 'published' ? 'secondary' : 'outline'}>
-                  {b.status === 'published' ? '발행됨' : '초안'}
-                </Badge>
-              )}
-            </AppLink>
-          </li>
-        ))}
-        {bulletins.length === 0 && (
-          <li className="text-muted-foreground py-10 text-center text-base">아직 발행된 주보가 없어요.</li>
-        )}
-      </ul>
+      <PageBody>
+        <ul className="flex max-w-3xl flex-col">
+          {bulletins.map((b) => (
+            <li key={b.id} className="border-b">
+              <AppLink
+                href={b.status === 'published' || !isEditor ? `/bulletins/${b.date}` : `/bulletins/${b.date}/edit`}
+                className="flex min-h-16 items-center justify-between gap-3 py-3"
+              >
+                <div>
+                  <div className="text-lg font-semibold">{longKoreanDate(b.date)}</div>
+                  <div className="text-muted-foreground text-base">{b.issue}호</div>
+                </div>
+                {isEditor && (
+                  <Badge variant={b.status === 'published' ? 'secondary' : 'outline'}>
+                    {b.status === 'published' ? '발행됨' : '초안'}
+                  </Badge>
+                )}
+              </AppLink>
+            </li>
+          ))}
+          {bulletins.length === 0 && (
+            <li className="text-muted-foreground py-10 text-center text-base">아직 발행된 주보가 없어요.</li>
+          )}
+        </ul>
+      </PageBody>
     </main>
   )
 }

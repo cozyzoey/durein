@@ -13,7 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { DesktopOnly } from '@/shared/ui/desktop-only'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadNew = createServerFn().handler(async () => {
   const { supabase } = await guardPage('/bulletins/new', 'editor')
@@ -70,37 +70,44 @@ function NewBulletinPage() {
 
   return (
     <DesktopOnly backHref="/bulletins">
-      <main className="mx-auto w-full max-w-xl">
+      <main className="w-full pb-10">
         <PageHeader title="새 주보" />
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-8">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="date" className="text-base">
-              주일 날짜
-            </Label>
-            <Input id="date" name="date" type="date" defaultValue={nextSunday} required className="h-12 text-base" />
-          </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 flex w-full items-center justify-between text-base font-medium">
-              템플릿
-              <AppLink href="/bulletins/templates" className="text-primary text-base font-normal">
-                템플릿 관리
-              </AppLink>
-            </legend>
-            <Choice value="previous" label="지난주와 같게" hint="지난주 배치와 내용을 그대로 가져와요" defaultChecked />
-            {templates.map((template) => (
+        <PageBody>
+          <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="date" className="text-base">
+                주일 날짜
+              </Label>
+              <Input id="date" name="date" type="date" defaultValue={nextSunday} required className="h-12 text-base" />
+            </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 flex w-full items-center justify-between text-base font-medium">
+                템플릿
+                <AppLink href="/bulletins/templates" className="text-primary text-base font-normal">
+                  템플릿 관리
+                </AppLink>
+              </legend>
               <Choice
-                key={template.id}
-                value={`saved:${template.id}`}
-                label={template.name}
-                hint="이 배치에 지난주 내용을 채워요"
+                value="previous"
+                label="지난주와 같게"
+                hint="지난주 배치와 내용을 그대로 가져와요"
+                defaultChecked
               />
-            ))}
-            <Choice value="basic" label="기본 틀" hint="두레교회 인쇄 용지에 맞춘 빈 틀로 시작해요" />
-          </fieldset>
-          <Button type="submit" size="lg" className="h-12 text-base" disabled={pending}>
-            만들기
-          </Button>
-        </form>
+              {templates.map((template) => (
+                <Choice
+                  key={template.id}
+                  value={`saved:${template.id}`}
+                  label={template.name}
+                  hint="이 배치에 지난주 내용을 채워요"
+                />
+              ))}
+              <Choice value="basic" label="기본 틀" hint="두레교회 인쇄 용지에 맞춘 빈 틀로 시작해요" />
+            </fieldset>
+            <Button type="submit" size="lg" className="h-12 text-base" disabled={pending}>
+              만들기
+            </Button>
+          </form>
+        </PageBody>
       </main>
     </DesktopOnly>
   )

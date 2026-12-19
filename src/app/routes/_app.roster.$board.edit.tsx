@@ -33,7 +33,7 @@ export const Route = createFileRoute('/_app/roster/$board/edit')({
 function RosterEditPage() {
   const data = Route.useLoaderData()
   return (
-    <main className="flex min-h-0 w-full flex-1 flex-col">
+    <main className="mx-auto flex min-h-0 w-full max-w-320 flex-1 flex-col">
       <PageHeader
         title={`${BOARD_LABELS[data.boardId]} 편집`}
         description="칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 편집자에게만 보여요."

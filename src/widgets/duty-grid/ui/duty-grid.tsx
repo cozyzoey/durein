@@ -218,7 +218,7 @@ export function DutyGrid(props: DutyGridProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8 lg:px-12">
           <div className="flex items-center rounded-md border">
             <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
               <AppLink
@@ -279,7 +279,7 @@ export function DutyGrid(props: DutyGridProps) {
         </div>
       )}
       {editing && (
-        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 lg:px-8">
+        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-8 lg:px-12">
           <span className="text-muted-foreground text-base">
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
@@ -292,11 +292,13 @@ export function DutyGrid(props: DutyGridProps) {
                 </Button>
               }
             />
-            <Button asChild variant="outline" className="h-11 text-base">
-              <AppLink href={`/settings/duty-pools?board=${boardId}`}>
-                <Users /> 후보 풀
-              </AppLink>
-            </Button>
+            {boardId === 'serving' && (
+              <Button asChild variant="outline" className="h-11 text-base">
+                <AppLink href="/settings/duty-pools">
+                  <Users /> 섬김 담당자
+                </AppLink>
+              </Button>
+            )}
             <Button asChild variant="outline" className="h-11 text-base">
               <AppLink href={`/roster/${boardId}/rules`}>
                 <ListOrdered /> 배정 규칙
@@ -335,7 +337,7 @@ export function DutyGrid(props: DutyGridProps) {
             : 'max-h-[calc(100dvh-15rem)] select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-12rem)]',
         )}
       >
-        <table className="border-separate border-spacing-0 text-base">
+        <table className="min-w-full border-separate border-spacing-0 text-base">
           <thead>
             <tr>
               <th
@@ -343,11 +345,11 @@ export function DutyGrid(props: DutyGridProps) {
                 className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 p-0 text-left font-bold"
               >
                 <div className="grid *:[grid-area:1/1]">
-                  <div className={cn('flex h-11 items-center px-3', away && 'invisible')}>역할</div>
+                  <div className={cn('flex h-11 items-center px-3 md:pl-8 lg:pl-12', away && 'invisible')}>역할</div>
                   <button
                     type="button"
                     onClick={scrollToCurrent}
-                    className={cn('press flex h-11 w-full items-center px-2', !away && 'invisible')}
+                    className={cn('press flex h-11 w-full items-center px-2 md:pl-7 lg:pl-11', !away && 'invisible')}
                   >
                     <span className="bg-primary text-primary-foreground flex h-8 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(47_98_234/0.3)]">
                       <CalendarCheck className="size-4" aria-hidden />
@@ -402,7 +404,7 @@ export function DutyGrid(props: DutyGridProps) {
             {groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
-                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap">
+                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-8 lg:pl-12">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
@@ -418,7 +420,7 @@ export function DutyGrid(props: DutyGridProps) {
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
-                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap">
+                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap md:pl-8 lg:pl-12">
                       {editing ? (
                         <div className="flex items-center gap-0.5">
                           <button
@@ -513,7 +515,7 @@ export function DutyGrid(props: DutyGridProps) {
         </table>
       </div>
       {canEdit && (
-        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base lg:px-8">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-8 lg:px-12">
           <span className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
           </span>

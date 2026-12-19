@@ -4,7 +4,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { pageHead } from '@/shared/lib/head'
 import { AppLink } from '@/shared/ui/app-link'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadSettings = createServerFn().handler(async () => {
   const { viewer } = await guardPage('/settings', 'editor')
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_app/settings/')({
 function SettingsPage() {
   const { isAdmin } = Route.useLoaderData()
   const items = [
-    { href: '/settings/duty-pools', title: '섬김별 후보 풀', description: '역할마다 맡을 수 있는 사람·팀' },
+    { href: '/settings/duty-pools', title: '섬김 담당자', description: '섬김표 역할마다 맡을 수 있는 사람·팀' },
     { href: '/roster/serving/rules', title: '섬김표 배정 규칙', description: '규칙 저장, 기간 채우기 미리보기' },
     {
       href: '/roster/volunteer/rules',
@@ -36,18 +36,20 @@ function SettingsPage() {
       : []),
   ]
   return (
-    <main className="mx-auto w-full max-w-3xl">
+    <main className="w-full pb-10">
       <PageHeader title="설정" />
-      <ul className="flex flex-col px-4 lg:px-8">
-        {items.map((item) => (
-          <li key={item.href} className="border-b">
-            <AppLink href={item.href} className="flex min-h-16 flex-col justify-center py-3">
-              <span className="text-lg font-semibold">{item.title}</span>
-              <span className="text-muted-foreground text-base">{item.description}</span>
-            </AppLink>
-          </li>
-        ))}
-      </ul>
+      <PageBody>
+        <ul className="flex max-w-3xl flex-col">
+          {items.map((item) => (
+            <li key={item.href} className="border-b">
+              <AppLink href={item.href} className="flex min-h-16 flex-col justify-center py-3">
+                <span className="text-lg font-semibold">{item.title}</span>
+                <span className="text-muted-foreground text-base">{item.description}</span>
+              </AppLink>
+            </li>
+          ))}
+        </ul>
+      </PageBody>
     </main>
   )
 }

@@ -230,7 +230,7 @@ export function RuleWorkspace({
   const previewFresh = preview?.key === currentKey
 
   return (
-    <div className="flex flex-col gap-6 px-4 pb-24 md:px-6 md:pb-10">
+    <div className="flex flex-col gap-6 pb-24 md:pb-10">
       <section className="flex flex-col gap-3 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">저장된 규칙</h2>
         {specs.length === 0 ? (

@@ -20,7 +20,10 @@ export default defineConfig({
       },
       start: { entry: 'app/start' },
     }),
-    nitro({ traceDeps: ['@sparticuz/chromium*', 'puppeteer-core'] }),
+    nitro({
+      traceDeps: ['@sparticuz/chromium*', 'puppeteer-core'],
+      vercel: { config: { version: 3, crons: [{ path: '/api/cron/roster', schedule: '0 18 * * 0' }] } },
+    }),
     viteReact(),
   ],
 })

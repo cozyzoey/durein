@@ -1,16 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { ENGINE_VERSION, type Ref, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-spec/model/schema'
+import { ENGINE_VERSION, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-spec/model/schema'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 
+import { refColumns } from '../model/ref-columns'
 import { previewSpec, type RunInput, runPreview } from './preview.server'
-
-function refColumns(ref: Ref | undefined) {
-  if (!ref || 'label' in ref) return { person_ids: [], unit_id: null }
-  return 'person' in ref ? { person_ids: [ref.person], unit_id: null } : { person_ids: [], unit_id: ref.unit }
-}
 
 function runInput(input: RunInput): RunInput {
   return {

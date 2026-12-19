@@ -6,11 +6,13 @@ import {
   addMember,
   closeUnit,
   createUnit,
+  deleteUnit,
   endMembership,
   renameUnit,
   setUnitParent,
 } from '@/features/people-manage/api/actions'
 import { unitTree } from '@/features/people-manage/model/unit-tree'
+import { DeleteRowButton } from '@/features/people-manage/ui/delete-row-button'
 import { ChipListEditor } from '@/features/people-manage/ui/chip-list-editor'
 import { InlineInput } from '@/features/people-manage/ui/inline-input'
 import { TABLE_HEAD } from '@/features/people-manage/ui/people-table'
@@ -132,7 +134,7 @@ function UnitsPage() {
               <th className={cn(TABLE_HEAD, 'w-20')}>종류</th>
               <th className={cn(TABLE_HEAD, 'w-44')}>상위 부서</th>
               <th className={TABLE_HEAD}>구성원</th>
-              <th className={cn(TABLE_HEAD, 'w-24')}>
+              <th className={cn(TABLE_HEAD, 'w-32')}>
                 <span className="sr-only">관리</span>
               </th>
             </tr>
@@ -178,6 +180,7 @@ function UnitRowView({
 }) {
   const rename = useFormAction(renameUnit)
   const move = useFormAction(setUnitParent)
+  const remove = useFormAction(deleteUnit)
   const add = useFormAction(addMember)
   const end = useFormAction(endMembership)
   const name = currentName(unit, today)
@@ -263,7 +266,18 @@ function UnitRowView({
         />
       </td>
       <td className="px-2 py-1 text-right">
-        <UnitManageDialog unitId={unit.id} name={name} today={today} others={others} />
+        <div className="flex items-center justify-end">
+          <UnitManageDialog unitId={unit.id} name={name} today={today} others={others} />
+          <DeleteRowButton
+            name={name}
+            description={
+              unit.kind === 'department'
+                ? '구성원 기록과 이름 이력도 함께 지워지고 되돌릴 수 없어요. 아래 팀은 상위 부서 없이 남아요. 운영을 멈춘 곳이면 관리에서 종료해 주세요.'
+                : '구성원 기록과 이름 이력도 함께 지워지고 되돌릴 수 없어요. 이미 채운 섬김표, 봉사표 칸의 이름은 남아요. 운영을 멈춘 곳이면 관리에서 종료해 주세요.'
+            }
+            onDelete={() => remove(toFormData({ id: unit.id }))}
+          />
+        </div>
       </td>
     </tr>
   )

@@ -137,3 +137,27 @@ export const closeUnit = createServerFn({ method: 'POST' })
       .eq('id', unitId)
     return error ? { ok: false, message: '바꾸지 못했어요.' } : done(mergedInto ? '합쳤어요.' : '종료했어요.')
   })
+
+export const deletePerson = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<Result> => {
+    const { supabase } = await requireEditor()
+    const { data, error } = await supabase
+      .from('people')
+      .delete()
+      .eq('id', text(formData, 'id', 40))
+      .select('id')
+    return error || !data?.length ? { ok: false, message: '지우지 못했어요.' } : done('지웠어요.')
+  })
+
+export const deleteUnit = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<Result> => {
+    const { supabase } = await requireEditor()
+    const { data, error } = await supabase
+      .from('units')
+      .delete()
+      .eq('id', text(formData, 'id', 40))
+      .select('id')
+    return error || !data?.length ? { ok: false, message: '지우지 못했어요.' } : done('지웠어요.')
+  })

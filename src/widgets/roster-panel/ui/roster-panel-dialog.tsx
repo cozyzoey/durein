@@ -4,7 +4,7 @@ import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import type { PoolsData } from '@/features/pool-manage/api/load-pools.server'
 import { PoolEditor } from '@/features/pool-manage/ui/pool-editor'
 import type { RulesData } from '@/features/rule-run/api/load-rules.server'
-import { RuleWorkspace } from '@/features/rule-run/ui/rule-workspace'
+import { RuleDocWorkspace } from '@/features/rule-run/ui/rule-doc-workspace'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 
 export type RosterPanel = 'pools' | 'rules'
@@ -35,13 +35,13 @@ export function RosterPanelDialog({
           <DialogDescription className="text-base">
             {shown?.kind === 'pools'
               ? '섬김표 자동 배정은 이 안에서만 골라요. 빼면 지우지 않고 오늘 날짜로 끝내요.'
-              : '역할마다 채우는 방식을 정하고, 미리 본 다음 적용해요.'}
+              : '규칙을 글로 적어 두면 AI가 읽고 배정해요. 미리 본 다음 적용해요.'}
           </DialogDescription>
         </DialogHeader>
         {shown?.kind === 'pools' && <PoolEditor {...shown.pools} />}
         {shown?.kind === 'rules' && (
           <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
-            <RuleWorkspace boardId={board} {...shown.rules} autoRedo={redo} />
+            <RuleDocWorkspace boardId={board} {...shown.rules} autoRedo={redo} />
           </div>
         )}
       </DialogContent>

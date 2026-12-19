@@ -3,7 +3,7 @@ import '@tanstack/react-start/server-only'
 import type { BoardId } from '@/entities/duty/model/types'
 import { generate } from '@/entities/rule-spec/model/engine'
 import { type RuleSpec, ruleSpecSchema } from '@/entities/rule-spec/model/schema'
-import { isIsoDate } from '@/shared/lib/dates'
+import { isIsoDate, seoulToday } from '@/shared/lib/dates'
 import type { ServerSupabase } from '@/shared/lib/supabase/server'
 
 import { buildInputs } from './build-inputs'
@@ -22,7 +22,7 @@ export async function previewSpec(supabase: ServerSupabase, input: DraftInput) {
     return { ok: false as const, message: '기간을 확인해 주세요.' }
   }
   const { boardId, spec } = input
-  const inputs = await buildInputs(supabase, boardId, spec, input.from, input.to)
+  const inputs = await buildInputs(supabase, boardId, spec, input.from, input.to, seoulToday())
   const seed = input.seed.trim() || `${boardId}-${input.from}`
   const result = generate(spec, inputs.roster, inputs.calendar, inputs.carryIn, seed)
   return {
@@ -35,6 +35,7 @@ export async function previewSpec(supabase: ServerSupabase, input: DraftInput) {
     current: inputs.current.map((a) => ({ role_id: a.role_id, date: a.date, value: a.value })),
     table: result.table,
     warnings: result.warnings,
+    issues: inputs.issues,
     snapshot: { roster: inputs.roster, calendar: inputs.calendar, carryIn: inputs.carryIn },
   }
 }

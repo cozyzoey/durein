@@ -1,11 +1,16 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { ENGINE_VERSION, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-spec/model/schema'
+import { ENGINE_VERSION, type Ref, ruleSpecSchema, SPEC_VERSION } from '@/entities/rule-spec/model/schema'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 
 import { previewSpec, type RunInput, runPreview } from './preview.server'
+
+function refColumns(ref: Ref | undefined) {
+  if (!ref || 'label' in ref) return { person_ids: [], unit_id: null }
+  return 'person' in ref ? { person_ids: [ref.person], unit_id: null } : { person_ids: [], unit_id: ref.unit }
+}
 
 function runInput(input: RunInput): RunInput {
   return {
@@ -97,10 +102,18 @@ export const applyRun = createServerFn({ method: 'POST' })
     if (!preview.ok) return preview
     const published = new Set(preview.published)
     const currentMap = new Map(preview.current.map((c) => [`${c.role_id}|${c.date}`, c.value]))
-    const items = preview.table
-      .filter((cell) => !published.has(cell.date))
-      .filter((cell) => currentMap.get(`${cell.roleId}|${cell.date}`) !== cell.value)
-      .map((cell) => ({ role_id: cell.roleId, date: cell.date, value: cell.value }))
+    const items = [
+      ...preview.table
+        .filter((cell) => !cell.fixed && !published.has(cell.date))
+        .filter((cell) => currentMap.get(`${cell.roleId}|${cell.date}`) !== cell.value)
+        .map((cell) => ({ role_id: cell.roleId, date: cell.date, value: cell.value, ...refColumns(cell.ref) })),
+      ...preview.issues.renamed.map((cell) => ({
+        role_id: cell.roleId,
+        date: cell.date,
+        value: cell.name,
+        ...refColumns(cell.ref),
+      })),
+    ]
     if (items.length === 0) return { ok: true as const, applied: 0 }
     const { data: changeSet, error } = await supabase.rpc('set_assignments', {
       p_items: items,

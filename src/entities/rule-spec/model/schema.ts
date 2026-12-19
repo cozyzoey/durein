@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const ENGINE_VERSION = 'engine-1'
+export const ENGINE_VERSION = 'engine-2'
 export const SPEC_VERSION = 1
 
 export const refSchema = z.union([
@@ -58,17 +58,46 @@ export type Roster = {
   absences: { key: string; from: string; to: string }[]
 }
 
+export type FixedCell = { value: string; ref?: Ref }
+
 export type Calendar = {
   dates: string[]
   skip: string[]
+  fixed?: Record<string, FixedCell>
 }
 
 export type CarryIn = {
   rotation: Record<string, number>
   lastDate: Record<string, Record<string, string>>
   counts: Record<string, Record<string, number>>
+  ahead?: Record<string, number[]>
 }
 
-export type GeneratedCell = { roleId: string; date: string; value: string; ref?: Ref }
+export type GeneratedCell = { roleId: string; date: string; value: string; ref?: Ref; fixed?: boolean }
 export type Warning = { roleId: string; date: string; message: string }
 export type GenerateResult = { table: GeneratedCell[]; warnings: Warning[]; carryOut: CarryIn }
+
+export function rotationPointer(pool: string[], history: string[]) {
+  const n = pool.length
+  const known = new Set(pool)
+  const seq = history.filter((key) => known.has(key)).slice(-2 * n)
+  if (n === 0 || seq.length === 0) return undefined
+  let best = -1
+  let bestCost = Infinity
+  for (let end = 0; end < n; end++) {
+    if (pool[end] !== seq[seq.length - 1]) continue
+    let cost = 0
+    let pos = end
+    for (let j = seq.length - 2; j >= 0; j--) {
+      let step = 1
+      while (pool[(((pos - step) % n) + n) % n] !== seq[j]) step++
+      cost += step - 1
+      pos = (((pos - step) % n) + n) % n
+    }
+    if (cost < bestCost) {
+      bestCost = cost
+      best = end
+    }
+  }
+  return (best + 1) % n
+}

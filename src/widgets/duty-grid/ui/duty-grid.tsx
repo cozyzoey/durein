@@ -63,6 +63,7 @@ export type DutyGridProps = {
   from: string
   to: string
   highlight?: string
+  onOpenPanel?: (panel: 'pools' | 'rules') => void
 }
 
 function periodHref(base: string, year: number, period: Period) {
@@ -293,16 +294,12 @@ export function DutyGrid(props: DutyGridProps) {
               }
             />
             {boardId === 'serving' && (
-              <Button asChild variant="outline" className="h-11 text-base">
-                <AppLink href="/settings/duty-pools">
-                  <Users /> 섬김 담당자
-                </AppLink>
+              <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('pools')}>
+                <Users /> 섬김 담당자
               </Button>
             )}
-            <Button asChild variant="outline" className="h-11 text-base">
-              <AppLink href={`/roster/${boardId}/rules`}>
-                <ListOrdered /> 배정 규칙
-              </AppLink>
+            <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('rules')}>
+              <ListOrdered /> 배정 규칙
             </Button>
             <Button
               variant="outline"

@@ -27,7 +27,7 @@ export function RuleAssistantSheet({ board, trigger }: { board: BoardId; trigger
   function adopt(adoption: Adoption) {
     sessionStorage.removeItem(chatKey(board))
     void router.navigate({
-      href: `/roster/${board}/rules`,
+      href: `/roster/${board}/edit?panel=rules`,
       state: (prev) => ({ ...prev, ruleDraft: adoption }) as typeof prev,
     })
   }
@@ -44,7 +44,7 @@ export function RuleAssistantSheet({ board, trigger }: { board: BoardId; trigger
             boardId={board}
             spec={null}
             onAdopt={adopt}
-            adoptLabel="배정 규칙 화면에서 미리 보기"
+            adoptLabel="배정 규칙에서 미리 보기"
             inSheet
             initialMessages={initial}
             onMessagesChange={(messages) => sessionStorage.setItem(chatKey(board), JSON.stringify(messages))}

@@ -295,13 +295,8 @@ export async function handleAssist(request: Request): Promise<Response> {
         }
       } catch (error) {
         if (!request.signal.aborted) {
-          send({
-            type: 'error',
-            message:
-              error instanceof Anthropic.RateLimitError
-                ? 'AI 요청이 몰려 있어요. 잠시 뒤 다시 해 주세요.'
-                : 'AI 응답을 받지 못했어요.',
-          })
+          console.error('rule-assist failed', error)
+          send({ type: 'error', message: errorMessage(error) })
         }
       } finally {
         await supabase.from('rule_assist_calls').insert({
@@ -364,6 +359,14 @@ export async function handleAssist(request: Request): Promise<Response> {
   return new Response(body, {
     headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' },
   })
+}
+
+function errorMessage(error: unknown) {
+  if (!(error instanceof Anthropic.APIError)) return 'AI 응답을 받지 못했어요.'
+  if (error instanceof Anthropic.RateLimitError || error.status === 529) {
+    return 'AI 요청이 몰려 있어요. 잠시 뒤 다시 해 주세요.'
+  }
+  return `AI 응답을 받지 못했어요. (오류 ${error.status ?? '연결'})`
 }
 
 function buildContext(input: {

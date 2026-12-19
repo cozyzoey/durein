@@ -78,7 +78,6 @@ const changesTool = {
   name: 'propose_changes',
   description:
     '표의 칸, 후보, 공개 상태, 날짜, 역할을 바로 고치는 변경을 제안한다. 화면에 바뀌는 내용 카드가 표시되고, 사용자가 적용을 눌러야 반영된다.',
-  strict: true,
   input_schema: toolInputSchema(changesSchema),
 } satisfies Anthropic.Beta.BetaTool
 

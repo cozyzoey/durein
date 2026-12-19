@@ -35,6 +35,8 @@ export const roleRuleSchema = z.object({
   minGapWeeks: z.number().int().min(0).max(52).default(0),
   calendarRules: z.array(calendarRuleSchema).default([]),
   allowSameDayWith: z.array(z.string()).default([]),
+  oncePerMonth: z.array(refSchema).default([]),
+  skipLunarHolidays: z.boolean().default(false),
 })
 export type RoleRule = z.infer<typeof roleRuleSchema>
 
@@ -45,10 +47,18 @@ export const exceptionSchema = z.object({
   roleIds: z.array(z.string()).optional(),
 })
 
+export const pairSchema = z.object({
+  refs: z.tuple([refSchema, refSchema]),
+  roleIds: z.array(z.string()).default([]),
+})
+export type Pair = z.infer<typeof pairSchema>
+
 export const ruleSpecSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
   roles: z.array(roleRuleSchema),
   exceptions: z.array(exceptionSchema).default([]),
+  apart: z.array(pairSchema).default([]),
+  together: z.array(pairSchema).default([]),
 })
 export type RuleSpec = z.infer<typeof ruleSpecSchema>
 
@@ -65,6 +75,7 @@ export type Calendar = {
   skip: string[]
   fixed?: Record<string, FixedCell>
   only?: Record<string, string[]>
+  offsets?: Record<string, number>
 }
 
 export type CarryIn = {

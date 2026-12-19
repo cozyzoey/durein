@@ -1,10 +1,9 @@
-import { ArrowDown, CalendarCheck, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import {
   actualDate,
-  anchorDate,
   buildGroups,
   type GridColumn,
   matchesQuery,
@@ -52,13 +51,6 @@ export type DutyGridProps = {
   onYearChange?: (year: number) => void
 }
 
-function columnOffset(scroller: HTMLElement, date: string) {
-  const th = scroller.querySelector<HTMLElement>(`[data-date="${date}"]`)
-  if (!th) return null
-  const first = scroller.querySelector<HTMLElement>('[data-sticky-col]')
-  return Math.max(th.offsetLeft - (first?.offsetWidth ?? 0), 0)
-}
-
 function leftmostDate(scroller: HTMLElement) {
   const edge = scroller.scrollLeft + (scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0)
   for (const th of scroller.querySelectorAll<HTMLElement>('th[data-date]'))
@@ -67,7 +59,7 @@ function leftmostDate(scroller: HTMLElement) {
 }
 
 export function useVisibleYear(columns: GridColumn[], today: string) {
-  return useState(() => Number(anchorDate(columns, today).slice(0, 4)))
+  return useState(() => Number((columns[0]?.date ?? today).slice(0, 4)))
 }
 
 export function BoardTitle({ title, year }: { title: string; year: number }) {
@@ -100,8 +92,6 @@ export function DutyGrid(props: DutyGridProps) {
 
   const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
-  const currentDate = columns.find((c) => c.date >= today)?.date ?? null
-  const anchor = anchorDate(columns, today)
   const searching = query.trim().length > 0
 
   const matchCount = useMemo(() => {
@@ -114,21 +104,16 @@ export function DutyGrid(props: DutyGridProps) {
     return count
   }, [groups, columns, values, query, searching])
 
-  const [away, setAway] = useState(false)
-
   useEffect(() => {
     const el = scroller.current
     if (!el) return
     const target = el
-    const date = anchor
     target.dataset.scrollRestorationId = Math.random().toString(36).slice(2)
     target.scrollTop = 0
-    target.scrollLeft = columnOffset(target, date) ?? 0
+    target.scrollLeft = 0
     let frame = 0
     function check() {
       frame = 0
-      const left = columnOffset(target, date)
-      setAway(left !== null && Math.abs(target.scrollLeft - left) > 48)
       const visible = leftmostDate(target)
       if (visible) onYearChange?.(Number(visible.slice(0, 4)))
     }
@@ -141,12 +126,7 @@ export function DutyGrid(props: DutyGridProps) {
       target.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(frame)
     }
-  }, [anchor, onYearChange])
-
-  function scrollToCurrent() {
-    const left = scroller.current ? columnOffset(scroller.current, anchor) : null
-    if (left !== null) scroller.current?.scrollTo({ left, behavior: 'smooth' })
-  }
+  }, [onYearChange])
 
   function valueAt(roleId: string, date: string) {
     return values.get(cellKey(roleId, date))?.value ?? ''
@@ -304,23 +284,9 @@ export function DutyGrid(props: DutyGridProps) {
                 data-sticky-col
                 className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 p-0 text-left font-bold"
               >
-                <div className="grid *:[grid-area:1/1]">
-                  <div className={cn('flex h-11 items-center px-3 md:pl-6', away && 'invisible')}>역할</div>
-                  <button
-                    type="button"
-                    onClick={scrollToCurrent}
-                    className={cn('press flex h-11 w-full items-center px-2 md:pl-5', !away && 'invisible')}
-                  >
-                    <span className="bg-primary text-primary-foreground flex h-8 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(47_98_234/0.3)]">
-                      <CalendarCheck className="size-4" aria-hidden />
-                      이번 주
-                    </span>
-                  </button>
-                </div>
+                <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
               </th>
               {columns.map((column) => {
-                const isCurrent = column.date === currentDate
-                const isPast = column.date < today && !isCurrent
                 const header = (
                   <div className="flex flex-col items-center leading-tight">
                     <span className={cn('font-semibold', column.special && 'text-amber-700')}>
@@ -338,8 +304,6 @@ export function DutyGrid(props: DutyGridProps) {
                     data-date={column.date}
                     className={cn(
                       'bg-border border-foreground/15 [&:not(:last-child)]:border-r-background sticky top-0 z-20 min-w-[5.5rem] border-b-2 px-2 py-2 font-normal [&:not(:last-child)]:border-r',
-                      isCurrent && 'bg-highlight text-primary',
-                      isPast && 'text-muted-foreground',
                     )}
                   >
                     {editing ? (
@@ -417,8 +381,6 @@ export function DutyGrid(props: DutyGridProps) {
                       const key = cellKey(role.id, column.date)
                       const assignment = values.get(key)
                       const value = assignment?.value ?? ''
-                      const isCurrent = column.date === currentDate
-                      const isPast = column.date < today && !isCurrent
                       const hit = searching && matchesQuery(value, query)
                       const mine = !canEdit && matchesQuery(value, highlight)
                       const cellClass = cn(
@@ -433,8 +395,6 @@ export function DutyGrid(props: DutyGridProps) {
                           key={column.date}
                           className={cn(
                             'relative border-r border-b p-0 text-center last:border-r-0',
-                            isCurrent && 'bg-highlight/50',
-                            isPast && !hit && 'text-muted-foreground',
                             searching && !hit && 'opacity-35',
                           )}
                         >

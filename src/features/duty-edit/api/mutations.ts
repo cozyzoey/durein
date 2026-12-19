@@ -1,4 +1,3 @@
-import { listChanges } from '@/entities/duty/api/queries'
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@/shared/lib/supabase/client'
 
@@ -33,10 +32,6 @@ export async function upsertDate(boardId: BoardId, date: string, patch: { label?
 export async function revertChange(changeId: number) {
   const { error } = await createClient().rpc('revert_assignment_change', { p_change_id: changeId })
   if (error) throw error
-}
-
-export async function cellHistory(roleId: string, date: string) {
-  return listChanges(createClient(), { roleId, date, limit: 50 })
 }
 
 export async function saveRole(role: Partial<DutyRole> & { board_id: BoardId; name: string }) {

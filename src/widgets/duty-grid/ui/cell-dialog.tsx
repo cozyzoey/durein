@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
-import type { AssignmentChange, DutyRole } from '@/entities/duty/model/types'
+import type { DutyRole } from '@/entities/duty/model/types'
 import type { GridColumn } from '@/entities/duty/model/grid'
-import { cellHistory, setCells } from '@/features/duty-edit/api/mutations'
+import { setCells } from '@/features/duty-edit/api/mutations'
 import { shortDateWithDay } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { ChangeTimeline } from '@/widgets/change-timeline/ui/change-timeline'
 
 export type CellTarget = { role: DutyRole; column: GridColumn; value: string; actual: string }
 
@@ -34,7 +33,6 @@ export function CellDialog({
   const [value, setValue] = useState('')
   const [swapWith, setSwapWith] = useState('')
   const [busy, setBusy] = useState(false)
-  const [history, setHistory] = useState<AssignmentChange[] | null>(null)
 
   const [source, setSource] = useState(target)
   if (source !== target) {
@@ -42,20 +40,8 @@ export function CellDialog({
     if (target) {
       setValue(target.value)
       setSwapWith('')
-      setHistory(null)
     }
   }
-
-  useEffect(() => {
-    if (!target) return
-    let alive = true
-    cellHistory(target.role.id, target.column.date)
-      .then((rows) => alive && setHistory(rows))
-      .catch(() => alive && setHistory([]))
-    return () => {
-      alive = false
-    }
-  }, [target])
 
   async function save(items: { role_id: string; date: string; value: string }[], source: string) {
     setBusy(true)
@@ -180,14 +166,6 @@ export function CellDialog({
         ) : (
           <p className="text-xl font-semibold">{target.value || '비어 있음'}</p>
         )}
-        <div className="border-t pt-4">
-          <h3 className="mb-3 text-base font-semibold">이 칸의 변경 이력</h3>
-          {history ? (
-            <ChangeTimeline changes={history} canRevert={editable} />
-          ) : (
-            <p className="text-muted-foreground text-base">불러오는 중</p>
-          )}
-        </div>
       </DialogContent>
     </Dialog>
   )

@@ -1,21 +1,10 @@
-import {
-  ArrowDown,
-  CalendarCheck,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  ListOrdered,
-  Plus,
-  Search,
-  Sparkles,
-  Users,
-} from 'lucide-react'
+import { ArrowDown, CalendarCheck, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import {
   actualDate,
+  anchorDate,
   buildGroups,
   type GridColumn,
   matchesQuery,
@@ -23,14 +12,12 @@ import {
   toCsv,
   valueMap,
 } from '@/entities/duty/model/grid'
-import { PERIOD_LABELS, type Period, periodFor, periodKind } from '@/entities/duty/model/period'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
 import { useAxisLock } from '@/shared/lib/use-axis-lock'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
-import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -58,16 +45,11 @@ export type DutyGridProps = {
   suggestions: Record<string, string[]>
   canEdit: boolean
   today: string
-  year: number
-  period: Period
   from: string
   to: string
   highlight?: string
   onOpenPanel?: (panel: 'pools' | 'rules') => void
-}
-
-function periodHref(base: string, year: number, period: Period) {
-  return `${base}?year=${year}&period=${period}`
+  onYearChange?: (year: number) => void
 }
 
 function columnOffset(scroller: HTMLElement, date: string) {
@@ -77,9 +59,28 @@ function columnOffset(scroller: HTMLElement, date: string) {
   return Math.max(th.offsetLeft - (first?.offsetWidth ?? 0), 0)
 }
 
+function leftmostDate(scroller: HTMLElement) {
+  const edge = scroller.scrollLeft + (scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0)
+  for (const th of scroller.querySelectorAll<HTMLElement>('th[data-date]'))
+    if (th.offsetLeft + th.offsetWidth > edge + 1) return th.dataset.date ?? null
+  return null
+}
+
+export function useVisibleYear(columns: GridColumn[], today: string) {
+  return useState(() => Number(anchorDate(columns, today).slice(0, 4)))
+}
+
+export function BoardTitle({ title, year }: { title: string; year: number }) {
+  return (
+    <>
+      {title}
+      <span className="text-muted-foreground ml-2 text-[0.6em] font-bold tabular-nums">{year}년</span>
+    </>
+  )
+}
+
 export function DutyGrid(props: DutyGridProps) {
-  const { boardId, roles, columns, canEdit, today, year, period, from, to, highlight = '' } = props
-  const base = canEdit ? `/roster/${boardId}/edit` : `/roster/${boardId}`
+  const { boardId, roles, columns, canEdit, today, from, to, highlight = '', onYearChange } = props
   const router = useRouter()
   const [pending, start] = useTransition()
   const editing = canEdit
@@ -100,6 +101,7 @@ export function DutyGrid(props: DutyGridProps) {
   const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
   const currentDate = columns.find((c) => c.date >= today)?.date ?? null
+  const anchor = anchorDate(columns, today)
   const searching = query.trim().length > 0
 
   const matchCount = useMemo(() => {
@@ -116,9 +118,9 @@ export function DutyGrid(props: DutyGridProps) {
 
   useEffect(() => {
     const el = scroller.current
-    if (!el || !currentDate) return
+    if (!el) return
     const target = el
-    const date = currentDate
+    const date = anchor
     target.dataset.scrollRestorationId = Math.random().toString(36).slice(2)
     target.scrollTop = 0
     target.scrollLeft = columnOffset(target, date) ?? 0
@@ -127,19 +129,22 @@ export function DutyGrid(props: DutyGridProps) {
       frame = 0
       const left = columnOffset(target, date)
       setAway(left !== null && Math.abs(target.scrollLeft - left) > 48)
+      const visible = leftmostDate(target)
+      if (visible) onYearChange?.(Number(visible.slice(0, 4)))
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(check)
     }
     target.addEventListener('scroll', onScroll, { passive: true })
+    frame = requestAnimationFrame(check)
     return () => {
       target.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(frame)
     }
-  }, [currentDate])
+  }, [anchor, onYearChange])
 
   function scrollToCurrent() {
-    const left = scroller.current && currentDate ? columnOffset(scroller.current, currentDate) : null
+    const left = scroller.current ? columnOffset(scroller.current, anchor) : null
     if (left !== null) scroller.current?.scrollTo({ left, behavior: 'smooth' })
   }
 
@@ -213,54 +218,12 @@ export function DutyGrid(props: DutyGridProps) {
     URL.revokeObjectURL(url)
   }
 
-  const kind = periodKind(period)
   const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8 lg:px-12">
-          <div className="flex items-center rounded-md border">
-            <Button asChild variant="ghost" size="icon" className="size-11" aria-label="이전">
-              <AppLink
-                href={periodHref(
-                  base,
-                  period === 'y' || period === 'q1' || period === 'h1' ? year - 1 : year,
-                  prevPeriod(period),
-                )}
-              >
-                <ChevronLeft />
-              </AppLink>
-            </Button>
-            <span className="min-w-28 text-center text-base font-semibold">
-              {year}년 {PERIOD_LABELS[period]}
-            </span>
-            <Button asChild variant="ghost" size="icon" className="size-11" aria-label="다음">
-              <AppLink
-                href={periodHref(
-                  base,
-                  period === 'y' || period === 'q4' || period === 'h2' ? year + 1 : year,
-                  nextPeriod(period),
-                )}
-              >
-                <ChevronRight />
-              </AppLink>
-            </Button>
-          </div>
-          <div className="flex rounded-md border p-0.5" role="group" aria-label="기간">
-            {(['q', 'h', 'y'] as const).map((k) => (
-              <AppLink
-                key={k}
-                href={periodHref(base, year, k === kind ? period : periodFor(k, `${year}-${today.slice(5)}`))}
-                className={cn(
-                  'flex h-10 items-center rounded px-3 text-base',
-                  k === kind ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground',
-                )}
-              >
-                {k === 'q' ? '분기' : k === 'h' ? '반기' : '1년'}
-              </AppLink>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-6">
           <div className="relative min-w-48 flex-1 sm:max-w-xs">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
@@ -280,7 +243,7 @@ export function DutyGrid(props: DutyGridProps) {
         </div>
       )}
       {editing && (
-        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-8 lg:px-12">
+        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-6">
           <span className="text-muted-foreground text-base">
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
@@ -320,7 +283,7 @@ export function DutyGrid(props: DutyGridProps) {
               disabled={drafts.length === 0 || pending}
               onClick={() => changeStatus(drafts, 'published')}
             >
-              보이는 기간 모두 공개 ({drafts.length}주)
+              공개 전 주 모두 공개 ({drafts.length}주)
             </Button>
           </div>
         </div>
@@ -342,11 +305,11 @@ export function DutyGrid(props: DutyGridProps) {
                 className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 p-0 text-left font-bold"
               >
                 <div className="grid *:[grid-area:1/1]">
-                  <div className={cn('flex h-11 items-center px-3 md:pl-8 lg:pl-12', away && 'invisible')}>역할</div>
+                  <div className={cn('flex h-11 items-center px-3 md:pl-6', away && 'invisible')}>역할</div>
                   <button
                     type="button"
                     onClick={scrollToCurrent}
-                    className={cn('press flex h-11 w-full items-center px-2 md:pl-7 lg:pl-11', !away && 'invisible')}
+                    className={cn('press flex h-11 w-full items-center px-2 md:pl-5', !away && 'invisible')}
                   >
                     <span className="bg-primary text-primary-foreground flex h-8 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(47_98_234/0.3)]">
                       <CalendarCheck className="size-4" aria-hidden />
@@ -401,7 +364,7 @@ export function DutyGrid(props: DutyGridProps) {
             {groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
-                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-8 lg:pl-12">
+                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-6">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
@@ -417,7 +380,7 @@ export function DutyGrid(props: DutyGridProps) {
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
-                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap md:pl-8 lg:pl-12">
+                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap md:pl-6">
                       {editing ? (
                         <div className="flex items-center gap-0.5">
                           <button
@@ -512,7 +475,7 @@ export function DutyGrid(props: DutyGridProps) {
         </table>
       </div>
       {canEdit && (
-        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-8 lg:px-12">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-6">
           <span className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
           </span>
@@ -552,20 +515,4 @@ function suggestionsFor(roleId: string, pools: Record<string, string[]>, values:
   }
   const used = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v)
   return [...new Set([...(pools[roleId] ?? []), ...used])]
-}
-
-const ORDER: Period[] = ['q1', 'q2', 'q3', 'q4']
-
-function prevPeriod(period: Period): Period {
-  if (period === 'y') return 'y'
-  if (period === 'h1') return 'h2'
-  if (period === 'h2') return 'h1'
-  return ORDER[(ORDER.indexOf(period) + 3) % 4]
-}
-
-function nextPeriod(period: Period): Period {
-  if (period === 'y') return 'y'
-  if (period === 'h1') return 'h2'
-  if (period === 'h2') return 'h1'
-  return ORDER[(ORDER.indexOf(period) + 1) % 4]
 }

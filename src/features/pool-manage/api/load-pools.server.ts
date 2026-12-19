@@ -9,19 +9,26 @@ import type { CandidateOption } from '../ui/candidate-picker'
 
 const KIND_HINTS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
 
+export async function listActiveCandidates(supabase: SupabaseClient, roleIds: string[], today: string) {
+  const { data, error } = await supabase
+    .from('duty_role_candidates')
+    .select('id, role_id, person_id, unit_id, label, position, people(name), units(unit_names(name, valid_from))')
+    .in('role_id', roleIds)
+    .lte('valid_from', today)
+    .or(`valid_to.is.null,valid_to.gte.${today}`)
+    .order('position')
+  if (error) throw error
+  return (data ?? []) as unknown as CandidateRow[]
+}
+
 export async function loadPools(supabase: SupabaseClient, today: string) {
   const roles = await listRoles(supabase, 'serving')
-  const [{ data }, { data: people }, { data: units }] = await Promise.all([
-    supabase
-      .from('duty_role_candidates')
-      .select('id, role_id, person_id, unit_id, label, position, people(name), units(unit_names(name, valid_from))')
-      .in(
-        'role_id',
-        roles.map((r) => r.id),
-      )
-      .lte('valid_from', today)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .order('position'),
+  const [candidates, { data: people }, { data: units }] = await Promise.all([
+    listActiveCandidates(
+      supabase,
+      roles.map((r) => r.id),
+      today,
+    ),
     supabase.from('people').select('id, name').eq('active', true).order('name'),
     supabase
       .from('units')
@@ -45,7 +52,7 @@ export async function loadPools(supabase: SupabaseClient, today: string) {
       name: p.name as string,
     })),
   ]
-  return { roles, options, candidates: (data ?? []) as unknown as CandidateRow[] }
+  return { roles, options, candidates }
 }
 
 export type PoolsData = Awaited<ReturnType<typeof loadPools>>

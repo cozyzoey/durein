@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import {
   actualDate,
@@ -51,11 +51,12 @@ export type DutyGridProps = {
   onYearChange?: (year: number) => void
 }
 
-function leftmostDate(scroller: HTMLElement) {
-  const edge = scroller.scrollLeft + (scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0)
-  for (const th of scroller.querySelectorAll<HTMLElement>('th[data-date]'))
-    if (th.offsetLeft + th.offsetWidth > edge + 1) return th.dataset.date ?? null
-  return null
+function measureColumns(scroller: HTMLElement) {
+  const sticky = scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0
+  return [...scroller.querySelectorAll<HTMLElement>('th[data-date]')].map((th) => ({
+    right: th.offsetLeft + th.offsetWidth - sticky,
+    year: Number(th.dataset.date?.slice(0, 4)),
+  }))
 }
 
 export function useVisibleYear(columns: GridColumn[], today: string) {
@@ -71,7 +72,7 @@ export function BoardTitle({ title, year }: { title: string; year: number }) {
   )
 }
 
-export function DutyGrid(props: DutyGridProps) {
+export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const { boardId, roles, columns, canEdit, today, from, to, highlight = '', onYearChange } = props
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -111,18 +112,30 @@ export function DutyGrid(props: DutyGridProps) {
     target.dataset.scrollRestorationId = Math.random().toString(36).slice(2)
     target.scrollTop = 0
     target.scrollLeft = 0
+    let measured = measureColumns(target)
+    let year = 0
     let frame = 0
     function check() {
       frame = 0
-      const visible = leftmostDate(target)
-      if (visible) onYearChange?.(Number(visible.slice(0, 4)))
+      const left = target.scrollLeft
+      const next = (measured.find((c) => c.right > left + 1) ?? measured.at(-1))?.year
+      if (next && next !== year) {
+        year = next
+        onYearChange?.(next)
+      }
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(check)
     }
+    const resize = new ResizeObserver(() => {
+      measured = measureColumns(target)
+      onScroll()
+    })
+    const table = target.querySelector('table')
+    if (table) resize.observe(table)
     target.addEventListener('scroll', onScroll, { passive: true })
-    frame = requestAnimationFrame(check)
     return () => {
+      resize.disconnect()
       target.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(frame)
     }
@@ -466,7 +479,7 @@ export function DutyGrid(props: DutyGridProps) {
       </Suspense>
     </div>
   )
-}
+})
 
 function suggestionsFor(roleId: string, pools: Record<string, string[]>, values: Map<string, DutyAssignment>) {
   const counts = new Map<string, number>()

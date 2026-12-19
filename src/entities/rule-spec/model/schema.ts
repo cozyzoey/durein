@@ -64,6 +64,7 @@ export type Calendar = {
   dates: string[]
   skip: string[]
   fixed?: Record<string, FixedCell>
+  only?: Record<string, string[]>
 }
 
 export type CarryIn = {

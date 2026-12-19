@@ -3,8 +3,8 @@ import '@tanstack/react-start/server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listAssignments, listDates, listRoles } from '@/entities/duty/api/queries'
-import { buildColumns } from '@/entities/duty/model/grid'
-import type { BoardId } from '@/entities/duty/model/types'
+import { buildColumns, SPECIAL_DAY_GROUP } from '@/entities/duty/model/grid'
+import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import {
   type CarryIn,
   type Calendar,
@@ -108,7 +108,7 @@ export async function buildInputs(
   }
 
   const dates = await listDates(supabase, boardId, from, to)
-  const columns = buildColumns(from, to, dates)
+  const columns = buildColumns(from, to, dates, boardId === 'serving')
   const published = new Set(columns.filter((c) => c.status === 'published').map((c) => c.date))
   const [history, current, frozen, { data: changeRows }] = await Promise.all([
     listAssignments(supabase, roleIds, addDays(from, -364), addDays(from, -1)),
@@ -178,7 +178,13 @@ export async function buildInputs(
     dates: columns.map((c) => c.date),
     skip: dates.filter((d) => d.skip).map((d) => d.date),
     fixed,
+    only: boardId === 'serving' ? specialDayRoles(columns, roles) : undefined,
   }
   const issues = findIssues(frozen, pools, roster.names)
   return { roles, roster, calendar, carryIn, columns, published: [...published], current, issues }
+}
+
+function specialDayRoles(columns: { date: string; special: boolean }[], roles: DutyRole[]) {
+  const roleIds = roles.filter((r) => r.group_name === SPECIAL_DAY_GROUP).map((r) => r.id)
+  return Object.fromEntries(columns.filter((c) => c.special).map((c) => [c.date, roleIds]))
 }

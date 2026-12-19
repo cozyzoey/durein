@@ -49,7 +49,7 @@ export async function loadBoard(
   return {
     boardId: board,
     roles,
-    columns: buildColumns(from, to, dates),
+    columns: buildColumns(from, to, dates, board === 'serving'),
     assignments,
     changedKeys: changed.map((c) => cellKey(c.role_id, c.date)),
     suggestions,

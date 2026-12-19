@@ -6,9 +6,32 @@ export type GridColumn = { date: string; status: 'draft' | 'published'; label: s
 
 export type GridGroup = { name: string; roles: DutyRole[]; dayOffset: number }
 
-export function buildColumns(from: string, to: string, dates: DutyDate[]): GridColumn[] {
+export const SPECIAL_DAY_GROUP = '낮예배'
+
+const HOLIDAYS = [
+  { day: '12-25', label: '성탄예배' },
+  { day: '12-31', label: '송구영신예배' },
+]
+
+export function holidaysBetween(from: string, to: string) {
+  const result = new Map<string, string>()
+  for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
+    for (const { day, label } of HOLIDAYS) {
+      const date = `${year}-${day}`
+      if (from <= date && date <= to) result.set(date, label)
+    }
+  }
+  return result
+}
+
+export function buildColumns(from: string, to: string, dates: DutyDate[], withHolidays = false): GridColumn[] {
   const byDate = new Map(dates.map((d) => [d.date, d]))
-  const all = new Set([...sundaysBetween(from, to), ...dates.filter((d) => !d.skip).map((d) => d.date)])
+  const holidays = withHolidays ? holidaysBetween(from, to) : new Map<string, string>()
+  const all = new Set([
+    ...sundaysBetween(from, to),
+    ...holidays.keys(),
+    ...dates.filter((d) => !d.skip).map((d) => d.date),
+  ])
   return [...all]
     .sort()
     .filter((date) => !byDate.get(date)?.skip)
@@ -17,7 +40,7 @@ export function buildColumns(from: string, to: string, dates: DutyDate[]): GridC
       return {
         date,
         status: meta?.status ?? 'draft',
-        label: meta?.label ?? null,
+        label: meta?.label ?? holidays.get(date) ?? null,
         special: weekday(date) !== 0,
       }
     })

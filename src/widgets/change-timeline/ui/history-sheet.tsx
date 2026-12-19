@@ -1,4 +1,5 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { History } from 'lucide-react'
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react'
 
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
@@ -66,5 +67,18 @@ export function HistorySheet({ board, trigger }: { board: BoardId; trigger: Reac
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+export function HistoryButton(props: ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
+    >
+      <History className="size-5.5" aria-hidden />
+      <span className="max-md:sr-only">변경 이력</span>
+    </button>
   )
 }

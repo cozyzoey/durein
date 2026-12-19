@@ -9,7 +9,7 @@ import { DisplayNameForm } from '@/features/profile/ui/display-name-form'
 import { pageHead } from '@/shared/lib/head'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadMe = createServerFn().handler(async () => {
   const { supabase, viewer } = await guardPage('/me', 'member')
@@ -37,9 +37,9 @@ function MePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl">
+    <main className="w-full pb-10">
       <PageHeader title="내 정보" description={viewer.email} />
-      <div className="flex flex-col gap-6 px-4 lg:px-8">
+      <PageBody className="flex flex-col gap-6 [&>*]:max-w-xl">
         <div className="flex items-center gap-2 text-base">
           권한 {viewer.role && <Badge variant="secondary">{ROLE_LABELS[viewer.role]}</Badge>}
         </div>
@@ -57,7 +57,7 @@ function MePage() {
           </form>
         )}
         <DisplayNameForm initial={viewer.displayName} />
-      </div>
+      </PageBody>
     </main>
   )
 }

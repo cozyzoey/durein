@@ -10,7 +10,7 @@ import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 import { Textarea } from '@/shared/ui/textarea'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -56,70 +56,72 @@ function FeedbackPage() {
   const items = Route.useLoaderData()
   const save = useFormAction(updateFeedback)
   return (
-    <main className="mx-auto w-full max-w-3xl pb-10">
+    <main className="w-full pb-10">
       <PageHeader title="받은 의견" />
-      <div className="flex flex-wrap gap-2 px-4 pb-4 lg:px-8">
-        <AppLink href="/settings/feedback" className="flex h-11 items-center rounded-full border px-4 text-base">
-          전체
-        </AppLink>
-        {Object.entries(STATUS_LABELS).map(([key, label]) => (
-          <AppLink
-            key={key}
-            href={`/settings/feedback?status=${key}`}
-            className="flex h-11 items-center rounded-full border px-4 text-base"
-          >
-            {label}
+      <PageBody className="flex max-w-3xl flex-col">
+        <div className="flex flex-wrap gap-2 pb-4">
+          <AppLink href="/settings/feedback" className="flex h-11 items-center rounded-full border px-4 text-base">
+            전체
           </AppLink>
-        ))}
-      </div>
-      <ul className="flex flex-col gap-4 px-4 lg:px-8">
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-3 rounded-lg border p-4">
-            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-base">
-              <Badge variant={item.status === 'new' ? 'default' : 'secondary'}>{STATUS_LABELS[item.status]}</Badge>
-              {formatDateTime(item.created_at)} · {item.page_url ?? '-'} · {item.user_id ? '로그인 사용자' : '익명'}
-            </div>
-            <p className="text-base whitespace-pre-wrap">{item.content}</p>
-            <form action={save} className="flex flex-col gap-2">
-              <input type="hidden" name="id" value={item.id} />
-              <div className="flex flex-wrap gap-2">
-                <select
-                  name="status"
-                  defaultValue={item.status}
-                  className="bg-background h-11 rounded-md border px-2 text-base"
-                  aria-label="상태"
-                >
-                  {Object.entries(STATUS_LABELS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <Input
-                  name="tags"
-                  defaultValue={item.tags.join(', ')}
-                  placeholder="태그 (쉼표로 구분)"
-                  className="h-11 flex-1 text-base"
-                  aria-label="태그"
-                />
+          {Object.entries(STATUS_LABELS).map(([key, label]) => (
+            <AppLink
+              key={key}
+              href={`/settings/feedback?status=${key}`}
+              className="flex h-11 items-center rounded-full border px-4 text-base"
+            >
+              {label}
+            </AppLink>
+          ))}
+        </div>
+        <ul className="flex flex-col gap-4">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-3 rounded-lg border p-4">
+              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-base">
+                <Badge variant={item.status === 'new' ? 'default' : 'secondary'}>{STATUS_LABELS[item.status]}</Badge>
+                {formatDateTime(item.created_at)} · {item.page_url ?? '-'} · {item.user_id ? '로그인 사용자' : '익명'}
               </div>
-              <Textarea
-                name="admin_note"
-                defaultValue={item.admin_note ?? ''}
-                placeholder="관리자 메모"
-                className="text-base"
-                rows={2}
-              />
-              <Button type="submit" variant="outline" className="h-11 self-start text-base">
-                저장
-              </Button>
-            </form>
-          </li>
-        ))}
-        {items.length === 0 && (
-          <li className="text-muted-foreground py-10 text-center text-base">받은 의견이 없어요.</li>
-        )}
-      </ul>
+              <p className="text-base whitespace-pre-wrap">{item.content}</p>
+              <form action={save} className="flex flex-col gap-2">
+                <input type="hidden" name="id" value={item.id} />
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    name="status"
+                    defaultValue={item.status}
+                    className="bg-background h-11 rounded-md border px-2 text-base"
+                    aria-label="상태"
+                  >
+                    {Object.entries(STATUS_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    name="tags"
+                    defaultValue={item.tags.join(', ')}
+                    placeholder="태그 (쉼표로 구분)"
+                    className="h-11 flex-1 text-base"
+                    aria-label="태그"
+                  />
+                </div>
+                <Textarea
+                  name="admin_note"
+                  defaultValue={item.admin_note ?? ''}
+                  placeholder="관리자 메모"
+                  className="text-base"
+                  rows={2}
+                />
+                <Button type="submit" variant="outline" className="h-11 self-start text-base">
+                  저장
+                </Button>
+              </form>
+            </li>
+          ))}
+          {items.length === 0 && (
+            <li className="text-muted-foreground py-10 text-center text-base">받은 의견이 없어요.</li>
+          )}
+        </ul>
+      </PageBody>
     </main>
   )
 }

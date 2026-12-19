@@ -27,7 +27,7 @@ export function CandidatePicker({ roleId, options }: { roleId: string; options: 
     <div className="flex flex-col gap-1">
       <EntityPicker
         options={options}
-        label="추가할 후보"
+        label="추가할 담당자"
         placeholder="사람이나 팀·부서 이름으로 찾기"
         disabled={pending}
         onPick={(option) => submit(option.kind, option.id, option.name)}

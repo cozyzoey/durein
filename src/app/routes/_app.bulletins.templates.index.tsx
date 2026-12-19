@@ -6,7 +6,7 @@ import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { NewTemplateButton, TemplateList } from '@/features/bulletin-template/ui/template-list'
 import { pageHead } from '@/shared/lib/head'
 import { DesktopOnly } from '@/shared/ui/desktop-only'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadTemplates = createServerFn().handler(async () => {
   const { supabase } = await guardPage('/bulletins/templates', 'editor')
@@ -22,15 +22,15 @@ export const Route = createFileRoute('/_app/bulletins/templates/')({
 function TemplatesPage() {
   return (
     <DesktopOnly backHref="/bulletins">
-      <main className="mx-auto w-full max-w-3xl">
+      <main className="w-full">
         <PageHeader
           title="주보 템플릿"
           description="인쇄 용지에 맞춘 배치를 저장해 두고 골라 써요. 내용은 주보마다 따로 넣어요."
           actions={<NewTemplateButton />}
         />
-        <div className="px-8 pb-10">
+        <PageBody className="pb-10">
           <TemplateList templates={Route.useLoaderData()} />
-        </div>
+        </PageBody>
       </main>
     </DesktopOnly>
   )

@@ -9,9 +9,8 @@ import { RosterNoticeBanner } from '@/features/rule-run/ui/roster-notice'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
-import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
-import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
+import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyGrid } from '@/widgets/duty-grid/ui/duty-grid'
 
 const loadEditableBoard = createServerFn()
@@ -40,20 +39,13 @@ export const Route = createFileRoute('/_app/roster/$board/edit')({
 function RosterEditPage() {
   const data = Route.useLoaderData()
   return (
-    <main className="flex min-h-0 w-full flex-1 flex-col">
+    <main className="mx-auto flex min-h-0 w-full max-w-320 flex-1 flex-col">
       <PageHeader
-        title={`${BOARD_LABELS[data.boardId]} 편집`}
-        description="칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 편집자에게만 보여요."
+        title={BOARD_LABELS[data.boardId]}
+        className="flex-nowrap gap-x-1 md:gap-x-2"
         actions={
           <>
-            <HistorySheet
-              board={data.boardId}
-              trigger={
-                <Button variant="outline" className="h-11 text-base">
-                  변경 이력
-                </Button>
-              }
-            />
+            <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
             <ModeToggle editing href={`/roster/${data.boardId}`} />
           </>
         }

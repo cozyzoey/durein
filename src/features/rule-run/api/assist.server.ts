@@ -96,7 +96,6 @@ const SYSTEM_PROMPT = `너는 두레교회 앱 "두레인"의 도우미다. 지�
 const proposeTool = {
   name: 'propose_rules',
   description: '배정 규칙 전체를 제안한다. 화면에 제안 카드와 미리보기가 표시되고, 사용자가 확인한 뒤 저장한다.',
-  strict: true,
   input_schema: toolInputSchema(proposalSchema),
 } satisfies Anthropic.Beta.BetaTool
 
@@ -113,7 +112,6 @@ const changesTool = {
   name: 'propose_changes',
   description:
     '표의 칸, 후보, 공개 상태, 날짜, 역할을 바로 고치는 변경을 제안한다. 화면에 바뀌는 내용 카드가 표시되고, 사용자가 적용을 눌러야 반영된다.',
-  strict: true,
   input_schema: toolInputSchema(changesSchema),
 } satisfies Anthropic.Beta.BetaTool
 

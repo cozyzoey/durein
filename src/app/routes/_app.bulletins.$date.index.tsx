@@ -18,6 +18,7 @@ import { pageHead } from '@/shared/lib/head'
 import { createPublicClient } from '@/shared/lib/supabase/server'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
+import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { BulletinDatePicker } from '@/widgets/bulletin-reader/ui/date-picker'
 import { BulletinReader, type ReaderDuty } from '@/widgets/bulletin-reader/ui/bulletin-reader'
 
@@ -97,7 +98,24 @@ function BulletinPage() {
 
   return (
     <main className="w-full pb-6">
-      <BulletinDatePicker date={date} dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()} />
+      <BulletinDatePicker
+        date={date}
+        dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()}
+        actions={
+          viewer.isEditor && (
+            <>
+              <Button
+                asChild
+                variant="ghost"
+                className="press text-muted-foreground h-12 rounded-xl px-4 text-[17px] font-semibold"
+              >
+                <AppLink href="/bulletins">주보 관리</AppLink>
+              </Button>
+              <ModeToggle editing={false} href={`/bulletins/${date}/edit`} />
+            </>
+          )
+        }
+      />
       {version ? (
         <BulletinReader
           key={version.id}
@@ -113,9 +131,6 @@ function BulletinPage() {
       )}
       {viewer.isEditor && (
         <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4 md:max-w-320 md:px-8 lg:px-12">
-          <Button asChild className="press h-11 rounded-xl text-base max-md:hidden">
-            <AppLink href={`/bulletins/${date}/edit`}>수정</AppLink>
-          </Button>
           <Button asChild variant="secondary" className="press h-11 rounded-xl text-base">
             <AppLink href={`/bulletins/${date}/history`}>발행 이력</AppLink>
           </Button>

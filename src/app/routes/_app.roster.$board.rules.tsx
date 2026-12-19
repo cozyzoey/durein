@@ -10,7 +10,7 @@ import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadRules = createServerFn()
   .validator((board: BoardId) => board)
@@ -53,7 +53,9 @@ function RulesPage() {
           </Button>
         }
       />
-      <RuleWorkspace boardId={board} roles={roles} specs={specs} defaultFrom={defaultFrom} defaultTo={defaultTo} />
+      <PageBody>
+        <RuleWorkspace boardId={board} roles={roles} specs={specs} defaultFrom={defaultFrom} defaultTo={defaultTo} />
+      </PageBody>
     </main>
   )
 }

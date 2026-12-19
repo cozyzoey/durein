@@ -1,12 +1,11 @@
-import { AppLink } from '@/shared/ui/app-link'
 import { cn } from '@/shared/lib/utils'
+import { AppLink } from '@/shared/ui/app-link'
 
-import { type ShellNavItem, useIsActive } from './nav-links'
+import { type ShellNavItem, useActiveHref } from './nav-links'
 
 export function MobileNav({ items }: { items: ShellNavItem[] }) {
-  const isActive = useIsActive()
-  const primary = items.filter((item) => item.primary)
-  const index = primary.findIndex((item) => isActive(item.match))
+  const active = useActiveHref(items)
+  const index = items.findIndex((item) => item.href === active)
   return (
     <nav className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 rounded-full bg-white/70 p-1 shadow-[0_0_0_0.5px_rgb(25_31_40/0.08),0_2px_12px_rgb(25_31_40/0.08)] backdrop-blur-[2px] backdrop-saturate-[1.8] md:hidden">
       <span
@@ -17,7 +16,7 @@ export function MobileNav({ items }: { items: ShellNavItem[] }) {
         )}
         style={{ translate: `${Math.max(index, 0) * 100}% 0` }}
       />
-      {primary.map((item, i) => (
+      {items.map((item, i) => (
         <AppLink
           key={item.href}
           href={item.href}

@@ -7,8 +7,9 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  MessagesSquare,
   Newspaper,
-  Settings,
+  ShieldCheck,
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -23,6 +24,7 @@ import { PUBLIC_CACHE } from '@/shared/config/cache'
 import { pageHead } from '@/shared/lib/head'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
+import { PageBody, PageHeader } from '@/shared/ui/page-header'
 import { HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 
 export const Route = createFileRoute('/_app/more')({
@@ -92,11 +94,9 @@ function MorePage() {
   )
 
   return (
-    <main className="mx-auto w-full max-w-lg pb-8 md:max-w-260 md:px-4 lg:px-8">
-      <h1 className="px-4 pt-5 pb-2 text-[28px] font-extrabold tracking-tight md:pt-8 md:pb-4 md:text-[34px] lg:text-[40px]">
-        전체
-      </h1>
-      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-x-10">
+    <main className="w-full pb-8">
+      <PageHeader title="전체" className="max-md:max-w-lg" />
+      <PageBody className="flex max-w-lg flex-col px-0 md:grid md:max-w-320 md:grid-cols-2 md:items-start md:gap-x-10 md:px-4 lg:px-8">
         <div className="flex flex-col">
           {viewer.userId ? (
             <AppLink href="/me" className="press enter flex items-center gap-3.5 px-4 py-5">
@@ -129,8 +129,23 @@ function MorePage() {
               />
               <HistoryRow board="serving" />
               <HistoryRow board="volunteer" />
-              <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
-              <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+              {viewer.isAdmin && (
+                <>
+                  <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
+                  <LinkRow
+                    href="/settings/members"
+                    icon={<ShieldCheck />}
+                    tone="bg-muted text-muted-foreground"
+                    label="계정과 권한"
+                  />
+                  <LinkRow
+                    href="/settings/feedback"
+                    icon={<MessagesSquare />}
+                    tone="bg-muted text-muted-foreground"
+                    label="받은 의견"
+                  />
+                </>
+              )}
             </section>
           )}
         </div>
@@ -167,7 +182,7 @@ function MorePage() {
               </AppLink>
             ))}
         </section>
-      </div>
+      </PageBody>
     </main>
   )
 }

@@ -1,4 +1,13 @@
-import { CalendarDays, HandHeart, LayoutGrid, type LucideIcon, Newspaper, Settings, Users } from 'lucide-react'
+import {
+  CalendarDays,
+  HandHeart,
+  LayoutGrid,
+  type LucideIcon,
+  MessagesSquare,
+  Newspaper,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 
 export type NavItem = {
   href: string
@@ -14,8 +23,23 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/roster/serving', label: '섬김표', icon: CalendarDays, match: /^\/roster\/serving(\/|$)/ },
   { href: '/roster/volunteer', label: '봉사표', icon: HandHeart, match: /^\/roster\/volunteer(\/|$)/ },
   { href: '/more', label: '전체', icon: LayoutGrid, match: /^\/more$/, only: 'mobile' },
-  { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, minRole: 'editor', only: 'desktop' },
-  { href: '/settings', label: '설정', icon: Settings, match: /^\/settings(\/|$)/, minRole: 'admin', only: 'desktop' },
+  { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, minRole: 'admin', only: 'desktop' },
+  {
+    href: '/settings/members',
+    label: '계정과 권한',
+    icon: ShieldCheck,
+    match: /^\/settings\/members$/,
+    minRole: 'admin',
+    only: 'desktop',
+  },
+  {
+    href: '/settings/feedback',
+    label: '받은 의견',
+    icon: MessagesSquare,
+    match: /^\/settings\/feedback$/,
+    minRole: 'admin',
+    only: 'desktop',
+  },
 ]
 
 export function activeHref(items: { href: string; match: RegExp }[], pathname: string) {

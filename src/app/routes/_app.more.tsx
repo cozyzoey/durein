@@ -7,8 +7,9 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  MessagesSquare,
   Newspaper,
-  Settings,
+  ShieldCheck,
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -128,9 +129,22 @@ function MorePage() {
               />
               <HistoryRow board="serving" />
               <HistoryRow board="volunteer" />
-              <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
               {viewer.isAdmin && (
-                <LinkRow href="/settings" icon={<Settings />} tone="bg-muted text-muted-foreground" label="설정" />
+                <>
+                  <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
+                  <LinkRow
+                    href="/settings/members"
+                    icon={<ShieldCheck />}
+                    tone="bg-muted text-muted-foreground"
+                    label="계정과 권한"
+                  />
+                  <LinkRow
+                    href="/settings/feedback"
+                    icon={<MessagesSquare />}
+                    tone="bg-muted text-muted-foreground"
+                    label="받은 의견"
+                  />
+                </>
               )}
             </section>
           )}

@@ -17,7 +17,9 @@ describe('activeHref', () => {
     ['/roster/serving/rules', '/roster/serving'],
     ['/roster/volunteer/edit', '/roster/volunteer'],
     ['/people/units', '/people'],
-    ['/settings/duty-pools', '/settings'],
+    ['/settings/duty-pools', undefined],
+    ['/settings/members', '/settings/members'],
+    ['/settings/feedback', '/settings/feedback'],
     ['/me', undefined],
   ])('데스크톱 %s → %s', (path, href) => {
     expect(activeHref(desktop, path)).toBe(href)

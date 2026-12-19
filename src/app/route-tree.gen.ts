@@ -33,6 +33,7 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.ind
 import { Route as AppSettingsDutyPoolsRouteImport } from './routes/_app.settings.duty-pools'
 import { Route as AppSettingsFeedbackRouteImport } from './routes/_app.settings.feedback'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app.settings.members'
+import { Route as ApiCronRosterRouteImport } from './routes/api.cron.roster'
 import { Route as BulletinsDateEditRouteImport } from './routes/bulletins_.$date.edit'
 import { Route as BulletinsTemplatesTemplateIdRouteImport } from './routes/bulletins_.templates.$templateId'
 import { Route as PrintDraftBulletinIdRouteImport } from './routes/print.draft.$bulletinId'
@@ -162,6 +163,11 @@ const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
   path: '/settings/members',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiCronRosterRoute = ApiCronRosterRouteImport.update({
+  id: '/api/cron/roster',
+  path: '/api/cron/roster',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BulletinsDateEditRoute = BulletinsDateEditRouteImport.update({
   id: '/bulletins_/$date/edit',
   path: '/bulletins/$date/edit',
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/api/cron/roster': typeof ApiCronRosterRoute
   '/bulletins/$date/edit': typeof BulletinsDateEditRoute
   '/bulletins/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByTo {
   '/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/api/cron/roster': typeof ApiCronRosterRoute
   '/bulletins/$date/edit': typeof BulletinsDateEditRoute
   '/bulletins/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/_app/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/_app/settings/feedback': typeof AppSettingsFeedbackRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/api/cron/roster': typeof ApiCronRosterRoute
   '/bulletins_/$date/edit': typeof BulletinsDateEditRoute
   '/bulletins_/templates/$templateId': typeof BulletinsTemplatesTemplateIdRoute
   '/print/draft/$bulletinId': typeof PrintDraftBulletinIdRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/settings/duty-pools'
     | '/settings/feedback'
     | '/settings/members'
+    | '/api/cron/roster'
     | '/bulletins/$date/edit'
     | '/bulletins/templates/$templateId'
     | '/print/draft/$bulletinId'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/settings/duty-pools'
     | '/settings/feedback'
     | '/settings/members'
+    | '/api/cron/roster'
     | '/bulletins/$date/edit'
     | '/bulletins/templates/$templateId'
     | '/print/draft/$bulletinId'
@@ -403,6 +414,7 @@ export interface FileRouteTypes {
     | '/_app/settings/duty-pools'
     | '/_app/settings/feedback'
     | '/_app/settings/members'
+    | '/api/cron/roster'
     | '/bulletins_/$date/edit'
     | '/bulletins_/templates/$templateId'
     | '/print/draft/$bulletinId'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   BDateRoute: typeof BDateRoute
   PrintVersionIdRoute: typeof PrintVersionIdRoute
   BIndexRoute: typeof BIndexRoute
+  ApiCronRosterRoute: typeof ApiCronRosterRoute
   BulletinsDateEditRoute: typeof BulletinsDateEditRoute
   BulletinsTemplatesTemplateIdRoute: typeof BulletinsTemplatesTemplateIdRoute
   PrintDraftBulletinIdRoute: typeof PrintDraftBulletinIdRoute
@@ -605,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsMembersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/cron/roster': {
+      id: '/api/cron/roster'
+      path: '/api/cron/roster'
+      fullPath: '/api/cron/roster'
+      preLoaderRoute: typeof ApiCronRosterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bulletins_/$date/edit': {
       id: '/bulletins_/$date/edit'
       path: '/bulletins/$date/edit'
@@ -739,6 +759,7 @@ const rootRouteChildren: RootRouteChildren = {
   BDateRoute: BDateRoute,
   PrintVersionIdRoute: PrintVersionIdRoute,
   BIndexRoute: BIndexRoute,
+  ApiCronRosterRoute: ApiCronRosterRoute,
   BulletinsDateEditRoute: BulletinsDateEditRoute,
   BulletinsTemplatesTemplateIdRoute: BulletinsTemplatesTemplateIdRoute,
   PrintDraftBulletinIdRoute: PrintDraftBulletinIdRoute,

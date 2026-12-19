@@ -4,24 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS, type BoardId } from '@/entities/duty/model/types'
-import { ENGINE_VERSION, ruleSpecSchema } from '@/entities/rule-spec/model/schema'
 import { addDays, addMonths, seoulToday } from '@/shared/lib/dates'
 import { createAdminClient } from '@/shared/lib/supabase/admin.server'
 
-import { refColumns } from '../model/ref-columns'
-import { previewSpec } from './preview.server'
+import { planWrites, recordRun, runAgent } from './agent.server'
 import { lastFilledDate } from './roster-notice.server'
 
 async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: string) {
-  const { data: specRow } = await supabase
-    .from('rule_specs')
-    .select('id, spec')
-    .eq('board_id', boardId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  const spec = ruleSpecSchema.safeParse(specRow?.spec)
-  if (!specRow || !spec.success) return { boardId, filled: 0, skipped: '저장된 규칙 없음' }
   const roles = await listRoles(supabase, boardId)
   const lastFilled = await lastFilledDate(
     supabase,
@@ -32,35 +21,39 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
   const to = addDays(addMonths(today, 3), -1)
   if (from > to) return { boardId, filled: 0 }
 
-  const preview = await previewSpec(supabase, { boardId, spec: spec.data, from, to, seed: '' })
-  if (!preview.ok) return { boardId, filled: 0, skipped: preview.message }
-  const taken = new Set(preview.current.map((c) => `${c.role_id}|${c.date}`))
-  const published = new Set(preview.published)
-  const items = preview.table
-    .filter((cell) => !cell.fixed && !published.has(cell.date) && !taken.has(`${cell.roleId}|${cell.date}`))
-    .map((cell) => ({ role_id: cell.roleId, date: cell.date, value: cell.value, ...refColumns(cell.ref) }))
+  const run = await runAgent(supabase, { boardId, from, to, replace: false, today })
+  if (!run.ok) return { boardId, filled: 0, skipped: run.message }
+  const items = planWrites(run.base, run.cells, false)
   if (items.length === 0) return { boardId, filled: 0 }
   const { data: changeSet, error } = await supabase.rpc('set_assignments', {
     p_items: items,
-    p_source: 'rule',
-    p_reason: '주간 자동 생성',
+    p_source: 'ai',
+    p_reason: '주간 자동 배정',
   })
   if (error) throw error
-  await supabase.from('generation_runs').insert({
-    rule_spec_id: specRow.id,
-    board_id: boardId,
-    range_from: from,
-    range_to: to,
-    roster: preview.snapshot.roster,
-    calendar: preview.snapshot.calendar,
-    carry_in: preview.snapshot.carryIn,
-    seed: preview.seed,
-    engine_version: ENGINE_VERSION,
-    result: preview.table,
-    warnings: preview.warnings,
-    applied_change_set: changeSet,
+  const published = run.issues.length === 0
+  if (published) {
+    const now = new Date().toISOString()
+    const dates = [...new Set(items.map((item) => item.date))]
+    const { error: publishError } = await supabase.from('duty_dates').upsert(
+      dates.map((date) => ({ board_id: boardId, date, status: 'published', published_at: now })),
+      { onConflict: 'board_id,date' },
+    )
+    if (publishError) throw publishError
+  }
+  await recordRun(supabase, {
+    boardId,
+    docId: run.docId,
+    from,
+    to,
+    cells: run.cells,
+    issues: run.issues,
+    notes: run.notes,
+    changeSet: changeSet as string,
+    published,
+    createdBy: null,
   })
-  return { boardId, filled: items.length }
+  return { boardId, filled: items.length, published, issues: run.issues.length }
 }
 
 async function pruneOld(supabase: SupabaseClient, today: string) {

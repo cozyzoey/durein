@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { BoardId } from '@/entities/duty/model/types'
-import type { RuleSpec } from '@/entities/rule-spec/model/schema'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Markdown } from '@/shared/ui/markdown'
@@ -11,26 +10,21 @@ import type { AssistEvent } from '../api/assist.server'
 import type { ChangeSet } from '../model/changes'
 import { ChangesCard, changeLines } from './changes-card'
 
-type Proposal = Extract<AssistEvent, { type: 'proposal' }>
 export type ChatMessage = {
   role: 'user' | 'assistant'
   text: string
-  proposal?: Proposal
   changes?: ChangeSet
   applied?: boolean
   error?: string
 }
 
-export type Adoption = { spec: RuleSpec; summary: string; prompt: string; messages: ChatMessage[] }
-
 const EXAMPLES = [
-  '기도는 사회 다음 사람이 맡게 해 줘',
+  '규칙 문서에 무엇을 적으면 돼?',
   '다음 주 반주를 다음다음 주 반주와 바꿔 줘',
   '다음 달 반주는 누구야?',
 ]
 
 function historyText(message: ChatMessage) {
-  if (message.proposal) return `${message.text}\n\n[제안한 규칙]\n${message.proposal.summary}`
   if (message.changes) {
     return `${message.text}\n\n[제안한 변경, ${message.applied ? '사용자가 적용함' : '아직 적용 안 함'}]\n${changeLines(message.changes).join('\n')}`
   }
@@ -39,17 +33,11 @@ function historyText(message: ChatMessage) {
 
 export function RuleChat({
   boardId,
-  spec,
-  onAdopt,
-  adoptLabel = '이 규칙으로 바꾸고 미리 보기',
   inSheet = false,
   initialMessages = [],
   onMessagesChange,
 }: {
   boardId: BoardId
-  spec: RuleSpec | null
-  onAdopt: (adoption: Adoption) => void
-  adoptLabel?: string
   inSheet?: boolean
   initialMessages?: ChatMessage[]
   onMessagesChange?: (messages: ChatMessage[]) => void
@@ -77,10 +65,7 @@ export function RuleChat({
   async function send(text: string) {
     const question = text.trim()
     if (!question || streaming) return
-    const history = [
-      ...messages.filter((m) => m.text || m.proposal || m.changes),
-      { role: 'user' as const, text: question },
-    ]
+    const history = [...messages.filter((m) => m.text || m.changes), { role: 'user' as const, text: question }]
     setMessages([...messages, { role: 'user', text: question }, { role: 'assistant', text: '' }])
     setInput('')
     setStreaming(true)
@@ -92,7 +77,6 @@ export function RuleChat({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           boardId,
-          spec,
           messages: history.slice(-30).map((m) => ({ role: m.role, text: historyText(m).slice(0, 4000) })),
         }),
         signal: controller.signal,
@@ -114,7 +98,6 @@ export function RuleChat({
           if (!line.trim()) continue
           const event = JSON.parse(line) as AssistEvent
           if (event.type === 'text') updateLast((m) => ({ ...m, text: m.text + event.text }))
-          else if (event.type === 'proposal') updateLast((m) => ({ ...m, proposal: event }))
           else if (event.type === 'changes') updateLast((m) => ({ ...m, changes: event.changes }))
           else if (event.type === 'error') updateLast((m) => ({ ...m, error: event.message }))
         }
@@ -127,23 +110,12 @@ export function RuleChat({
     }
   }
 
-  function adopt(index: number) {
-    const proposal = messages[index].proposal
-    if (!proposal) return
-    const prompt = messages
-      .slice(0, index)
-      .filter((m) => m.role === 'user')
-      .map((m) => m.text)
-      .join('\n')
-    onAdopt({ spec: proposal.spec, summary: proposal.summary, prompt, messages })
-  }
-
   return (
     <section className={cn('flex flex-col gap-3', inSheet ? 'min-h-0 flex-1 p-4' : 'rounded-lg border p-4')}>
       {!inSheet && <h2 className="text-lg font-semibold">도우미</h2>}
       <p className="text-muted-foreground text-base">
-        규칙을 말로 설명하면 규칙을 제안해요. 칸, 후보, 공개, 역할도 말로 고칠 수 있어요. 바뀌는 내용을 먼저 보여 주고,
-        적용을 눌러야 반영돼요. 이름은 가려서 보내요.
+        배정을 묻거나 칸, 후보, 공개, 역할을 말로 고칠 수 있어요. 바뀌는 내용을 먼저 보여 주고, 적용을 눌러야 반영돼요.
+        이름은 가려서 보내요.
       </p>
 
       {messages.length > 0 && (
@@ -173,22 +145,6 @@ export function RuleChat({
                 index === messages.length - 1 && (
                   <p className="text-muted-foreground animate-pulse">생각하는 중이에요</p>
                 )}
-              {message.proposal && (
-                <div className="bg-background flex flex-col gap-2 rounded-md border p-3">
-                  <p className="font-medium">제안한 규칙</p>
-                  <p className="whitespace-pre-line">{message.proposal.summary}</p>
-                  {message.proposal.unsupported.length > 0 && (
-                    <ul className="bg-highlight/40 flex flex-col gap-1 rounded-md p-2">
-                      {message.proposal.unsupported.map((item, i) => (
-                        <li key={i}>지원하지 않아 빠진 규칙: {item}</li>
-                      ))}
-                    </ul>
-                  )}
-                  <Button className="h-11 text-base" onClick={() => adopt(index)} disabled={streaming}>
-                    {adoptLabel}
-                  </Button>
-                </div>
-              )}
               {message.changes && (
                 <ChangesCard
                   boardId={boardId}
@@ -238,7 +194,7 @@ export function RuleChat({
               send(input)
             }
           }}
-          placeholder="예: 성가대 반주는 세 사람이 차례로 돌아가고, 첫째 주는 오르간 담당이 맡아요"
+          placeholder="예: 다음 주 반주를 다음다음 주 반주와 바꿔 줘"
           className="min-h-11 flex-1 text-base"
           maxLength={4000}
           aria-label="도우미에게 보낼 내용"

@@ -16,7 +16,8 @@
 - TanStack Start (Vite, Nitro) + TanStack Router + React 19 + TypeScript
 - Tailwind CSS 4 + shadcn/ui (`@/shared/ui`), 주보 인쇄면은 CSS Modules(mm, pt 단위)
 - Supabase (Postgres, Auth, Storage) + `@supabase/ssr`
-- dnd-kit (블록 이동), Tiptap (본문 서식), zod, rrule
+- dnd-kit (블록 이동), Tiptap (본문 서식), zod
+- 섬김표·봉사표 배정: 규칙 문서(`rule_documents`)를 Claude가 읽고 배정, 코드 검사기(`features/rule-run/model/agent-check.ts`)가 기본 조건 확인
 - PDF: puppeteer-core + @sparticuz/chromium 으로 `/print/*` 화면을 그대로 인쇄
 - 테스트: vitest (`src/**/*.test.ts`)
 
@@ -47,7 +48,7 @@ src/
 
 - 쓰기 권한은 RLS와 RPC(`set_assignments`, `save_bulletin_draft`, `publish_bulletin` 등)가 지킨다. 화면 검사만 믿지 않는다.
 - 섬김표, 봉사표 칸 변경은 모두 `set_assignments`로 한다. 트리거가 `assignment_changes`에 이력을 남긴다.
-- 발행된 주보 버전과 규칙(`rule_specs`)은 고치지 않고 새로 만든다.
+- 발행된 주보 버전과 규칙 문서(`rule_documents`)는 고치지 않고 새 버전으로 만든다.
 - 주보 문서 스키마(`entities/bulletin/model/schema.ts`)는 확장만 한다. 새 칸은 기본값을 주고, 블록 종류는 추가만 한다. 칸 이름 변경, 삭제, 타입 변경이 꼭 필요하면 `migrate.ts`에 변환을 넣어 버전을 올린다. 읽지 못한 문서는 빈 문서로 바꾸지 않고 에러로 막는다.
 - 실명은 DB에만 둔다. 저장소 파일(시드 포함)에 이름을 넣지 않는다. 시드 원본은 `seed-private/`(gitignore).
 - 스키마 변경은 `supabase/migrations/`에 새 파일로 추가한다.

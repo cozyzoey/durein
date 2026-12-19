@@ -4,13 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listAssignments } from '@/entities/duty/api/queries'
 import type { BoardId } from '@/entities/duty/model/types'
-import { refKey, ruleSpecSchema } from '@/entities/rule-spec/model/schema'
+import { refKey } from '@/entities/rule-spec/model/schema'
 import { addDays, addMonths } from '@/shared/lib/dates'
 
 import { findIssues } from '../model/roster-check'
-import { autoRules, loadRoster, poolOf } from './build-inputs'
+import { loadRoster } from './roster.server'
 
-export type RosterNotice = { removed: number; renamed: number; added: string[] }
+export type RosterNotice = { removed: number; renamed: number; added: string[]; held: number }
 
 export async function lastFilledDate(supabase: SupabaseClient, roleIds: string[], today: string) {
   if (roleIds.length === 0) return null
@@ -42,14 +42,7 @@ export async function loadRosterNotice(
   boardId: BoardId,
   today: string,
 ): Promise<RosterNotice | null> {
-  const [{ data: specRow }, { data: runRow }] = await Promise.all([
-    supabase
-      .from('rule_specs')
-      .select('spec')
-      .eq('board_id', boardId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+  const [{ data: runRow }, { data: heldRow }] = await Promise.all([
     supabase
       .from('generation_runs')
       .select('created_at')
@@ -57,14 +50,33 @@ export async function loadRosterNotice(
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from('generation_runs')
+      .select('warnings')
+      .eq('board_id', boardId)
+      .is('created_by', null)
+      .eq('published', false)
+      .not('applied_change_set', 'is', null)
+      .gte('range_to', today)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ])
-  const parsed = ruleSpecSchema.safeParse(specRow?.spec)
-  if (!parsed.success || !runRow) return null
-  const rules = autoRules(parsed.data)
-  if (rules.length === 0) return null
+  const heldIssues = (heldRow?.warnings as { issues?: { date: string }[] } | null)?.issues ?? []
+  const { data: drafts } = heldIssues.length
+    ? await supabase
+        .from('duty_dates')
+        .select('date')
+        .eq('board_id', boardId)
+        .eq('status', 'draft')
+        .in('date', [...new Set(heldIssues.map((i) => i.date))])
+    : { data: [] }
+  const draftDates = new Set((drafts ?? []).map((d) => d.date as string))
+  const held = heldIssues.filter((i) => draftDates.has(i.date)).length
+  if (!runRow) return null
 
-  const { roster } = await loadRoster(supabase, boardId, today)
-  const pools = new Map(rules.map((rule) => [rule.roleId, poolOf(rule, roster)]))
+  const { roles, roster } = await loadRoster(supabase, boardId, today)
+  const pools = new Map(roles.filter((r) => r.scheduled).map((r) => [r.id, roster.candidates[r.id] ?? []]))
   const cells = await listAssignments(supabase, [...pools.keys()], today, addMonths(today, 4))
   const issues = findIssues(cells, pools, roster.names)
 
@@ -87,6 +99,6 @@ export async function loadRosterNotice(
       }),
     ),
   ]
-  if (issues.removed.length + issues.renamed.length + added.length === 0) return null
-  return { removed: issues.removed.length, renamed: issues.renamed.length, added }
+  if (issues.removed.length + issues.renamed.length + added.length + held === 0) return null
+  return { removed: issues.removed.length, renamed: issues.renamed.length, added, held }
 }

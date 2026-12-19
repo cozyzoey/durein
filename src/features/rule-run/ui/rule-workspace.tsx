@@ -480,7 +480,7 @@ export function RuleWorkspace({
             onClick={() => choosePreset(presets.next)}
             disabled={pending}
           >
-            다음 2개월 만들기
+            다음 3개월 만들기
           </Button>
           <Button
             variant="outline"

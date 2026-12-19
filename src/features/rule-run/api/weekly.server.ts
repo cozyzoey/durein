@@ -29,7 +29,7 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
     today,
   )
   const from = lastFilled && lastFilled >= today ? addDays(lastFilled, 1) : today
-  const to = addDays(addMonths(today, 2), -1)
+  const to = addDays(addMonths(today, 3), -1)
   if (from > to) return { boardId, filled: 0 }
 
   const preview = await previewSpec(supabase, { boardId, spec: spec.data, from, to, seed: '' })

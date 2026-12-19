@@ -46,10 +46,6 @@ export function buildColumns(from: string, to: string, dates: DutyDate[], withHo
     })
 }
 
-export function anchorDate(columns: GridColumn[], today: string) {
-  return columns.find((c) => c.date >= today)?.date ?? columns.at(-1)?.date ?? today
-}
-
 export function assignedColumns(columns: GridColumn[], assignments: Pick<DutyAssignment, 'date' | 'value'>[]) {
   const dates = assignments.filter((a) => a.value).map((a) => a.date)
   if (dates.length === 0) return []

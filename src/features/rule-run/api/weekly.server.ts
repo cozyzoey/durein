@@ -59,9 +59,6 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
 async function pruneOld(supabase: SupabaseClient, today: string) {
   const cutoff = addMonths(today, -12)
   const steps = [
-    supabase.from('duty_assignments').delete().lt('date', cutoff),
-    supabase.from('assignment_changes').delete().lt('date', cutoff),
-    supabase.from('duty_dates').delete().lt('date', cutoff),
     supabase.from('candidate_absences').delete().lt('date_to', cutoff),
     supabase.from('generation_runs').delete().lt('range_to', cutoff),
   ]

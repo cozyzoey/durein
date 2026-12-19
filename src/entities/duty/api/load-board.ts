@@ -7,8 +7,7 @@ import { type BoardId, cellKey } from '../model/types'
 import { listAssignments, listCandidateNames, listChangedCells, listDates, listRoles } from './queries'
 
 export function boardRange(today: string, weeksAhead: number) {
-  const start = sundayOnOrBefore(today)
-  return { from: addDays(start, -52 * 7), to: addDays(start, weeksAhead * 7) }
+  return { from: today, to: addDays(sundayOnOrBefore(today), weeksAhead * 7) }
 }
 
 export async function loadBoard(supabase: SupabaseClient, board: BoardId, today: string, mode: 'read' | 'edit') {

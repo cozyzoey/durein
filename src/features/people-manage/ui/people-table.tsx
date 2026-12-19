@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 
 import { toFormData } from '@/shared/lib/form-data'
 import { notify } from '@/shared/lib/notify'
@@ -6,24 +6,33 @@ import { useFormAction } from '@/shared/lib/use-form-action'
 import { cn } from '@/shared/lib/utils'
 import { Switch } from '@/shared/ui/switch'
 
-import { deletePerson, savePerson } from '../api/actions'
+import { deletePerson, savePerson, setPersonUnit } from '../api/actions'
 import { DeleteRowButton } from './delete-row-button'
 import { InlineInput } from './inline-input'
-import { type Membership, MembershipEditor, type UnitOption } from './membership-editor'
 
-export type PersonRow = { id: string; name: string; title: string | null; active: boolean; memberships: Membership[] }
+export type PersonRow = {
+  id: string
+  name: string
+  title: string | null
+  active: boolean
+  departmentId: string | null
+  teamId: string | null
+}
+
+export type UnitChoice = { id: string; kind: 'team' | 'department'; parentId: string | null; name: string }
 
 export const TABLE_HEAD = 'text-muted-foreground h-11 px-3 text-left text-base font-semibold whitespace-nowrap'
 
-export function PeopleTable({ people, units }: { people: PersonRow[]; units: UnitOption[] }) {
+export function PeopleTable({ people, units }: { people: PersonRow[]; units: UnitChoice[] }) {
   return (
     <div className="overflow-x-auto border-y">
-      <table className="w-full min-w-[780px] text-base">
+      <table className="w-full min-w-[900px] text-base">
         <thead className="bg-muted/50 border-b">
           <tr>
-            <th className={cn(TABLE_HEAD, 'w-48')}>이름</th>
-            <th className={cn(TABLE_HEAD, 'w-36')}>직분</th>
-            <th className={TABLE_HEAD}>소속</th>
+            <th className={cn(TABLE_HEAD, 'w-44')}>이름</th>
+            <th className={cn(TABLE_HEAD, 'w-32')}>직분</th>
+            <th className={cn(TABLE_HEAD, 'w-48')}>부서</th>
+            <th className={cn(TABLE_HEAD, 'w-48')}>팀</th>
             <th className={cn(TABLE_HEAD, 'w-28')}>상태</th>
             <th className={cn(TABLE_HEAD, 'w-14')}>
               <span className="sr-only">삭제</span>
@@ -36,7 +45,7 @@ export function PeopleTable({ people, units }: { people: PersonRow[]; units: Uni
           ))}
           {people.length === 0 && (
             <tr>
-              <td colSpan={5} className="text-muted-foreground py-10 text-center">
+              <td colSpan={6} className="text-muted-foreground py-10 text-center">
                 찾는 사람이 없어요.
               </td>
             </tr>
@@ -47,9 +56,10 @@ export function PeopleTable({ people, units }: { people: PersonRow[]; units: Uni
   )
 }
 
-function PersonRowView({ person, units }: { person: PersonRow; units: UnitOption[] }) {
+function PersonRowView({ person, units }: { person: PersonRow; units: UnitChoice[] }) {
   const run = useFormAction(savePerson)
   const remove = useFormAction(deletePerson)
+  const move = useFormAction(setPersonUnit)
   const [active, setActive] = useState(person.active)
   const latest = useRef(person)
   const [source, setSource] = useState(person)
@@ -74,6 +84,12 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitOption
     return false
   }
 
+  async function place(kind: 'team' | 'department', unitId: string) {
+    const result = await move(toFormData({ person_id: person.id, kind, unit_id: unitId }))
+    if (!result?.ok) void notify('error', result?.message ?? '바꾸지 못했어요.')
+    return Boolean(result?.ok)
+  }
+
   return (
     <tr className={cn('hover:bg-muted/30 border-b align-top last:border-b-0', !active && 'text-muted-foreground')}>
       <td className="px-0.5 py-1">
@@ -95,8 +111,23 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitOption
           onSave={(title) => save({ title })}
         />
       </td>
-      <td className="px-2 py-1">
-        <MembershipEditor personId={person.id} memberships={person.memberships} units={units} />
+      <td className="px-0.5 py-1">
+        <UnitSelect
+          label={`${person.name} 부서`}
+          value={person.departmentId}
+          options={units.filter((u) => u.kind === 'department')}
+          onSave={(unitId) => place('department', unitId)}
+        />
+      </td>
+      <td className="px-0.5 py-1">
+        <UnitSelect
+          label={`${person.name} 팀`}
+          value={person.teamId}
+          options={units.filter(
+            (u) => u.kind === 'team' && (!person.departmentId || !u.parentId || u.parentId === person.departmentId),
+          )}
+          onSave={(unitId) => place('team', unitId)}
+        />
       </td>
       <td className="px-3 py-1">
         <label className="flex h-11 cursor-pointer items-center gap-2">
@@ -119,5 +150,48 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitOption
         />
       </td>
     </tr>
+  )
+}
+
+function UnitSelect({
+  label,
+  value,
+  options,
+  onSave,
+}: {
+  label: string
+  value: string | null
+  options: UnitChoice[]
+  onSave: (unitId: string) => Promise<boolean>
+}) {
+  const [pending, start] = useTransition()
+  const [draft, setDraft] = useState(value ?? '')
+  const [source, setSource] = useState(value)
+  if (source !== value) {
+    setSource(value)
+    setDraft(value ?? '')
+  }
+  return (
+    <select
+      value={draft}
+      disabled={pending}
+      onChange={(e) => {
+        const next = e.target.value
+        setDraft(next)
+        start(async () => {
+          if (!(await onSave(next))) setDraft(value ?? '')
+        })
+      }}
+      aria-label={label}
+      className="hover:border-input focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-md border border-transparent bg-transparent px-2.5 text-base outline-none focus-visible:ring-[3px] disabled:opacity-60"
+    >
+      <option value="">없음</option>
+      {draft && !options.some((o) => o.id === draft) && <option value={draft}>(목록에 없음)</option>}
+      {options.map((o) => (
+        <option key={o.id} value={o.id}>
+          {o.name}
+        </option>
+      ))}
+    </select>
   )
 }

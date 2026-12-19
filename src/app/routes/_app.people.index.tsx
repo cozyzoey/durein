@@ -3,8 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { savePerson } from '@/features/people-manage/api/actions'
-import type { Membership, UnitOption } from '@/features/people-manage/ui/membership-editor'
-import { PeopleTable } from '@/features/people-manage/ui/people-table'
+import { PeopleTable, type UnitChoice } from '@/features/people-manage/ui/people-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ActionForm } from '@/shared/ui/action-form'
@@ -22,38 +21,43 @@ const loadPeople = createServerFn()
       supabase
         .from('units')
         .select(
-          'id, kind, active_to, unit_names(name, valid_from), unit_members(id, person_id, is_leader, valid_from, valid_to)',
+          'id, kind, parent_id, active_to, unit_names(name, valid_from), unit_members(person_id, valid_from, valid_to)',
         )
+        .in('kind', ['team', 'department'])
         .or(`active_to.is.null,active_to.gte.${today}`),
     ])
     const unitRows = (units ?? []) as unknown as UnitRow[]
-    const memberships = new Map<string, Membership[]>()
-    const options: UnitOption[] = []
+    const placement = new Map<string, { departmentId: string | null; teamId: string | null }>()
+    const options: UnitChoice[] = []
     for (const unit of unitRows) {
-      const name = currentName(unit.unit_names, today)
-      options.push({ key: unit.id, id: unit.id, name, hint: KIND_HINTS[unit.kind] })
+      options.push({
+        id: unit.id,
+        kind: unit.kind,
+        parentId: unit.parent_id,
+        name: currentName(unit.unit_names, today),
+      })
       for (const m of unit.unit_members) {
         if (m.valid_from > today || (m.valid_to && m.valid_to < today)) continue
-        const list = memberships.get(m.person_id) ?? []
-        list.push({ id: m.id, unitName: name, kind: unit.kind, isLeader: m.is_leader })
-        memberships.set(m.person_id, list)
+        const current = placement.get(m.person_id) ?? { departmentId: null, teamId: null }
+        if (unit.kind === 'department') current.departmentId = unit.id
+        else current.teamId = unit.id
+        placement.set(m.person_id, current)
       }
     }
     const people = (data ?? []) as { id: string; name: string; title: string | null; active: boolean }[]
     return {
       units: options.sort((a, b) => a.name.localeCompare(b.name)),
-      people: people.map((p) => ({ ...p, memberships: memberships.get(p.id) ?? [] })),
+      people: people.map((p) => ({ ...p, ...(placement.get(p.id) ?? { departmentId: null, teamId: null }) })),
     }
   })
 
 type UnitRow = {
   id: string
-  kind: string
+  kind: 'team' | 'department'
+  parent_id: string | null
   unit_names: { name: string; valid_from: string }[]
-  unit_members: { id: string; person_id: string; is_leader: boolean; valid_from: string; valid_to: string | null }[]
+  unit_members: { person_id: string; valid_from: string; valid_to: string | null }[]
 }
-
-const KIND_HINTS: Record<string, string> = { team: '팀', department: '부서', group: '묶음' }
 
 function currentName(names: { name: string; valid_from: string }[], on: string) {
   const sorted = [...names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))

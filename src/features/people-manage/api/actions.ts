@@ -146,3 +146,24 @@ export const deleteUnit = createServerFn({ method: 'POST' })
       .select('id')
     return error || !data?.length ? { ok: false, message: '지우지 못했어요.' } : done('지웠어요.')
   })
+
+export const setPersonUnit = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<Result> => {
+    const { supabase } = await requireEditor()
+    const personId = text(formData, 'person_id', 40)
+    const kind = text(formData, 'kind', 20)
+    const unitId = text(formData, 'unit_id', 40)
+    if (!personId || !['team', 'department'].includes(kind)) return { ok: false, message: '바꾸지 못했어요.' }
+    const { data: units, error: unitsError } = await supabase.from('units').select('id').eq('kind', kind)
+    if (unitsError) return { ok: false, message: '바꾸지 못했어요.' }
+    const ids = (units ?? []).map((u) => u.id as string)
+    if (unitId && !ids.includes(unitId)) return { ok: false, message: '목록에 있는 곳만 고를 수 있어요.' }
+    const { error } = await supabase.from('unit_members').delete().eq('person_id', personId).in('unit_id', ids)
+    if (error) return { ok: false, message: '바꾸지 못했어요.' }
+    if (!unitId) return done('비웠어요.')
+    const { error: insertError } = await supabase
+      .from('unit_members')
+      .insert({ unit_id: unitId, person_id: personId, valid_from: SINCE_ALWAYS })
+    return insertError ? { ok: false, message: '바꾸지 못했어요.' } : done('바꿨어요.')
+  })

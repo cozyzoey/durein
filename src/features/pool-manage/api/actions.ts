@@ -14,9 +14,7 @@ export const addCandidate = createServerFn({ method: 'POST' })
     const { supabase } = await requireEditor()
     const roleId = String(formData.get('role_id') ?? '')
     const kind = String(formData.get('kind') ?? '')
-    const value = String(formData.get('value') ?? '')
-      .trim()
-      .slice(0, 30)
+    const value = String(formData.get('value') ?? '').trim()
     if (!roleId || !value) return { ok: false, message: '후보를 골라 주세요.' }
     let ref: { person_id?: string; unit_id?: string; label?: string }
     let name = value
@@ -31,7 +29,7 @@ export const addCandidate = createServerFn({ method: 'POST' })
       ref = { unit_id: unit.id }
       name = String(formData.get('name') ?? '팀·부서')
     } else if (kind === 'label') {
-      ref = { label: value }
+      ref = { label: value.slice(0, 30) }
     } else return { ok: false, message: '후보를 골라 주세요.' }
     const column = Object.keys(ref)[0] as keyof typeof ref
     const { data: existing } = await supabase

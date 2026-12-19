@@ -3,6 +3,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { formData as asFormData } from '@/shared/lib/form-data'
 
+import { isTitle } from '../model/titles'
+
 type Result = { ok: boolean; message: string } | null
 
 const SINCE_ALWAYS = '1900-01-01'
@@ -24,7 +26,9 @@ export const savePerson = createServerFn({ method: 'POST' })
     const id = text(formData, 'id', 40)
     const name = text(formData, 'name', 30)
     if (!name) return { ok: false, message: '이름을 입력해 주세요.' }
-    const row = { name, title: text(formData, 'title', 20) || null, active: formData.get('active') !== 'off' }
+    const title = text(formData, 'title', 20)
+    if (title && !isTitle(title)) return { ok: false, message: '직분은 목록에서 골라 주세요.' }
+    const row = { name, title: title || null, active: formData.get('active') !== 'off' }
     const { error } = id
       ? await supabase.from('people').update(row).eq('id', id)
       : await supabase.from('people').insert(row)

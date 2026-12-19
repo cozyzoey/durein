@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils'
 import { Switch } from '@/shared/ui/switch'
 
 import { deletePerson, savePerson, setPersonUnit } from '../api/actions'
+import { TITLES } from '../model/titles'
 import { DeleteRowButton } from './delete-row-button'
 import { InlineInput } from './inline-input'
 
@@ -103,16 +104,15 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitChoice
         />
       </td>
       <td className="px-0.5 py-1">
-        <InlineInput
-          value={person.title ?? ''}
-          maxLength={20}
-          placeholder="직분"
-          aria-label={`${person.name} 직분`}
+        <ChoiceSelect
+          label={`${person.name} 직분`}
+          value={person.title}
+          options={TITLES.map((t) => ({ id: t, name: t }))}
           onSave={(title) => save({ title })}
         />
       </td>
       <td className="px-0.5 py-1">
-        <UnitSelect
+        <ChoiceSelect
           label={`${person.name} 부서`}
           value={person.departmentId}
           options={units.filter((u) => u.kind === 'department')}
@@ -120,7 +120,7 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitChoice
         />
       </td>
       <td className="px-0.5 py-1">
-        <UnitSelect
+        <ChoiceSelect
           label={`${person.name} 팀`}
           value={person.teamId}
           options={units.filter(
@@ -153,7 +153,7 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitChoice
   )
 }
 
-function UnitSelect({
+function ChoiceSelect({
   label,
   value,
   options,
@@ -161,8 +161,8 @@ function UnitSelect({
 }: {
   label: string
   value: string | null
-  options: UnitChoice[]
-  onSave: (unitId: string) => Promise<boolean>
+  options: { id: string; name: string }[]
+  onSave: (value: string) => Promise<boolean>
 }) {
   const [pending, start] = useTransition()
   const [draft, setDraft] = useState(value ?? '')

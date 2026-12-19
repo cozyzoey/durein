@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { savePerson } from '@/features/people-manage/api/actions'
+import { TITLES } from '@/features/people-manage/model/titles'
 import { PeopleTable, type UnitChoice } from '@/features/people-manage/ui/people-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
@@ -98,12 +99,19 @@ function PeoplePage() {
             required
             aria-label="새 사람 이름"
           />
-          <Input
+          <select
             name="title"
-            placeholder="직분"
-            className="h-11 w-28 text-base md:text-base"
+            defaultValue=""
+            className="bg-background h-11 rounded-md border px-2 text-base"
             aria-label="새 사람 직분"
-          />
+          >
+            <option value="">직분 없음</option>
+            {TITLES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
         </ActionForm>
       </div>
       <PeopleTable people={people} units={units} />

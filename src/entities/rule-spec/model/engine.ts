@@ -99,6 +99,7 @@ export function generate(
           table.push({ roleId: rule.roleId, date, value: exception.value })
         continue
       }
+      if (calendar.only?.[date] && !calendar.only[date].includes(rule.roleId)) continue
       const calendarHit = rule.calendarRules.find((c) => matchesRRule(c.rrule, date))
       if (calendarHit) {
         if (calendarHit.value) table.push({ roleId: rule.roleId, date, value: calendarHit.value })

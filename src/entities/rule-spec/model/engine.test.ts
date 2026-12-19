@@ -56,6 +56,31 @@ describe('generate', () => {
     expect(result.carryOut.rotation.guide).toBe(0)
   })
 
+  it('fills only the listed roles on a limited date and keeps the rotation going', () => {
+    const spec = ruleSpecSchema.parse({
+      specVersion: 1,
+      roles: [
+        { roleId: 'guide', method: 'rotation' },
+        { roleId: 'prayer', method: 'rotation' },
+      ],
+    })
+    const result = generate(
+      spec,
+      roster,
+      { dates: ['2026-12-20', '2026-12-25', '2026-12-27'], skip: [], only: { '2026-12-25': ['guide'] } },
+      empty,
+      'x',
+    )
+    const cells = result.table.map((c) => `${c.date}:${c.roleId}:${c.value}`)
+    expect(cells).toEqual([
+      '2026-12-20:guide:팀A',
+      '2026-12-20:prayer:가',
+      '2026-12-25:guide:팀B',
+      '2026-12-27:guide:팀C',
+      '2026-12-27:prayer:나',
+    ])
+  })
+
   it('applies calendar rules without advancing the rotation', () => {
     const spec = ruleSpecSchema.parse({
       specVersion: 1,

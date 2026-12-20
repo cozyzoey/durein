@@ -331,7 +331,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               {visible.columns.map((column) => {
                 const header = (
                   <div className="flex flex-col items-center leading-tight">
-                    <span className={cn('font-semibold', column.special && 'text-apricot-ink')}>
+                    <span className={cn('font-semibold', column.special && 'text-coral-ink')}>
                       {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
                     </span>
                     {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}

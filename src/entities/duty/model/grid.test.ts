@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { assignedColumns, buildColumns, shortRoleName } from './grid'
+import { assignedColumns, buildColumns, filterMine, shortRoleName } from './grid'
+import { cellKey, type DutyRole } from './types'
 
 describe('shortRoleName', () => {
   it('그룹 이름으로 시작하면 앞부분을 뺀다', () => {
@@ -55,5 +56,40 @@ describe('assignedColumns', () => {
 
   it('배정이 없으면 열을 보이지 않는다', () => {
     expect(assignedColumns(columns, [])).toEqual([])
+  })
+})
+
+describe('filterMine', () => {
+  const role = (id: string, group_name: string) => ({ id, group_name, name: id, day_offset: 0 }) as DutyRole
+  const column = (date: string) => ({ date, status: 'published' as const, label: null, special: false })
+  const groups = [
+    { name: '1부', roles: [role('a', '1부'), role('b', '1부')], dayOffset: 0 },
+    { name: '2부', roles: [role('c', '2부'), role('d', '2부')], dayOffset: 0 },
+  ]
+  const columns = [column('2026-12-06'), column('2026-12-13'), column('2026-12-20')]
+  const values = new Map([
+    [cellKey('a', '2026-12-06'), { value: '김하나' }],
+    [cellKey('b', '2026-12-06'), { value: '이둘' }],
+    [cellKey('d', '2026-12-13'), { value: '이둘' }],
+    [cellKey('c', '2026-12-20'), { value: '김하나, 박셋' }],
+  ])
+
+  it('내 이름이 있는 날짜만 남기고 예배 전체를 남긴다', () => {
+    const result = filterMine(groups, columns, values, '김하나', true)
+    expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-20'])
+    expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ])
+  })
+
+  it('예배 단위가 아니면 내 역할 행만 남긴다', () => {
+    const result = filterMine(groups, columns, values, '이둘', false)
+    expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-13'])
+    expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([['b'], ['d']])
+  })
+
+  it('이름이 없으면 아무것도 남기지 않는다', () => {
+    expect(filterMine(groups, columns, values, '', true)).toEqual({ groups: [], columns: [] })
   })
 })

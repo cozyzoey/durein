@@ -5,6 +5,7 @@ import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, u
 import {
   actualDate,
   buildGroups,
+  filterMine,
   type GridColumn,
   matchesQuery,
   shortRoleName,
@@ -47,6 +48,7 @@ export type DutyGridProps = {
   from: string
   to: string
   highlight?: string
+  mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
 }
@@ -73,7 +75,7 @@ export function BoardTitle({ title, year }: { title: string; year: number }) {
 }
 
 export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
-  const { boardId, roles, columns, canEdit, today, from, to, highlight = '', onYearChange } = props
+  const { boardId, roles, columns, canEdit, today, from, to, highlight = '', mineOnly = false, onYearChange } = props
   const router = useRouter()
   const [pending, start] = useTransition()
   const editing = canEdit
@@ -92,6 +94,10 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
+  const visible = useMemo(
+    () => (mineOnly ? filterMine(groups, columns, values, highlight, boardId === 'serving') : { groups, columns }),
+    [mineOnly, groups, columns, values, highlight, boardId],
+  )
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
   const searching = query.trim().length > 0
 
@@ -299,7 +305,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               >
                 <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
               </th>
-              {columns.map((column) => {
+              {visible.columns.map((column) => {
                 const header = (
                   <div className="flex flex-col items-center leading-tight">
                     <span className={cn('font-semibold', column.special && 'text-amber-700')}>
@@ -338,14 +344,14 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
             </tr>
           </thead>
           <tbody>
-            {groups.map((group) => (
+            {visible.groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
                   <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-6">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
-                    ? columns.map((column) => (
+                    ? visible.columns.map((column) => (
                         <td
                           key={column.date}
                           className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
@@ -353,7 +359,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                           {shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
                       ))
-                    : columns.length > 0 && <td colSpan={columns.length} className="border-b" />}
+                    : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
@@ -390,7 +396,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                         shortRoleName(role)
                       )}
                     </th>
-                    {columns.map((column) => {
+                    {visible.columns.map((column) => {
                       const key = cellKey(role.id, column.date)
                       const assignment = values.get(key)
                       const value = assignment?.value ?? ''
@@ -437,10 +443,13 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                 ))}
               </Fragment>
             ))}
-            {groups.length === 0 && (
+            {visible.groups.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} className="text-muted-foreground px-4 py-10 text-center text-base">
-                  역할이 없어요.
+                <td
+                  colSpan={visible.columns.length + 1}
+                  className="text-muted-foreground px-4 py-10 text-center text-base"
+                >
+                  {mineOnly ? '보이는 주에 내 이름이 없어요.' : '역할이 없어요.'}
                 </td>
               </tr>
             )}

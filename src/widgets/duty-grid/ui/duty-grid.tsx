@@ -356,7 +356,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                           key={column.date}
                           className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
                         >
-                          {shortDateWithDay(actualDate(group.roles[0], column.date))}
+                          {!column.special && shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
                       ))
                     : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}

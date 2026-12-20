@@ -41,12 +41,12 @@ function groupEntries(changes: AssignmentChange[]) {
 }
 
 function dotColor(change: AssignmentChange) {
-  if (change.source === 'swap') return 'bg-violet-500'
-  if (change.source === 'revert') return 'bg-slate-400'
-  if (change.source === 'import' || change.source === 'rule') return 'bg-sky-500'
-  if (change.op === 'insert') return 'bg-emerald-500'
-  if (change.op === 'delete') return 'bg-rose-500'
-  return 'bg-amber-500'
+  if (change.source === 'swap') return 'bg-iris'
+  if (change.source === 'revert') return 'bg-muted-foreground/50'
+  if (change.source === 'import' || change.source === 'rule') return 'bg-azure'
+  if (change.op === 'insert') return 'bg-sea'
+  if (change.op === 'delete') return 'bg-coral'
+  return 'bg-tangerine'
 }
 
 function ValueChange({ change }: { change: AssignmentChange }) {

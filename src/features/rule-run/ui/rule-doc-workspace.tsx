@@ -182,7 +182,7 @@ export function RuleDocWorkspace({
         {preview && table && (
           <div className="flex flex-col gap-3">
             {preview.issues.length > 0 && (
-              <div className="flex flex-col gap-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-base dark:bg-amber-950/30">
+              <div className="border-tangerine-line bg-tangerine-soft flex flex-col gap-1 rounded-md border p-3 text-base">
                 <p className="font-medium">검사에 걸린 칸 {preview.issues.length}개</p>
                 <ul className="flex flex-col gap-1">
                   {preview.issues.map((issue, i) => (

@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 
-export function NameSheet({ trigger }: { trigger: ReactNode }) {
+export function NameSheet({ trigger, onSaved }: { trigger: ReactNode; onSaved?: () => void }) {
   const { name } = useMyName()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(name)
@@ -17,8 +17,10 @@ export function NameSheet({ trigger }: { trigger: ReactNode }) {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    saveMyName(draft.trim())
+    const next = draft.trim()
+    saveMyName(next)
     setOpen(false)
+    if (next) onSaved?.()
   }
 
   return (

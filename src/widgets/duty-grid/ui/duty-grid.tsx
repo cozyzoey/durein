@@ -5,10 +5,13 @@ import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, u
 import {
   actualDate,
   buildGroups,
+  filterMine,
   type GridColumn,
+  isMineCell,
   matchesQuery,
   shortRoleName,
   toCsv,
+  type UnitMembership,
   valueMap,
 } from '@/entities/duty/model/grid'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
@@ -33,6 +36,8 @@ function mutations() {
   return import('@/features/duty-edit/api/mutations')
 }
 
+const NO_UNITS: UnitMembership[] = []
+
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
 export type DutyGridProps = {
@@ -47,6 +52,8 @@ export type DutyGridProps = {
   from: string
   to: string
   highlight?: string
+  units?: UnitMembership[]
+  mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
 }
@@ -73,7 +80,19 @@ export function BoardTitle({ title, year }: { title: string; year: number }) {
 }
 
 export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
-  const { boardId, roles, columns, canEdit, today, from, to, highlight = '', onYearChange } = props
+  const {
+    boardId,
+    roles,
+    columns,
+    canEdit,
+    today,
+    from,
+    to,
+    highlight = '',
+    units = NO_UNITS,
+    mineOnly = false,
+    onYearChange,
+  } = props
   const router = useRouter()
   const [pending, start] = useTransition()
   const editing = canEdit
@@ -92,6 +111,12 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
+  const visible = useMemo(() => {
+    if (!mineOnly) return { groups, columns }
+    const isMine = (roleId: string, date: string) =>
+      isMineCell(values.get(cellKey(roleId, date)), date, highlight, units)
+    return filterMine(groups, columns, isMine)
+  }, [mineOnly, groups, columns, values, highlight, units])
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
   const searching = query.trim().length > 0
 
@@ -140,6 +165,10 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
       cancelAnimationFrame(frame)
     }
   }, [onYearChange])
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0, left: 0 })
+  }, [mineOnly])
 
   function valueAt(roleId: string, date: string) {
     return values.get(cellKey(roleId, date))?.value ?? ''
@@ -299,7 +328,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               >
                 <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
               </th>
-              {columns.map((column) => {
+              {visible.columns.map((column) => {
                 const header = (
                   <div className="flex flex-col items-center leading-tight">
                     <span className={cn('font-semibold', column.special && 'text-amber-700')}>
@@ -338,22 +367,22 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
             </tr>
           </thead>
           <tbody>
-            {groups.map((group) => (
+            {visible.groups.map((group) => (
               <Fragment key={group.name + group.roles[0].id}>
                 <tr>
                   <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-6">
                     {group.name || '기타'}
                   </th>
                   {group.dayOffset !== 0
-                    ? columns.map((column) => (
+                    ? visible.columns.map((column) => (
                         <td
                           key={column.date}
                           className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
                         >
-                          {shortDateWithDay(actualDate(group.roles[0], column.date))}
+                          {!column.special && shortDateWithDay(actualDate(group.roles[0], column.date))}
                         </td>
                       ))
-                    : columns.length > 0 && <td colSpan={columns.length} className="border-b" />}
+                    : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}
                 </tr>
                 {group.roles.map((role) => (
                   <tr key={role.id}>
@@ -390,16 +419,16 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                         shortRoleName(role)
                       )}
                     </th>
-                    {columns.map((column) => {
+                    {visible.columns.map((column) => {
                       const key = cellKey(role.id, column.date)
                       const assignment = values.get(key)
                       const value = assignment?.value ?? ''
                       const hit = searching && matchesQuery(value, query)
-                      const mine = !canEdit && matchesQuery(value, highlight)
+                      const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
                       const cellClass = cn(
                         'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
                         hit && 'bg-highlight text-highlight-foreground font-bold',
-                        mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
+                        mine && 'bg-highlight text-highlight-foreground font-bold',
                         editing && 'hover:bg-accent',
                         assignment?.out_of_pool && 'italic',
                       )
@@ -437,10 +466,13 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                 ))}
               </Fragment>
             ))}
-            {groups.length === 0 && (
+            {visible.groups.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} className="text-muted-foreground px-4 py-10 text-center text-base">
-                  역할이 없어요.
+                <td
+                  colSpan={visible.columns.length + 1}
+                  className="text-muted-foreground px-4 py-10 text-center text-base"
+                >
+                  {mineOnly ? '보이는 주에 내 이름이 없어요.' : '역할이 없어요.'}
                 </td>
               </tr>
             )}

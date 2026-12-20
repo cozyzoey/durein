@@ -166,6 +166,10 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     }
   }, [onYearChange])
 
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0, left: 0 })
+  }, [mineOnly])
+
   function valueAt(roleId: string, date: string) {
     return values.get(cellKey(roleId, date))?.value ?? ''
   }
@@ -424,8 +428,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                       const cellClass = cn(
                         'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
                         hit && 'bg-highlight text-highlight-foreground font-bold',
-                        mine &&
-                          'bg-highlight text-highlight-foreground font-bold shadow-[inset_3px_0_0_var(--color-primary)]',
+                        mine && 'bg-highlight text-highlight-foreground font-bold',
                         editing && 'hover:bg-accent',
                         assignment?.out_of_pool && 'italic',
                       )

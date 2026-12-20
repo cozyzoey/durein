@@ -7,9 +7,11 @@ import {
   buildGroups,
   filterMine,
   type GridColumn,
+  isMineCell,
   matchesQuery,
   shortRoleName,
   toCsv,
+  type UnitMembership,
   valueMap,
 } from '@/entities/duty/model/grid'
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
@@ -34,6 +36,8 @@ function mutations() {
   return import('@/features/duty-edit/api/mutations')
 }
 
+const NO_UNITS: UnitMembership[] = []
+
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
 export type DutyGridProps = {
@@ -48,6 +52,7 @@ export type DutyGridProps = {
   from: string
   to: string
   highlight?: string
+  units?: UnitMembership[]
   mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
@@ -75,7 +80,19 @@ export function BoardTitle({ title, year }: { title: string; year: number }) {
 }
 
 export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
-  const { boardId, roles, columns, canEdit, today, from, to, highlight = '', mineOnly = false, onYearChange } = props
+  const {
+    boardId,
+    roles,
+    columns,
+    canEdit,
+    today,
+    from,
+    to,
+    highlight = '',
+    units = NO_UNITS,
+    mineOnly = false,
+    onYearChange,
+  } = props
   const router = useRouter()
   const [pending, start] = useTransition()
   const editing = canEdit
@@ -94,10 +111,12 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
-  const visible = useMemo(
-    () => (mineOnly ? filterMine(groups, columns, values, highlight, boardId === 'serving') : { groups, columns }),
-    [mineOnly, groups, columns, values, highlight, boardId],
-  )
+  const visible = useMemo(() => {
+    if (!mineOnly) return { groups, columns }
+    const isMine = (roleId: string, date: string) =>
+      isMineCell(values.get(cellKey(roleId, date)), date, highlight, units)
+    return filterMine(groups, columns, isMine, boardId === 'serving')
+  }, [mineOnly, groups, columns, values, highlight, units, boardId])
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
   const searching = query.trim().length > 0
 
@@ -401,7 +420,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                       const assignment = values.get(key)
                       const value = assignment?.value ?? ''
                       const hit = searching && matchesQuery(value, query)
-                      const mine = !canEdit && matchesQuery(value, highlight)
+                      const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
                       const cellClass = cn(
                         'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
                         hit && 'bg-highlight text-highlight-foreground font-bold',

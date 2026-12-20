@@ -86,14 +86,27 @@ export function matchesQuery(value: string, query: string) {
   return q.length > 0 && value.includes(q)
 }
 
+export type UnitMembership = { unit_id: string; valid_from: string; valid_to: string | null }
+
+export function isMineCell(
+  assignment: Pick<DutyAssignment, 'value' | 'unit_id'> | undefined,
+  date: string,
+  name: string,
+  units: UnitMembership[],
+) {
+  if (!assignment) return false
+  if (matchesQuery(assignment.value, name)) return true
+  return units.some(
+    (u) => u.unit_id === assignment.unit_id && u.valid_from <= date && (!u.valid_to || u.valid_to >= date),
+  )
+}
+
 export function filterMine(
   groups: GridGroup[],
   columns: GridColumn[],
-  values: Map<string, Pick<DutyAssignment, 'value'>>,
-  name: string,
+  isMine: (roleId: string, date: string) => boolean,
   wholeGroup: boolean,
 ) {
-  const isMine = (roleId: string, date: string) => matchesQuery(values.get(cellKey(roleId, date))?.value ?? '', name)
   const mineColumns = columns.filter((c) => groups.some((g) => g.roles.some((r) => isMine(r.id, c.date))))
   const mineGroups = groups.flatMap((group) => {
     const roles = group.roles.filter((r) => mineColumns.some((c) => isMine(r.id, c.date)))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assignedColumns, buildColumns, filterMine, shortRoleName } from './grid'
+import { assignedColumns, buildColumns, filterMine, isMineCell, shortRoleName } from './grid'
 import { cellKey, type DutyRole } from './types'
 
 describe('shortRoleName', () => {
@@ -68,14 +68,16 @@ describe('filterMine', () => {
   ]
   const columns = [column('2026-12-06'), column('2026-12-13'), column('2026-12-20')]
   const values = new Map([
-    [cellKey('a', '2026-12-06'), { value: '김하나' }],
-    [cellKey('b', '2026-12-06'), { value: '이둘' }],
-    [cellKey('d', '2026-12-13'), { value: '이둘' }],
-    [cellKey('c', '2026-12-20'), { value: '김하나, 박셋' }],
+    [cellKey('a', '2026-12-06'), '김하나'],
+    [cellKey('b', '2026-12-06'), '이둘'],
+    [cellKey('d', '2026-12-13'), '이둘'],
+    [cellKey('c', '2026-12-20'), '김하나, 박셋'],
   ])
+  const by = (name: string) => (roleId: string, date: string) =>
+    (values.get(cellKey(roleId, date)) ?? '').includes(name)
 
   it('내 이름이 있는 날짜만 남기고 예배 전체를 남긴다', () => {
-    const result = filterMine(groups, columns, values, '김하나', true)
+    const result = filterMine(groups, columns, by('김하나'), true)
     expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-20'])
     expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([
       ['a', 'b'],
@@ -84,12 +86,27 @@ describe('filterMine', () => {
   })
 
   it('예배 단위가 아니면 내 역할 행만 남긴다', () => {
-    const result = filterMine(groups, columns, values, '이둘', false)
+    const result = filterMine(groups, columns, by('이둘'), false)
     expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-13'])
     expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([['b'], ['d']])
   })
 
-  it('이름이 없으면 아무것도 남기지 않는다', () => {
-    expect(filterMine(groups, columns, values, '', true)).toEqual({ groups: [], columns: [] })
+  it('내 칸이 없으면 아무것도 남기지 않는다', () => {
+    expect(filterMine(groups, columns, () => false, true)).toEqual({ groups: [], columns: [] })
+  })
+})
+
+describe('isMineCell', () => {
+  const units = [{ unit_id: 'team', valid_from: '2026-03-01', valid_to: '2026-11-30' }]
+
+  it('이름이 들어 있으면 내 칸이다', () => {
+    expect(isMineCell({ value: '김하나', unit_id: null }, '2026-12-06', '김하나', [])).toBe(true)
+  })
+
+  it('내가 속한 기간의 팀이나 부서 칸이면 내 칸이다', () => {
+    expect(isMineCell({ value: '찬양팀', unit_id: 'team' }, '2026-06-07', '김하나', units)).toBe(true)
+    expect(isMineCell({ value: '찬양팀', unit_id: 'team' }, '2026-12-06', '김하나', units)).toBe(false)
+    expect(isMineCell({ value: '안내팀', unit_id: 'other' }, '2026-06-07', '김하나', units)).toBe(false)
+    expect(isMineCell({ value: '', unit_id: null }, '2026-06-07', '', units)).toBe(false)
   })
 })

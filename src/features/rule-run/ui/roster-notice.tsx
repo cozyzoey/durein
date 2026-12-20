@@ -19,7 +19,7 @@ export function RosterNoticeBanner({ board, notice }: { board: BoardId; notice: 
   return (
     <div
       role="status"
-      className="mx-4 mb-3 flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-base md:flex-row md:items-center md:justify-between dark:bg-amber-950/30"
+      className="border-honey-line bg-honey-soft text-honey-ink mx-4 mb-3 flex flex-col gap-3 rounded-lg border p-4 text-base md:flex-row md:items-center md:justify-between"
     >
       <div className="flex flex-col gap-1">
         {notice.held > 0 && (

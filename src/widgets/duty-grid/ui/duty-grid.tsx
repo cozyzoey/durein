@@ -331,7 +331,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               {visible.columns.map((column) => {
                 const header = (
                   <div className="flex flex-col items-center leading-tight">
-                    <span className={cn('font-semibold', column.special && 'text-amber-700')}>
+                    <span className={cn('font-semibold', column.special && 'text-apricot-ink')}>
                       {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
                     </span>
                     {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}
@@ -455,7 +455,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                           )}
                           {canEdit && changed.has(key) && (
                             <span
-                              className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-violet-500"
+                              className="bg-iris pointer-events-none absolute top-1 right-1 size-2 rounded-full"
                               aria-label="공개 후 변경됨"
                             />
                           )}
@@ -482,7 +482,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
       {canEdit && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-6">
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-violet-500" /> 공개 후 바뀐 칸 (누르면 이력)
+            <span className="bg-iris size-2 rounded-full" /> 공개 후 바뀐 칸 (누르면 이력)
           </span>
           <Badge variant="outline">편집자에게만 공개 전 주가 보여요</Badge>
         </div>

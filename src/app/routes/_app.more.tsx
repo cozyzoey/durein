@@ -118,13 +118,13 @@ function MorePage() {
               <LinkRow
                 href="/roster/serving/edit"
                 icon={<CalendarDays />}
-                tone="bg-emerald-50 text-emerald-700"
+                tone="bg-sea-soft text-sea-ink"
                 label="섬김표 편집"
               />
               <LinkRow
                 href="/roster/volunteer/edit"
                 icon={<HandHeart />}
-                tone="bg-rose-50 text-rose-700"
+                tone="bg-plum-soft text-plum-ink"
                 label="봉사표 편집"
               />
               <HistoryRow board="serving" />
@@ -154,7 +154,7 @@ function MorePage() {
           <FeedbackSheet
             trigger={
               <button type="button" className={ROW}>
-                <RowIcon tone="bg-orange-50 text-orange-700">
+                <RowIcon tone="bg-apricot-soft text-apricot-ink">
                   <MessageSquare />
                 </RowIcon>
                 <span className="flex-1">의견 보내기</span>

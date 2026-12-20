@@ -105,13 +105,12 @@ export function filterMine(
   groups: GridGroup[],
   columns: GridColumn[],
   isMine: (roleId: string, date: string) => boolean,
-  wholeGroup: boolean,
 ) {
   const mineColumns = columns.filter((c) => groups.some((g) => g.roles.some((r) => isMine(r.id, c.date))))
   const mineGroups = groups.flatMap((group) => {
     const roles = group.roles.filter((r) => mineColumns.some((c) => isMine(r.id, c.date)))
     if (roles.length === 0) return []
-    return [wholeGroup ? group : { ...group, roles }]
+    return [{ ...group, roles }]
   })
   return { groups: mineGroups, columns: mineColumns }
 }

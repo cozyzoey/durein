@@ -76,23 +76,20 @@ describe('filterMine', () => {
   const by = (name: string) => (roleId: string, date: string) =>
     (values.get(cellKey(roleId, date)) ?? '').includes(name)
 
-  it('내 이름이 있는 날짜만 남기고 예배 전체를 남긴다', () => {
-    const result = filterMine(groups, columns, by('김하나'), true)
+  it('내 이름이 있는 날짜와 역할 행만 남기고, 행이 없는 묶음은 뺀다', () => {
+    const result = filterMine(groups, columns, by('김하나'))
     expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-20'])
-    expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([
-      ['a', 'b'],
-      ['c', 'd'],
-    ])
+    expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([['a'], ['c']])
   })
 
-  it('예배 단위가 아니면 내 역할 행만 남긴다', () => {
-    const result = filterMine(groups, columns, by('이둘'), false)
+  it('여러 묶음에 걸친 내 행을 모두 남긴다', () => {
+    const result = filterMine(groups, columns, by('이둘'))
     expect(result.columns.map((c) => c.date)).toEqual(['2026-12-06', '2026-12-13'])
     expect(result.groups.map((g) => g.roles.map((r) => r.id))).toEqual([['b'], ['d']])
   })
 
   it('내 칸이 없으면 아무것도 남기지 않는다', () => {
-    expect(filterMine(groups, columns, () => false, true)).toEqual({ groups: [], columns: [] })
+    expect(filterMine(groups, columns, () => false)).toEqual({ groups: [], columns: [] })
   })
 })
 

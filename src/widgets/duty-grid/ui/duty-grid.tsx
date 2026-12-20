@@ -115,8 +115,8 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     if (!mineOnly) return { groups, columns }
     const isMine = (roleId: string, date: string) =>
       isMineCell(values.get(cellKey(roleId, date)), date, highlight, units)
-    return filterMine(groups, columns, isMine, boardId === 'serving')
-  }, [mineOnly, groups, columns, values, highlight, units, boardId])
+    return filterMine(groups, columns, isMine)
+  }, [mineOnly, groups, columns, values, highlight, units])
   const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
   const searching = query.trim().length > 0
 

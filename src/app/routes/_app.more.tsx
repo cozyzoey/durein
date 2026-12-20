@@ -154,7 +154,7 @@ function MorePage() {
           <FeedbackSheet
             trigger={
               <button type="button" className={ROW}>
-                <RowIcon tone="bg-tangerine-soft text-tangerine-ink">
+                <RowIcon tone="bg-orange-50 text-orange-700">
                   <MessageSquare />
                 </RowIcon>
                 <span className="flex-1">의견 보내기</span>

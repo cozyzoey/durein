@@ -86,7 +86,7 @@ export function ChangesCard({
       {applied ? (
         <p className="text-muted-foreground">적용했어요. 변경 이력에 내 이름으로 남아요.</p>
       ) : (
-        <Button className="h-11 text-base" onClick={apply} disabled={disabled || busy}>
+        <Button className="h-11 text-base" onClick={apply} disabled={disabled} pending={busy}>
           {busy ? '적용하는 중' : '적용'}
         </Button>
       )}

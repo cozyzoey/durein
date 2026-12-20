@@ -22,7 +22,7 @@ export function ActionForm({
   return (
     <form action={formAction} className={cn('flex flex-wrap items-end gap-2', className)}>
       {children}
-      <Button type="submit" className="h-11 text-base" disabled={pending}>
+      <Button type="submit" className="h-11 text-base" pending={pending}>
         {submit}
       </Button>
       {state?.message && (

@@ -65,7 +65,7 @@ export function LoginForm({ next }: { next: string }) {
             className="h-12 text-base tracking-widest"
           />
         </div>
-        <Button type="submit" size="lg" className="h-12 text-base" disabled={busy || code.trim().length < 6}>
+        <Button type="submit" size="lg" className="h-12 text-base" pending={busy} disabled={code.trim().length < 6}>
           코드로 로그인
         </Button>
         <Button type="button" variant="ghost" className="h-11 text-base" onClick={() => setSent(false)}>
@@ -92,7 +92,7 @@ export function LoginForm({ next }: { next: string }) {
           placeholder="name@example.com"
         />
       </div>
-      <Button type="submit" size="lg" className="h-12 text-base" disabled={busy}>
+      <Button type="submit" size="lg" className="h-12 text-base" pending={busy}>
         {busy ? '보내는 중' : '로그인 메일 받기'}
       </Button>
       <p className="text-muted-foreground text-base">

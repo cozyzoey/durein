@@ -52,7 +52,7 @@ export function PublishButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button className={cn('press h-11 rounded-xl text-base', className)} disabled={disabled || pending}>
+        <Button className={cn('press h-11 rounded-xl text-base', className)} disabled={disabled} pending={pending}>
           <Send /> {pending ? '발행 중' : '발행하기'}
         </Button>
       </AlertDialogTrigger>

@@ -46,7 +46,7 @@ function dotColor(change: AssignmentChange) {
   if (change.source === 'import' || change.source === 'rule') return 'bg-azure'
   if (change.op === 'insert') return 'bg-sea'
   if (change.op === 'delete') return 'bg-coral'
-  return 'bg-honey'
+  return 'bg-tangerine'
 }
 
 function ValueChange({ change }: { change: AssignmentChange }) {

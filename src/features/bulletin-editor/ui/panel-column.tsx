@@ -24,7 +24,7 @@ function fillLabel(fill: number) {
 }
 
 export function FillBar({ fill }: { fill: number }) {
-  const color = fill > 100 ? 'bg-destructive' : fill > 80 ? 'bg-honey' : 'bg-primary'
+  const color = fill > 100 ? 'bg-destructive' : fill > 80 ? 'bg-tangerine' : 'bg-primary'
   return (
     <div className="flex items-center gap-2" title={`A4 한 면 기준 ${fill}% 찼어요`}>
       <div className="bg-border h-1.5 w-20 overflow-hidden rounded-full">

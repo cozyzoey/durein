@@ -424,7 +424,8 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                       const cellClass = cn(
                         'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
                         hit && 'bg-highlight text-highlight-foreground font-bold',
-                        mine && 'bg-primary text-primary-foreground rounded-lg font-bold',
+                        mine &&
+                          'bg-highlight text-highlight-foreground font-bold shadow-[inset_3px_0_0_var(--color-primary)]',
                         editing && 'hover:bg-accent',
                         assignment?.out_of_pool && 'italic',
                       )

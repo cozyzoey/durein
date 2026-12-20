@@ -13,6 +13,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { applyAgent, previewAgent, saveRuleDoc } from '../api/actions'
 import type { RulesData } from '../api/load-rules.server'
 import { cellKey } from '../model/agent-check'
+import { AgentProgress } from './agent-progress'
 
 type Range = { from: string; to: string }
 type Preview = Extract<Awaited<ReturnType<typeof previewAgent>>, { ok: true }> & Range & { replace: boolean }
@@ -40,11 +41,13 @@ export function RuleDocWorkspace({
   const [replace, setReplace] = useState(autoRedo)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [pending, startTransition] = useTransition()
+  const [action, setAction] = useState<'save' | 'run' | 'apply'>()
   const dirty = body.trim() !== (doc?.body ?? '').trim()
 
   const table = preview && tableOf(preview)
 
   function save() {
+    setAction('save')
     startTransition(async () => {
       const result = await saveRuleDoc({ data: { boardId, body } })
       if (!result.ok) {
@@ -63,6 +66,7 @@ export function RuleDocWorkspace({
   }
 
   function run() {
+    setAction('run')
     startTransition(async () => {
       const result = await previewAgent({ data: { boardId, ...range, replace } })
       if (!result.ok) {
@@ -75,6 +79,7 @@ export function RuleDocWorkspace({
 
   function apply() {
     if (!preview) return
+    setAction('apply')
     startTransition(async () => {
       const result = await applyAgent({
         data: { boardId, from: preview.from, to: preview.to, replace: preview.replace, cells: preview.cells },
@@ -114,7 +119,12 @@ export function RuleDocWorkspace({
           maxLength={20000}
           placeholder="예: 낮예배 사회는 담당자 목록 순서대로 돌아가요. 사회와 기도는 같은 사람이 맡지 않아요."
         />
-        <Button className="h-11 self-start text-base" onClick={save} disabled={pending || !dirty || !body.trim()}>
+        <Button
+          className="h-11 self-start text-base"
+          onClick={save}
+          disabled={pending || !dirty || !body.trim()}
+          pending={pending && action === 'save'}
+        >
           새 버전으로 저장
         </Button>
       </section>
@@ -169,15 +179,28 @@ export function RuleDocWorkspace({
             : '이 기간의 빈 칸만 채우고, 채워진 칸은 그대로 둬요.'}
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" className="h-11 text-base" onClick={run} disabled={pending || !doc}>
-            {pending && !preview ? 'AI가 배정하는 중이에요' : '미리 보기'}
+          <Button
+            variant="outline"
+            className="h-11 text-base"
+            onClick={run}
+            disabled={pending || !doc}
+            pending={pending && action === 'run'}
+          >
+            미리 보기
           </Button>
           {preview && (
-            <Button className="h-11 text-base" onClick={apply} disabled={pending || preview.changed === 0}>
+            <Button
+              className="h-11 text-base"
+              onClick={apply}
+              disabled={pending || preview.changed === 0}
+              pending={pending && action === 'apply'}
+            >
               {preview.changed ? `${preview.changed}칸 적용하기` : '바뀐 칸이 없어요'}
             </Button>
           )}
         </div>
+
+        {pending && action === 'run' && <AgentProgress />}
 
         {preview && table && (
           <div className="flex flex-col gap-3">

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { LoaderCircle } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Slot } from 'radix-ui'
 
@@ -40,21 +41,31 @@ function Button({
   variant = 'default',
   size = 'default',
   asChild = false,
+  pending = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    pending?: boolean
   }) {
   const Comp = asChild ? Slot.Root : 'button'
+  const spinning = pending && !asChild
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, className }), spinning && '[&>svg:not([data-spinner])]:hidden')}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
       {...props}
-    />
+    >
+      {spinning && <LoaderCircle data-spinner className="animate-spin" aria-hidden />}
+      {children}
+    </Comp>
   )
 }
 

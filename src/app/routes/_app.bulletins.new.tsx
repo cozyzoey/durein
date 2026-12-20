@@ -103,7 +103,7 @@ function NewBulletinPage() {
               ))}
               <Choice value="basic" label="기본 틀" hint="두레교회 인쇄 용지에 맞춘 빈 틀로 시작해요" />
             </fieldset>
-            <Button type="submit" size="lg" className="h-12 text-base" disabled={pending}>
+            <Button type="submit" size="lg" className="h-12 text-base" pending={pending}>
               만들기
             </Button>
           </form>

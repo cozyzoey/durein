@@ -30,7 +30,7 @@ export function DisplayNameForm({ initial }: { initial: string }) {
           className="h-11 text-base"
           required
         />
-        <Button type="submit" className="h-11 text-base" disabled={pending}>
+        <Button type="submit" className="h-11 text-base" pending={pending}>
           저장
         </Button>
       </div>

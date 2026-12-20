@@ -50,7 +50,7 @@ export function RoleDialog({
   onSaved: () => void
 }) {
   const [form, setForm] = useState<RoleDraft | null>(draft)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const [source, setSource] = useState(draft)
@@ -64,7 +64,7 @@ export function RoleDialog({
 
   async function handleSave() {
     if (!form?.name?.trim()) return
-    setBusy(true)
+    setBusy('save')
     try {
       await saveRole({
         id: form.id,
@@ -83,13 +83,13 @@ export function RoleDialog({
     } catch {
       toast.error('저장하지 못했어요.')
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
   async function handleDelete() {
     if (!form?.id) return
-    setBusy(true)
+    setBusy('delete')
     try {
       await deleteRole(form.id)
       toast.success('역할을 지웠어요.')
@@ -98,7 +98,7 @@ export function RoleDialog({
     } catch {
       toast.error('지우지 못했어요.')
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -176,7 +176,13 @@ export function RoleDialog({
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
           {form.id ? (
             confirmDelete ? (
-              <Button variant="destructive" className="h-11 text-base" disabled={busy} onClick={handleDelete}>
+              <Button
+                variant="destructive"
+                className="h-11 text-base"
+                disabled={!!busy}
+                pending={busy === 'delete'}
+                onClick={handleDelete}
+              >
                 배정까지 모두 지우기
               </Button>
             ) : (
@@ -191,7 +197,12 @@ export function RoleDialog({
           ) : (
             <span />
           )}
-          <Button className="h-11 text-base" disabled={busy || !form.name?.trim()} onClick={handleSave}>
+          <Button
+            className="h-11 text-base"
+            disabled={!!busy || !form.name?.trim()}
+            pending={busy === 'save'}
+            onClick={handleSave}
+          >
             저장
           </Button>
         </DialogFooter>

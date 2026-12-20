@@ -58,7 +58,7 @@ export function HistorySheet({ board, trigger }: { board: BoardId; trigger: Reac
             <Button
               variant="outline"
               className="h-11 self-center text-base"
-              disabled={loading}
+              pending={loading}
               onClick={() => load(changes.at(-1)!.id)}
             >
               더 보기

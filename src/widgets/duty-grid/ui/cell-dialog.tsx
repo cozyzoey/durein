@@ -32,7 +32,7 @@ export function CellDialog({
 }) {
   const [value, setValue] = useState('')
   const [swapWith, setSwapWith] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'save' | 'clear' | 'swap' | null>(null)
 
   const [source, setSource] = useState(target)
   if (source !== target) {
@@ -43,17 +43,17 @@ export function CellDialog({
     }
   }
 
-  async function save(items: { role_id: string; date: string; value: string }[], source: string) {
-    setBusy(true)
+  async function save(items: { role_id: string; date: string; value: string }[], action: 'save' | 'clear' | 'swap') {
+    setBusy(action)
     try {
-      await setCells(items, source)
+      await setCells(items, action === 'swap' ? 'swap' : 'manual')
       onSaved(items)
-      toast.success(source === 'swap' ? '맞바꿨어요.' : '저장했어요.')
+      toast.success(action === 'swap' ? '맞바꿨어요.' : '저장했어요.')
       onClose()
     } catch {
       toast.error('저장하지 못했어요.')
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -82,7 +82,7 @@ export function CellDialog({
               className="flex flex-col gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
-                void save([{ role_id: role.id, date: column.date, value }], 'manual')
+                void save([{ role_id: role.id, date: column.date, value }], 'save')
               }}
             >
               <Label htmlFor="cell-value" className="text-base">
@@ -96,7 +96,12 @@ export function CellDialog({
                   className="h-11 text-base"
                   autoFocus
                 />
-                <Button type="submit" className="h-11 text-base" disabled={busy || value === target.value}>
+                <Button
+                  type="submit"
+                  className="h-11 text-base"
+                  disabled={!!busy || value === target.value}
+                  pending={busy === 'save'}
+                >
                   저장
                 </Button>
               </div>
@@ -119,8 +124,9 @@ export function CellDialog({
                   type="button"
                   variant="ghost"
                   className="text-destructive h-11 self-start text-base"
-                  disabled={busy}
-                  onClick={() => void save([{ role_id: role.id, date: column.date, value: '' }], 'manual')}
+                  disabled={!!busy}
+                  pending={busy === 'clear'}
+                  onClick={() => void save([{ role_id: role.id, date: column.date, value: '' }], 'clear')}
                 >
                   칸 비우기
                 </Button>
@@ -147,7 +153,8 @@ export function CellDialog({
                   type="button"
                   variant="outline"
                   className="h-11 text-base"
-                  disabled={busy || !swapWith}
+                  disabled={!!busy || !swapWith}
+                  pending={busy === 'swap'}
                   onClick={() =>
                     void save(
                       [

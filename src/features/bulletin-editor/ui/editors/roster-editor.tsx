@@ -69,7 +69,7 @@ export function RosterEditor({
             </SelectItem>
           </SelectContent>
         </Select>
-        <Button type="button" variant="outline" className="h-11 text-base" onClick={handleLoad} disabled={loading}>
+        <Button type="button" variant="outline" className="h-11 text-base" onClick={handleLoad} pending={loading}>
           <Download /> {loading ? '불러오는 중' : '표에서 불러오기'}
         </Button>
       </div>

@@ -46,6 +46,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
     }
     function onMove(e: TouchEvent) {
       if (!origin || e.touches.length !== 1) return
+      if (e.cancelable) e.preventDefault()
       const t = e.touches[0]
       if (!axis) {
         const dx = Math.abs(t.clientX - origin.x)
@@ -74,7 +75,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
 
     target.style.touchAction = 'pinch-zoom'
     target.addEventListener('touchstart', onStart, { passive: true })
-    target.addEventListener('touchmove', onMove, { passive: true })
+    target.addEventListener('touchmove', onMove, { passive: false })
     target.addEventListener('touchend', onEnd, { passive: true })
     target.addEventListener('touchcancel', onEnd, { passive: true })
     target.addEventListener('click', onClick, true)

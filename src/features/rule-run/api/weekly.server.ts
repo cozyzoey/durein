@@ -19,12 +19,12 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
   )
   const from = lastFilled && lastFilled >= today ? addDays(lastFilled, 1) : today
   const to = addDays(addMonths(today, 3), -1)
-  if (from > to) return { boardId, filled: 0 }
+  if (from > to) return { status: 'nothing' } as const
 
   const run = await runAgent(supabase, { boardId, from, to, replace: false, today })
-  if (!run.ok) return { boardId, filled: 0, skipped: run.message }
+  if (!run.ok) return { status: run.skip ? 'skipped' : 'failed', message: run.message } as const
   const items = planWrites(run.base, run.cells, false)
-  if (items.length === 0) return { boardId, filled: 0 }
+  if (items.length === 0) return { status: 'nothing' } as const
   const { data: changeSet, error } = await supabase.rpc('set_assignments', {
     p_items: items,
     p_source: 'ai',
@@ -53,7 +53,7 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
     published,
     createdBy: null,
   })
-  return { boardId, filled: items.length, published, issues: run.issues.length }
+  return { status: 'filled', filled: items.length, published, issues: run.issues.length } as const
 }
 
 async function pruneOld(supabase: SupabaseClient, today: string) {
@@ -61,12 +61,19 @@ async function pruneOld(supabase: SupabaseClient, today: string) {
   const steps = [
     supabase.from('candidate_absences').delete().lt('date_to', cutoff),
     supabase.from('generation_runs').delete().lt('range_to', cutoff),
+    supabase.from('roster_cron_runs').delete().lt('run_date', cutoff),
   ]
   for (const step of steps) {
     const { error } = await step
     if (error) throw error
   }
   return cutoff
+}
+
+function errorMessage(error: unknown) {
+  if (error instanceof Error) return error.message
+  if (error && typeof error === 'object' && 'message' in error) return String(error.message)
+  return String(error)
 }
 
 export async function handleWeeklyRoster(request: Request): Promise<Response> {
@@ -77,8 +84,20 @@ export async function handleWeeklyRoster(request: Request): Promise<Response> {
   const supabase = createAdminClient()
   if (!supabase) return Response.json({ message: 'SUPABASE_SERVICE_ROLE_KEY가 없어요.' }, { status: 503 })
   const today = seoulToday()
-  const results = []
-  for (const boardId of BOARD_IDS) results.push(await fillBoard(supabase, boardId, today))
-  const prunedBefore = await pruneOld(supabase, today)
-  return Response.json({ today, results, prunedBefore })
+  const rows = []
+  for (const boardId of BOARD_IDS) {
+    const result = await fillBoard(supabase, boardId, today).catch((error: unknown) => {
+      console.error('weekly roster failed', boardId, error)
+      return { status: 'failed', message: errorMessage(error) } as const
+    })
+    rows.push({ run_date: today, board_id: boardId, ...result })
+  }
+  await pruneOld(supabase, today).catch((error: unknown) => {
+    console.error('weekly prune failed', error)
+    rows.push({ run_date: today, board_id: null, status: 'failed', message: `정리 실패: ${errorMessage(error)}` })
+  })
+  const { error } = await supabase.from('roster_cron_runs').insert(rows)
+  if (error) console.error('weekly roster log failed', error)
+  const ok = !error && rows.every((row) => row.status !== 'failed')
+  return Response.json({ today, rows }, { status: ok ? 200 : 500 })
 }

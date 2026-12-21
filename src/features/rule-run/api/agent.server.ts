@@ -128,11 +128,11 @@ export async function loadBase(supabase: SupabaseClient, input: AgentInput) {
 export type AgentBase = Awaited<ReturnType<typeof loadBase>>
 export type AgentResult =
   | { ok: true; docId: string; cells: DraftCell[]; issues: CheckIssue[]; notes: string[]; base: AgentBase }
-  | { ok: false; message: string }
+  | { ok: false; message: string; skip?: true }
 
 export async function runAgent(supabase: SupabaseClient, input: AgentInput): Promise<AgentResult> {
   const doc = await latestRuleDoc(supabase, input.boardId)
-  if (!doc) return { ok: false, message: '규칙 문서를 먼저 저장해 주세요.' }
+  if (!doc) return { ok: false, message: '규칙 문서를 먼저 저장해 주세요.', skip: true }
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, message: 'AI 키가 설정되지 않았어요.' }
   const base = await loadBase(supabase, input)
   if (base.check.dates.length === 0) return { ok: true, docId: doc.id, cells: [], issues: [], notes: [], base }

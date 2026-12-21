@@ -22,7 +22,7 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
   if (from > to) return { status: 'nothing' } as const
 
   const run = await runAgent(supabase, { boardId, from, to, replace: false, today })
-  if (!run.ok) return { status: 'skipped', message: run.message } as const
+  if (!run.ok) return { status: run.skip ? 'skipped' : 'failed', message: run.message } as const
   const items = planWrites(run.base, run.cells, false)
   if (items.length === 0) return { status: 'nothing' } as const
   const { data: changeSet, error } = await supabase.rpc('set_assignments', {

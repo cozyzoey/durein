@@ -313,7 +313,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
       <div
         ref={scroller}
         className={cn(
-          'relative overflow-auto overscroll-contain',
+          'relative overflow-auto overscroll-contain pointer-coarse:[scrollbar-width:none]',
           canEdit
             ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',

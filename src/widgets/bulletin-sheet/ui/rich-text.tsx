@@ -1,15 +1,15 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
+import {
+  columnPercents,
+  imageStyle,
+  paragraphStyle,
+  safeImageSrc,
+  tableBox,
+  tableLines,
+  textStyle,
+} from '@/entities/bulletin/model/rich'
 import type { RichNode } from '@/entities/bulletin/model/types'
-
-const ALIGNS = new Set(['left', 'center', 'right', 'justify'])
-
-function alignStyle(node: RichNode): CSSProperties | undefined {
-  const align = node.attrs?.textAlign
-  return typeof align === 'string' && ALIGNS.has(align) && align !== 'left'
-    ? { textAlign: align as CSSProperties['textAlign'] }
-    : undefined
-}
 
 function renderText(node: RichNode, key: number): ReactNode {
   let out: ReactNode = node.text ?? ''
@@ -18,12 +18,36 @@ function renderText(node: RichNode, key: number): ReactNode {
     if (mark.type === 'italic') out = <em>{out}</em>
     if (mark.type === 'underline') out = <u>{out}</u>
     if (mark.type === 'strike') out = <s>{out}</s>
+    if (mark.type === 'textStyle') out = <span style={textStyle(mark.attrs)}>{out}</span>
+    if (mark.type === 'label') out = <span data-label="">{out}</span>
   }
   return <span key={key}>{out}</span>
 }
 
 function renderChildren(node: RichNode) {
   return (node.content ?? []).map((child, i) => renderNode(child, i))
+}
+
+function cellProps(node: RichNode) {
+  const colSpan = Number(node.attrs?.colspan) || 1
+  const rowSpan = Number(node.attrs?.rowspan) || 1
+  return { colSpan: colSpan > 1 ? colSpan : undefined, rowSpan: rowSpan > 1 ? rowSpan : undefined }
+}
+
+function renderTable(node: RichNode, key: number) {
+  const widths = columnPercents(node)
+  return (
+    <table key={key} data-lines={tableLines(node.attrs)} data-box={tableBox(node.attrs)}>
+      {widths && (
+        <colgroup>
+          {widths.map((w, i) => (
+            <col key={i} style={{ width: `${w}%` }} />
+          ))}
+        </colgroup>
+      )}
+      <tbody>{renderChildren(node)}</tbody>
+    </table>
+  )
 }
 
 function renderNode(node: RichNode, key: number): ReactNode {
@@ -34,17 +58,17 @@ function renderNode(node: RichNode, key: number): ReactNode {
       return <br key={key} />
     case 'paragraph':
       return (
-        <p key={key} style={alignStyle(node)}>
+        <p key={key} style={paragraphStyle(node.attrs)}>
           {node.content?.length ? renderChildren(node) : <br />}
         </p>
       )
     case 'heading':
       return node.attrs?.level === 3 ? (
-        <h3 key={key} style={alignStyle(node)}>
+        <h3 key={key} style={paragraphStyle(node.attrs)}>
           {renderChildren(node)}
         </h3>
       ) : (
-        <h2 key={key} style={alignStyle(node)}>
+        <h2 key={key} style={paragraphStyle(node.attrs)}>
           {renderChildren(node)}
         </h2>
       )
@@ -54,6 +78,28 @@ function renderNode(node: RichNode, key: number): ReactNode {
       return <ol key={key}>{renderChildren(node)}</ol>
     case 'listItem':
       return <li key={key}>{renderChildren(node)}</li>
+    case 'horizontalRule':
+      return <hr key={key} />
+    case 'image': {
+      const src = safeImageSrc(node.attrs?.src)
+      return src ? <img key={key} src={src} alt="" style={imageStyle(node.attrs)} /> : null
+    }
+    case 'table':
+      return renderTable(node, key)
+    case 'tableRow':
+      return <tr key={key}>{renderChildren(node)}</tr>
+    case 'tableHeader':
+      return (
+        <th key={key} {...cellProps(node)}>
+          {renderChildren(node)}
+        </th>
+      )
+    case 'tableCell':
+      return (
+        <td key={key} {...cellProps(node)}>
+          {renderChildren(node)}
+        </td>
+      )
     case 'doc':
       return <div key={key}>{renderChildren(node)}</div>
     default:

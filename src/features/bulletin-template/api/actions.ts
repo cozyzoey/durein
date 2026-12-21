@@ -15,14 +15,15 @@ function cleanName(value: unknown) {
 }
 
 export const createTemplate = createServerFn({ method: 'POST' })
-  .validator((input: { name: string; from: 'latest' | 'basic' }) => ({
+  .validator((input: { name: string; from: 'latest' | 'basic'; doc?: unknown }) => ({
     name: cleanName(input.name),
     from: input.from === 'basic' ? ('basic' as const) : ('latest' as const),
+    doc: input.doc === undefined ? undefined : docSchema.parse(input.doc),
   }))
-  .handler(async ({ data: { name, from } }) => {
+  .handler(async ({ data: { name, from, doc: given } }) => {
     const { supabase, viewer } = await requireEditor()
-    const latest = from === 'latest' ? await getLatestDraft(supabase) : null
-    const doc = latest?.doc ?? templateDoc(seoulToday())
+    const latest = !given && from === 'latest' ? await getLatestDraft(supabase) : null
+    const doc = given ?? latest?.doc ?? templateDoc(seoulToday())
     const { data, error } = await supabase
       .from('bulletin_templates')
       .insert({ name, doc, updated_by: viewer.userId })

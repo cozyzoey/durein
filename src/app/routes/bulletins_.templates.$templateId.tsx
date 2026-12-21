@@ -3,9 +3,9 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { getTemplate } from '@/entities/bulletin/api/queries'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { TemplateEditor } from '@/features/bulletin-template/ui/template-editor'
 import { pageHead } from '@/shared/lib/head'
 import { DesktopOnly } from '@/shared/ui/desktop-only'
+import { TemplateWorkspace } from '@/widgets/bulletin-workspace/ui/template-workspace'
 
 const UUID = /^[0-9a-f-]{36}$/
 
@@ -31,7 +31,7 @@ function TemplatePage() {
   const template = Route.useLoaderData()
   return (
     <DesktopOnly backHref="/bulletins/templates">
-      <TemplateEditor key={template.id} id={template.id} name={template.name} initialDoc={template.doc} />
+      <TemplateWorkspace key={template.id} id={template.id} name={template.name} initialDoc={template.doc} />
     </DesktopOnly>
   )
 }

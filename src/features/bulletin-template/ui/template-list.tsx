@@ -99,7 +99,7 @@ export function NewTemplateButton() {
       title="새 템플릿"
       description="배치를 이름 붙여 저장해 두고 주보를 만들 때 골라 써요."
       initial=""
-      submitLabel="만들고 배치 편집"
+      submitLabel="만들고 편집"
       trigger={
         <Button className="h-11 text-base" disabled={pending}>
           <Plus /> 새 템플릿
@@ -146,7 +146,7 @@ export function TemplateList({ templates }: { templates: Summary[] }) {
             <div className="text-muted-foreground text-base">{formatDateTime(template.updated_at)} 수정</div>
           </div>
           <Button asChild variant="secondary" className="h-11 text-base">
-            <AppLink href={`/bulletins/templates/${template.id}`}>배치 편집</AppLink>
+            <AppLink href={`/bulletins/templates/${template.id}`}>편집</AppLink>
           </Button>
           <NameDialog
             title="이름 바꾸기"

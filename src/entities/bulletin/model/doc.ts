@@ -41,6 +41,8 @@ export function createBlock(type: BlockType): Block {
       return { id, type, title: '예배시간', rows: [{ id: newId(), name: '', time: '', place: '' }] }
     case 'reserved':
       return { id, type, label: '용지 인쇄 영역', frame: { x: 49.25, y: 85, w: 50, h: 40, align: 'top' } }
+    case 'image':
+      return { id, type, src: '', caption: '', align: 'center', fit: 'contain' }
   }
 }
 

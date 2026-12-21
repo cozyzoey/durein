@@ -63,8 +63,14 @@ function Button({
       aria-busy={pending || undefined}
       {...props}
     >
-      {spinning && <LoaderCircle data-spinner className="animate-spin" aria-hidden />}
-      {children}
+      {spinning ? (
+        <>
+          <LoaderCircle data-spinner className="animate-spin" aria-hidden />
+          {children}
+        </>
+      ) : (
+        children
+      )}
     </Comp>
   )
 }

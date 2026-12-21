@@ -1,11 +1,19 @@
+import { useState } from 'react'
+
+import { koreanDateLabel } from '@/entities/bulletin/model/issue'
 import type { BulletinDoc } from '@/entities/bulletin/model/types'
+import { draftSaver } from '@/features/bulletin-editor/api/save-draft'
 import { BulletinEditor } from '@/features/bulletin-editor/ui/bulletin-editor'
 import { PublishButton } from '@/features/bulletin-publish/ui/publish-button'
-import { ApplyTemplateMenu, type TemplateSummary } from '@/features/bulletin-template/ui/apply-template-menu'
+import { TemplateMenu, type TemplateSummary } from '@/features/bulletin-template/ui/template-menu'
 
 export function BulletinWorkspace({
+  bulletinId,
+  date,
+  issue,
+  initialDoc,
+  initialRevision,
   templates,
-  ...props
 }: {
   bulletinId: string
   date: string
@@ -14,18 +22,21 @@ export function BulletinWorkspace({
   initialRevision: number
   templates: TemplateSummary[]
 }) {
+  const [save] = useState(() => draftSaver(bulletinId, initialRevision))
   return (
     <BulletinEditor
-      {...props}
+      title={`${koreanDateLabel(date)} 주보`}
+      subtitle={`${issue}호`}
+      backHref="/bulletins"
+      initialDoc={initialDoc}
+      save={save}
+      imageFolder={bulletinId}
+      rosterDate={date}
+      printHref={`/print/draft/${bulletinId}`}
       toolbar={({ flush, saveState, doc, replaceDoc }) => (
         <>
-          <ApplyTemplateMenu templates={templates} date={props.date} doc={doc} onApply={replaceDoc} />
-          <PublishButton
-            bulletinId={props.bulletinId}
-            date={props.date}
-            beforePublish={flush}
-            disabled={saveState === 'conflict'}
-          />
+          <TemplateMenu templates={templates} date={date} doc={doc} onApply={replaceDoc} />
+          <PublishButton bulletinId={bulletinId} date={date} beforePublish={flush} disabled={saveState === 'conflict'} />
         </>
       )}
     />

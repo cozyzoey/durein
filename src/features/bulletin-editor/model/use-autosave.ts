@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { BulletinDoc } from '@/entities/bulletin/model/types'
-import { createClient } from '@/shared/lib/supabase/client'
 
 export type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict'
 
-export function useAutosave(bulletinId: string, doc: BulletinDoc, initialRevision: number) {
+export type SaveDoc = (doc: BulletinDoc) => Promise<void>
+
+export class SaveConflict extends Error {}
+
+export function useAutosave(doc: BulletinDoc, save: SaveDoc) {
   const [state, setState] = useState<SaveState>('saved')
-  const revision = useRef(initialRevision)
   const saved = useRef(doc)
   const inflight = useRef(false)
+  const blocked = useRef(false)
   const latest = useRef(doc)
   latest.current = doc
 
@@ -30,22 +33,20 @@ export function useAutosave(bulletinId: string, doc: BulletinDoc, initialRevisio
   }, [])
 
   async function flush() {
-    if (inflight.current || state === 'conflict') return
+    if (inflight.current || blocked.current) return
     const snapshot = latest.current
     if (snapshot === saved.current) return
     inflight.current = true
     setState('saving')
-    const { data, error } = await createClient().rpc('save_bulletin_draft', {
-      p_bulletin_id: bulletinId,
-      p_doc: snapshot,
-      p_base_revision: revision.current,
-    })
-    inflight.current = false
-    if (error) {
-      setState(error.code === '40001' ? 'conflict' : 'error')
+    try {
+      await save(snapshot)
+    } catch (error) {
+      inflight.current = false
+      blocked.current = error instanceof SaveConflict
+      setState(blocked.current ? 'conflict' : 'error')
       return
     }
-    revision.current = data as number
+    inflight.current = false
     saved.current = snapshot
     setState(latest.current === snapshot ? 'saved' : 'dirty')
     if (latest.current !== snapshot) window.setTimeout(flush, 300)

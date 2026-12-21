@@ -158,6 +158,17 @@ export const reservedBlockSchema = z.object({
   label: text,
 })
 
+export const imageBlockSchema = z.object({
+  id,
+  type: z.literal('image'),
+  frame,
+  font,
+  src: text,
+  caption: text,
+  align: z.enum(['left', 'center', 'right']).default('center'),
+  fit: z.enum(['contain', 'cover']).default('contain'),
+})
+
 export const blockSchema = z.discriminatedUnion('type', [
   coverBlockSchema,
   headerBlockSchema,
@@ -168,6 +179,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   newsBlockSchema,
   scheduleBlockSchema,
   reservedBlockSchema,
+  imageBlockSchema,
 ])
 
 export const docSchema = z.object({

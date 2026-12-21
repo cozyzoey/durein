@@ -18,8 +18,9 @@ async function fillBoard(supabase: SupabaseClient, boardId: BoardId, today: stri
     today,
   )
   const from = lastFilled && lastFilled >= today ? addDays(lastFilled, 1) : today
-  const to = addDays(addMonths(today, 3), -1)
-  if (from > to) return { status: 'nothing' } as const
+  const horizon = addDays(addMonths(today, 3), -1)
+  const nextWeek = addDays(from, 6)
+  const to = nextWeek > horizon ? nextWeek : horizon
 
   const run = await runAgent(supabase, { boardId, from, to, replace: false, today })
   if (!run.ok) return { status: run.skip ? 'skipped' : 'failed', message: run.message } as const

@@ -6,13 +6,13 @@ import { assignedColumns, buildColumns } from '../model/grid'
 import { type BoardId, cellKey } from '../model/types'
 import { listAssignments, listCandidateNames, listChangedCells, listDates, listRoles } from './queries'
 
-export function boardRange(today: string, weeksAhead: number) {
-  return { from: today, to: addDays(sundayOnOrBefore(today), weeksAhead * 7) }
+export function boardRange(today: string, weeksAhead: number, lookbackDays = 0) {
+  return { from: addDays(today, -lookbackDays), to: addDays(sundayOnOrBefore(today), weeksAhead * 7) }
 }
 
 export async function loadBoard(supabase: SupabaseClient, board: BoardId, today: string, mode: 'read' | 'edit') {
-  const range = boardRange(today, mode === 'read' ? 52 : 26)
   const roles = await listRoles(supabase, board)
+  const range = boardRange(today, mode === 'read' ? 52 : 26, Math.max(0, ...roles.map((r) => r.day_offset)))
   const roleIds = roles.map((r) => r.id)
   const [dates, assignments, changed, candidates] = await Promise.all([
     listDates(supabase, board, range.from, range.to),

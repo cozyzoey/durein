@@ -5,7 +5,7 @@
   --pill: #1f1f1f;
   color: var(--ink);
   font-family: var(--font-pretendard), 'Pretendard Variable', Pretendard, system-ui, sans-serif;
-  line-height: 1.45;
+  line-height: calc(1.45 * var(--leading, 1));
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -253,7 +253,7 @@
 .table td {
   border: 0.08em solid var(--line);
   padding: 0.12em 0.35em;
-  line-height: 1.35;
+  line-height: calc(1.35 * var(--leading, 1));
   text-align: center;
   vertical-align: middle;
 }
@@ -318,7 +318,7 @@
   font-size: 3.2em;
   font-weight: 800;
   letter-spacing: 0.05em;
-  line-height: 1.1;
+  line-height: calc(1.1 * var(--leading, 1));
 }
 
 .dateBox {
@@ -388,7 +388,7 @@
 .text th {
   padding: 0.14em 0.35em;
   vertical-align: top;
-  line-height: 1.4;
+  line-height: calc(1.4 * var(--leading, 1));
 }
 
 .text td p,
@@ -484,20 +484,6 @@
   margin-top: 0.2em;
   text-align: center;
   font-size: 0.95em;
-}
-
-.standButton {
-  all: unset;
-  cursor: pointer;
-  display: block;
-  width: 100%;
-  min-height: 1em;
-  text-align: center;
-  font-weight: 700;
-}
-
-.newsEdit {
-  white-space: pre-line;
 }
 
 .text [data-label] {

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import type { CSSProperties, Ref } from 'react'
 
 import { PAPER_MARGINS } from '@/entities/bulletin/model/layout'
 import type { Block, Font, Margins } from '@/entities/bulletin/model/types'
@@ -13,7 +13,6 @@ type PanelViewProps = {
   innerRef?: Ref<HTMLDivElement>
   panelRef?: Ref<HTMLDivElement>
   margins?: Margins
-  renderBlock?: (block: Block) => ReactNode
 }
 
 function fontStyle(font: Font | undefined): CSSProperties | undefined {
@@ -21,17 +20,12 @@ function fontStyle(font: Font | undefined): CSSProperties | undefined {
   return {
     fontSize: font.size ? `calc(${font.size}pt * var(--scale, 1))` : undefined,
     fontWeight: font.weight,
-  }
+    marginBottom: font.after ? `${font.after}mm` : undefined,
+    ...(font.leading ? { '--leading': font.leading, lineHeight: 1.45 * font.leading } : {}),
+  } as CSSProperties
 }
 
-export function PanelView({
-  blocks,
-  scale = 1,
-  innerRef,
-  panelRef,
-  margins = PAPER_MARGINS,
-  renderBlock = (block) => <BlockView block={block} />,
-}: PanelViewProps) {
+export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAPER_MARGINS }: PanelViewProps) {
   return (
     <div
       ref={panelRef}
@@ -48,7 +42,7 @@ export function PanelView({
           .filter((block) => !block.frame)
           .map((block) => (
             <div key={block.id} data-block={block.id} className={s.block} style={fontStyle(block.font)}>
-              {renderBlock(block)}
+              <BlockView block={block} />
             </div>
           ))}
       </div>
@@ -68,7 +62,9 @@ export function PanelView({
                 ...fontStyle(block.font),
               }}
             >
-              <div className={s.frameContent}>{renderBlock(block)}</div>
+              <div className={s.frameContent}>
+                <BlockView block={block} />
+              </div>
             </div>
           ),
       )}

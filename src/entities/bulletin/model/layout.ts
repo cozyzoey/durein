@@ -132,8 +132,10 @@ export function setMargins(doc: BulletinDoc, margins: Margins): BulletinDoc {
 export function setFont(doc: BulletinDoc, blockId: string, font: Font): BulletinDoc {
   const found = findBlock(doc, blockId)
   if (!found) return doc
-  const merged = { ...found.block.font, ...font }
-  const next = { ...found.block, font: merged.size || merged.weight ? merged : undefined }
+  const merged = Object.fromEntries(
+    Object.entries({ ...found.block.font, ...font }).filter(([, value]) => value !== undefined),
+  ) as Font
+  const next = { ...found.block, font: Object.keys(merged).length ? merged : undefined }
   if (!next.font) delete next.font
   return updateBlock(doc, next)
 }

@@ -10,7 +10,7 @@ import { requireEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
 
 import { type ChangeSet, changesSchema, type DateInfo, toChangeSet } from '../model/changes'
-import { toolInputSchema } from '../model/tool-schema'
+import { toolInputSchema } from '@/shared/lib/tool-schema'
 import { type Alias, createUnmaskStream, maskRef, maskText } from '../model/pseudonym'
 import { latestRuleDoc } from './agent.server'
 import { loadAliases } from './aliases.server'

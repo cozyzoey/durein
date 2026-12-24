@@ -1,26 +1,6 @@
-import { type ComponentProps, forwardRef, type ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/shared/lib/utils'
-
-export const FloatingBar = forwardRef<HTMLDivElement, ComponentProps<'div'>>(function FloatingBar(
-  { className, ...props },
-  ref,
-) {
-  return (
-    <div
-      ref={ref}
-      role="toolbar"
-      onMouseDown={(event) => {
-        if (!(event.target as HTMLElement).closest('select,input')) event.preventDefault()
-      }}
-      className={cn(
-        'bg-popover text-popover-foreground z-50 flex max-w-[calc(100vw-16px)] flex-wrap items-center gap-0.5 rounded-2xl p-1 shadow-[0_2px_6px_rgb(25_31_40/0.12),0_10px_30px_rgb(25_31_40/0.14)]',
-        className,
-      )}
-      {...props}
-    />
-  )
-})
 
 export function ToolButton({
   label,

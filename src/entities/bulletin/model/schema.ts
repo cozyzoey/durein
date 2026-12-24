@@ -19,6 +19,8 @@ export const frameSchema = z.object({
 export const fontSchema = z.object({
   size: z.number().min(5).max(40).optional(),
   weight: z.union([z.literal(400), z.literal(500), z.literal(700)]).optional(),
+  leading: z.number().min(0.7).max(2).optional(),
+  after: z.number().min(-5).max(20).optional(),
 })
 
 export const marginsSchema = z.object({

@@ -13,7 +13,7 @@ import { addDays } from '@/shared/lib/dates'
 import { type CheckContext, type CheckIssue, cellKey, checkCells, type DraftCell } from '../model/agent-check'
 import { maskText, unmaskText } from '../model/pseudonym'
 import { refColumns } from '../model/ref-columns'
-import { toolInputSchema } from '../model/tool-schema'
+import { toolInputSchema } from '@/shared/lib/tool-schema'
 import { loadAliases } from './aliases.server'
 import { loadRoster } from './roster.server'
 

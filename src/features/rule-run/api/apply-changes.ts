@@ -1,46 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
+import type { z } from 'zod'
 
-import { isBoardId } from '@/entities/duty/model/types'
 import { requireEditor } from '@/entities/viewer/api/viewer.server'
-import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
+import { addDays, seoulToday } from '@/shared/lib/dates'
 
-const isoDate = z.string().refine(isIsoDate)
-const roleInfo = {
-  name: z.string().trim().min(1).max(40),
-  groupName: z.string().trim().max(40),
-  scheduled: z.boolean(),
-}
-
-const applySchema = z.object({
-  boardId: z.string().refine(isBoardId),
-  cells: z.array(z.object({ roleId: z.uuid(), date: isoDate, value: z.string().max(200) })).max(200),
-  candidates: z
-    .array(
-      z.object({
-        action: z.enum(['add', 'remove']),
-        roleId: z.uuid(),
-        ref: z.union([
-          z.object({ person: z.uuid() }),
-          z.object({ unit: z.uuid() }),
-          z.object({ label: z.string().trim().min(1).max(30) }),
-        ]),
-      }),
-    )
-    .max(200),
-  status: z.array(z.object({ date: isoDate, status: z.enum(['published', 'draft']) })).max(200),
-  dates: z
-    .array(z.object({ date: isoDate, label: z.string().max(40).nullable().optional(), skip: z.boolean().optional() }))
-    .max(200),
-  roles: z
-    .array(
-      z.union([
-        z.object({ action: z.literal('add'), roleId: z.null(), ...roleInfo }),
-        z.object({ action: z.literal('update'), roleId: z.uuid(), ...roleInfo }),
-      ]),
-    )
-    .max(50),
-})
+import { applySchema } from '../model/apply-schema'
 
 type Result = { ok: true; message: string } | { ok: false; message: string }
 

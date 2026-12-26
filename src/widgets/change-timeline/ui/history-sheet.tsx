@@ -1,5 +1,5 @@
 import { History } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, useRef, useState } from 'react'
 
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
@@ -12,8 +12,19 @@ import { ChangeTimeline } from './change-timeline'
 
 const PAGE = 50
 
-export function HistorySheet({ board, trigger }: { board: BoardId; trigger: ReactNode }) {
+export type HistorySheetHandle = { open: () => void }
+
+export function HistorySheet({
+  board,
+  trigger,
+  ref,
+}: {
+  board: BoardId
+  trigger?: ReactNode
+  ref?: Ref<HistorySheetHandle>
+}) {
   const { viewer } = useViewer()
+  const [open, setOpen] = useState(false)
   const [changes, setChanges] = useState<AssignmentChange[] | null>(null)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -37,13 +48,16 @@ export function HistorySheet({ board, trigger }: { board: BoardId; trigger: Reac
     }
   }
 
-  function handleOpenChange(open: boolean) {
-    if (open) void load()
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (next) void load()
   }
 
+  useImperativeHandle(ref, () => ({ open: () => handleOpenChange(true) }))
+
   return (
-    <Sheet onOpenChange={handleOpenChange}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent className="w-full gap-0 sm:max-w-lg" aria-describedby={undefined}>
         <SheetHeader className="border-b">
           <SheetTitle className="text-lg md:text-[22px] md:font-extrabold">{BOARD_LABELS[board]} 변경 이력</SheetTitle>

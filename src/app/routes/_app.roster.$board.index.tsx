@@ -9,10 +9,12 @@ import { PRIVATE_CACHE, PUBLIC_CACHE } from '@/shared/config/cache'
 import { isReleasedBoard } from '@/shared/config/release'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
+import { cn } from '@/shared/lib/utils'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
 import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyViews } from '@/widgets/duty-views/ui/duty-views'
-import { RosterInfoDialog } from '@/widgets/roster-panel/ui/roster-info-dialog'
+import { MoreMenu } from '@/widgets/duty-views/ui/more-menu'
+import { RosterInfoButton, RosterInfoDialog } from '@/widgets/roster-panel/ui/roster-info-dialog'
 
 const loadPublicBoard = createServerFn()
   .validator((input: { board: BoardId }) => input)
@@ -40,9 +42,12 @@ function RosterPage() {
         title={BOARD_LABELS[data.boardId]}
         actions={
           <>
-            <RosterInfoDialog board={data.boardId} />
-            <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
-            {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
+            <div className={cn('contents', viewer.isEditor && 'max-lg:hidden')}>
+              <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton board={data.boardId} />} />
+              <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
+              {viewer.isEditor && <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} />}
+            </div>
+            {viewer.isEditor && <MoreMenu board={data.boardId} />}
           </>
         }
       />

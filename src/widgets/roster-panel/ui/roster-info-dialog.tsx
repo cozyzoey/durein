@@ -1,5 +1,5 @@
 import { ListOrdered } from 'lucide-react'
-import { useState } from 'react'
+import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, useState } from 'react'
 
 import type { BoardId } from '@/entities/duty/model/types'
 import { loadPublicPools } from '@/features/pool-manage/api/actions'
@@ -16,8 +16,23 @@ type Info = {
   doc: Awaited<ReturnType<typeof loadPublicRuleDoc>>
 }
 
-export function RosterInfoDialog({ board }: { board: BoardId }) {
+export function rosterInfoLabel(board: BoardId) {
+  return board === 'serving' ? '담당자·규칙' : '배정 규칙'
+}
+
+export type RosterInfoHandle = { open: () => void }
+
+export function RosterInfoDialog({
+  board,
+  trigger,
+  ref,
+}: {
+  board: BoardId
+  trigger?: ReactNode
+  ref?: Ref<RosterInfoHandle>
+}) {
   const serving = board === 'serving'
+  const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>(serving ? 'pools' : 'rules')
   const [info, setInfo] = useState<Info | null>(null)
   const [failed, setFailed] = useState(false)
@@ -29,17 +44,16 @@ export function RosterInfoDialog({ board }: { board: BoardId }) {
       .catch(() => setFailed(true))
   }
 
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (next && !info) load()
+  }
+
+  useImperativeHandle(ref, () => ({ open: () => handleOpenChange(true) }))
+
   return (
-    <Dialog onOpenChange={(open) => open && !info && load()}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
-        >
-          <ListOrdered className="size-5.5" aria-hidden />
-          <span className="max-md:sr-only">{serving ? '담당자·규칙' : '배정 규칙'}</span>
-        </button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:border-0 sm:max-w-3xl">
         <DialogHeader className="gap-3 border-b px-4 py-4 pr-14 text-left sm:px-6 sm:pr-14">
           <DialogTitle className="text-xl font-bold md:text-2xl">
@@ -79,6 +93,19 @@ export function RosterInfoDialog({ board }: { board: BoardId }) {
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function RosterInfoButton({ board, ...props }: ComponentProps<'button'> & { board: BoardId }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
+    >
+      <ListOrdered className="size-5.5" aria-hidden />
+      <span className="max-md:sr-only">{rosterInfoLabel(board)}</span>
+    </button>
   )
 }
 

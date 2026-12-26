@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { trackKeyboardInset } from '@/shared/lib/keyboard-inset'
 import { cn } from '@/shared/lib/utils'
 import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
@@ -44,10 +45,16 @@ function SheetContent({
   side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
 }) {
+  const overlayRef = React.useRef<HTMLDivElement>(null)
+  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
+    if (node) return trackKeyboardInset(node, () => overlayRef.current?.offsetHeight ?? window.innerHeight)
+  }, [])
+
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay ref={overlayRef} />
       <SheetPrimitive.Content
+        ref={side === 'bottom' ? contentRef : undefined}
         data-slot="sheet-content"
         className={cn(
           'bg-background data-[state=closed]:animate-out data-[state=open]:animate-in fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
@@ -58,7 +65,7 @@ function SheetContent({
           side === 'top' &&
             'data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b',
           side === 'bottom' &&
-            'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:sheet-spring md:data-[state=closed]:zoom-out-95 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=open]:zoom-in-95 md:data-[state=open]:slide-in-from-bottom-4 inset-x-0 bottom-0 h-auto border-t md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-4rem)] md:w-[calc(100%-4rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:overflow-y-auto md:rounded-[28px] md:border',
+            'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:sheet-spring md:data-[state=closed]:zoom-out-95 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=open]:zoom-in-95 md:data-[state=open]:slide-in-from-bottom-4 inset-x-0 bottom-[var(--keyboard-inset,0px)] h-auto max-h-[var(--visible-height,100dvh)] overflow-y-auto border-t md:inset-x-auto md:top-[calc(100%-var(--keyboard-inset,0px)-var(--visible-height,100dvh)/2)] md:bottom-auto md:left-1/2 md:max-h-[calc(var(--visible-height,100dvh)-4rem)] md:w-[calc(100%-4rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:border',
           className,
         )}
         {...props}

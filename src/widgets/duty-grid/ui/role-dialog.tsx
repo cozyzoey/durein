@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
+import { useViewer } from '@/entities/viewer/model/use-viewer'
 import { deleteRole, saveRole } from '@/features/duty-edit/api/mutations'
+import { canSeeUnreleased } from '@/shared/config/release'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
@@ -49,6 +51,7 @@ export function RoleDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { viewer } = useViewer()
   const [form, setForm] = useState<RoleDraft | null>(draft)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -141,13 +144,15 @@ export function RoleDialog({
             onChange={(v) => setForm({ ...form, day_offset: v })}
             hint="주일 기준. 금요일 전날 모임은 -2, 토요일은 6"
           />
-          <NumberField
-            id="role-week"
-            label="주보 표기 기준(주)"
-            value={form.bulletin_week_offset ?? 0}
-            onChange={(v) => setForm({ ...form, bulletin_week_offset: v })}
-            hint="주보에 이번 주부터면 0, 다음 주부터면 1"
-          />
+          {canSeeUnreleased(viewer) && (
+            <NumberField
+              id="role-week"
+              label="주보 표기 기준(주)"
+              value={form.bulletin_week_offset ?? 0}
+              onChange={(v) => setForm({ ...form, bulletin_week_offset: v })}
+              hint="주보에 이번 주부터면 0, 다음 주부터면 1"
+            />
+          )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="role-from" className="text-base">
               시작일

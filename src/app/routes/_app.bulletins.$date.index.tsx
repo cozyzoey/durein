@@ -11,11 +11,12 @@ import {
 import { listAssignments, listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS } from '@/entities/duty/model/types'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
+import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
-import { PUBLIC_CACHE } from '@/shared/config/cache'
+import { PRIVATE_CACHE } from '@/shared/config/cache'
 import { isIsoDate, seoulToday, sundayOnOrAfter } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
-import { createPublicClient } from '@/shared/lib/supabase/server'
+import type { ServerSupabase } from '@/shared/lib/supabase/server'
 import { AppLink } from '@/shared/ui/app-link'
 import { Button } from '@/shared/ui/button'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
@@ -28,7 +29,7 @@ const loadBulletin = createServerFn()
     v: Number.isInteger(input.v) ? Number(input.v) : undefined,
   }))
   .handler(async ({ data: { date, v } }) => {
-    const supabase = createPublicClient()
+    const supabase = await guardUnreleased()
     const bulletin = await getBulletinByDate(supabase, date)
     if (!bulletin) return null
     const version =
@@ -53,11 +54,7 @@ const loadBulletin = createServerFn()
     }
   })
 
-async function dutiesBetween(
-  supabase: ReturnType<typeof createPublicClient>,
-  from: string,
-  to: string,
-): Promise<ReaderDuty[]> {
+async function dutiesBetween(supabase: ServerSupabase, from: string, to: string): Promise<ReaderDuty[]> {
   const roles = (await Promise.all(BOARD_IDS.map((board) => listRoles(supabase, board)))).flat()
   const byId = new Map(roles.map((r) => [r.id, r]))
   const assignments = await listAssignments(
@@ -86,7 +83,7 @@ export const Route = createFileRoute('/_app/bulletins/$date/')({
     if (!result) throw notFound()
     return result
   },
-  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
+  headers: () => ({ 'Cache-Control': PRIVATE_CACHE }),
   head: ({ params }) => pageHead(isIsoDate(params.date) ? `${longKoreanDate(params.date)} 주보` : '주보'),
   component: BulletinPage,
 })

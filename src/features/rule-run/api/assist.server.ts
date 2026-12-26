@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { listAssignments } from '@/entities/duty/api/queries'
 import { BOARD_LABELS, isBoardId } from '@/entities/duty/model/types'
 import { refKey } from '@/entities/rule-spec/model/schema'
-import { requireEditor } from '@/entities/viewer/api/viewer.server'
+import { requireBoardEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
 
 import { type ChangeSet, changesSchema, type DateInfo, toChangeSet } from '../model/changes'
@@ -34,7 +34,7 @@ export type AssistEvent =
   | { type: 'error'; message: string }
   | { type: 'done' }
 
-const SYSTEM_PROMPT = `너는 두레교회 앱 "두레인"의 도우미다. 지금 사용자는 섬김표 또는 봉사표를 고치는 편집자다.
+const SYSTEM_PROMPT = `너는 두레교회 앱 "두레인"의 도우미다. 지금 사용자는 아래에 적힌 표를 고치는 편집자다.
 
 답하는 방식
 - 해요체로, 결론부터 쓴다. 첫 줄이 곧 답이다. 인사, 질문 되풀이, "확인해 볼게요" 같은 예고, 맺음 인사는 쓰지 않는다.
@@ -86,10 +86,10 @@ function line(event: AssistEvent) {
 }
 
 export async function handleAssist(request: Request): Promise<Response> {
-  const auth = await requireEditor().catch(() => null)
+  const parsed = requestSchema.safeParse(await request.json().catch(() => null))
+  const auth = await requireBoardEditor(parsed.data?.boardId ?? '').catch(() => null)
   if (!auth) return Response.json({ message: '편집 권한이 없어요.' }, { status: 403 })
   const { supabase, viewer } = auth
-  const parsed = requestSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success || !isBoardId(parsed.data.boardId) || parsed.data.messages.at(-1)?.role !== 'user') {
     return Response.json({ message: '요청 형식이 맞지 않아요.' }, { status: 400 })
   }

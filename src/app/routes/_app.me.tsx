@@ -45,7 +45,7 @@ function MePage() {
         </div>
         {viewer.role === 'pending' && (
           <p className="bg-muted rounded-md p-4 text-base leading-relaxed">
-            관리자가 승인하면 주보와 섬김표를 고칠 수 있어요. 그 전에도 읽기는 모두 할 수 있어요.
+            관리자가 승인하면 섬김표를 고칠 수 있어요. 그 전에도 읽기는 모두 할 수 있어요.
           </p>
         )}
         {!hasAdmin && (

@@ -2,8 +2,8 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getVersion } from '@/entities/bulletin/api/queries'
-import { PUBLIC_CACHE } from '@/shared/config/cache'
-import { createPublicClient } from '@/shared/lib/supabase/server'
+import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
+import { PRIVATE_CACHE } from '@/shared/config/cache'
 import { PrintPages } from '@/widgets/bulletin-sheet'
 
 const UUID = /^[0-9a-f-]{36}$/
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f-]{36}$/
 const loadVersion = createServerFn()
   .validator((id: string) => String(id))
   .handler(async ({ data: id }) => {
-    const version = await getVersion(createPublicClient(), id)
+    const version = await getVersion(await guardUnreleased(), id)
     return version?.doc ?? null
   })
 
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/print/$versionId')({
     if (!doc) throw notFound()
     return doc
   },
-  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
+  headers: () => ({ 'Cache-Control': PRIVATE_CACHE }),
   component: PrintVersion,
 })
 

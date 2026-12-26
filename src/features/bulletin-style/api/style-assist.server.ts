@@ -10,7 +10,7 @@ import {
   type StyleOp,
   styleOpsSchema,
 } from '@/entities/bulletin/model/style'
-import { requireEditor } from '@/entities/viewer/api/viewer.server'
+import { requireUnreleasedEditor } from '@/entities/viewer/api/viewer.server'
 import { toolInputSchema } from '@/shared/lib/tool-schema'
 
 const MODEL = 'claude-opus-5-5'
@@ -81,7 +81,7 @@ function errorMessage(error: unknown) {
 }
 
 export async function handleStyleAssist(request: Request): Promise<Response> {
-  const auth = await requireEditor().catch(() => null)
+  const auth = await requireUnreleasedEditor().catch(() => null)
   if (!auth) return Response.json({ message: '편집 권한이 없어요.' }, { status: 403 })
   const { supabase, viewer } = auth
   const parsed = requestSchema.safeParse(await request.json().catch(() => null))

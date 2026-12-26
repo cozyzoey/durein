@@ -8,7 +8,7 @@ export const Route = createFileRoute('/auth/signout')({
     handlers: {
       POST: async ({ request }) => {
         await createClient().auth.signOut()
-        return redirectResponse(new URL('/bulletins', request.url), 303)
+        return redirectResponse(new URL('/', request.url), 303)
       },
     },
   },

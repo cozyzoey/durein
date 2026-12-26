@@ -14,7 +14,7 @@ import { PageBody, PageHeader } from '@/shared/ui/page-header'
 const loadHistory = createServerFn()
   .validator((date: string) => String(date))
   .handler(async ({ data: date }) => {
-    const { supabase } = await guardPage(`/bulletins/${date}/history`, 'editor')
+    const { supabase } = await guardPage(`/bulletins/${date}/history`, 'unreleased')
     const bulletin = await getBulletinByDate(supabase, date)
     if (!bulletin) return null
     const versions = await listVersions(supabase, bulletin.id)

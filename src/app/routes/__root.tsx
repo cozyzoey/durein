@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'theme-color', content: '#ffffff' },
       { name: 'robots', content: 'noindex, nofollow' },
-      { name: 'description', content: '두레교회 주보와 섬김표' },
+      { name: 'description', content: '두레교회 섬김표' },
       { title: '두레인' },
     ],
     links: [

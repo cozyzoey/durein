@@ -21,8 +21,8 @@ export function createClient() {
   })
 }
 
-export function createPublicClient() {
-  setResponseHeader('Cache-Control', PUBLIC_CACHE)
+export function createPublicClient(cacheControl = PUBLIC_CACHE) {
+  setResponseHeader('Cache-Control', cacheControl)
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {

@@ -11,7 +11,7 @@ import { BulletinWorkspace } from '@/widgets/bulletin-workspace/ui/bulletin-work
 const loadDraft = createServerFn()
   .validator((date: string) => String(date))
   .handler(async ({ data: date }) => {
-    const { supabase } = await guardPage(`/bulletins/${date}/edit`, 'editor')
+    const { supabase } = await guardPage(`/bulletins/${date}/edit`, 'unreleased')
     const bulletin = await getBulletinByDate(supabase, date)
     if (!bulletin) return null
     const draft = await getDraft(supabase, bulletin.id)

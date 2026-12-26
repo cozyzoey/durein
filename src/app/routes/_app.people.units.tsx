@@ -251,7 +251,7 @@ function UnitRowView({
             description={
               unit.kind === 'department'
                 ? '구성원 기록도 함께 지워지고 되돌릴 수 없어요. 아래 팀은 상위 부서 없이 남아요.'
-                : '구성원 기록도 함께 지워지고 되돌릴 수 없어요. 이미 채운 섬김표, 봉사표 칸의 이름은 남아요.'
+                : '구성원 기록도 함께 지워지고 되돌릴 수 없어요. 이미 채운 표 칸의 이름은 남아요.'
             }
             onDelete={() => remove(toFormData({ id: unit.id }))}
           />

@@ -36,7 +36,7 @@ export function NameSheet({ trigger, onSaved }: { trigger: ReactNode; onSaved?: 
           <div className="flex flex-col gap-1.5">
             <SheetTitle className="text-[22px] font-bold">이름을 알려 주세요</SheetTitle>
             <SheetDescription className="text-base">
-              섬김표와 봉사표에서 내 이름을 먼저 보여 드려요. 이 휴대폰에만 저장돼요.
+              섬김표에서 내 이름을 먼저 보여 드려요. 이 휴대폰에만 저장돼요.
             </SheetDescription>
           </div>
           <Input

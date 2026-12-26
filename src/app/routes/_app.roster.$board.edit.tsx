@@ -8,6 +8,7 @@ import { loadPools } from '@/features/pool-manage/api/load-pools.server'
 import { loadRules } from '@/features/rule-run/api/load-rules.server'
 import { loadRosterNotice } from '@/features/rule-run/api/roster-notice.server'
 import { RosterNoticeBanner } from '@/features/rule-run/ui/roster-notice'
+import { isReleasedBoard } from '@/shared/config/release'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
@@ -30,7 +31,7 @@ function parseEditSearch(search: Record<string, unknown>): EditSearch {
 const loadEditableBoard = createServerFn()
   .validator((input: { board: BoardId; panel?: RosterPanel }) => input)
   .handler(async ({ data: { board, panel } }) => {
-    const { supabase } = await guardPage(`/roster/${board}/edit`, 'editor')
+    const { supabase } = await guardPage(`/roster/${board}/edit`, isReleasedBoard(board) ? 'editor' : 'unreleased')
     const today = seoulToday()
     const [data, notice, panelData] = await Promise.all([
       loadBoard(supabase, board, today, 'edit'),

@@ -4,21 +4,25 @@ import { useEffect, useState } from 'react'
 
 import { listBulletins } from '@/entities/bulletin/api/queries'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
+import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
-import { PUBLIC_CACHE } from '@/shared/config/cache'
+import { PRIVATE_CACHE } from '@/shared/config/cache'
 import { pageHead } from '@/shared/lib/head'
-import { createClient, createPublicClient } from '@/shared/lib/supabase/server'
+import { createClient } from '@/shared/lib/supabase/server'
 import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
-const publishedBulletins = createServerFn().handler(() => listBulletins(createPublicClient()))
-const allBulletins = createServerFn().handler(() => listBulletins(createClient()))
+const publishedBulletins = createServerFn().handler(async () => listBulletins(await guardUnreleased()))
+const allBulletins = createServerFn().handler(async () => {
+  await guardUnreleased()
+  return listBulletins(createClient())
+})
 
 export const Route = createFileRoute('/_app/bulletins/')({
   loader: () => publishedBulletins(),
-  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
+  headers: () => ({ 'Cache-Control': PRIVATE_CACHE }),
   head: () => pageHead('주보'),
   component: BulletinsPage,
 })

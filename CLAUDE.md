@@ -40,6 +40,7 @@ src/
 
 - 서버 전용 코드는 `*.server.ts` 파일에 두고 `import '@tanstack/react-start/server-only'`를 붙인다. 서버 함수 handler 안에서만 부른다.
 - 공개 화면 로더는 `createPublicClient()`(쿠키 없음, `public, s-maxage` 캐시)만 쓴다. 쿠키를 읽는 `createClient()`를 공개 로더에서 부르지 않는다.
+- 주보와 봉사표는 아직 관리자 전용이다(`shared/config/release.ts`, 로컬 개발은 모두 노출). 읽기 로더는 `guardUnreleased()`나 `guardBoard(board)`, 편집 로더는 `guardPage(next, 'unreleased')`, 쓰기는 `requireUnreleasedEditor()`나 `requireBoardEditor(board)`로 시작한다.
 - 편집 화면 로더는 `guardPage(next, 'editor' | 'admin' | 'member')`로 시작한다. 쓰기 서버 함수는 `requireEditor()`, `requireAdmin()`으로 시작한다.
 - 쓰기 뒤 화면 갱신은 `router.invalidate()`. 폼은 `ActionForm` 또는 `useFormAction`.
 - 로그인 상태는 `useViewer()`로 브라우저에서 읽는다. 편집 전용 코드와 Supabase 브라우저 클라이언트는 공개 화면에서 동적 import 한다.

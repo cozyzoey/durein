@@ -4,7 +4,7 @@ import { getDraft, getLatestDraft, getTemplate, getVersion } from '@/entities/bu
 import { parseDoc, retargetDoc } from '@/entities/bulletin/model/doc'
 import { issueFor } from '@/entities/bulletin/model/issue'
 import { applyTemplate, templateDoc } from '@/entities/bulletin/model/template'
-import { requireEditor } from '@/entities/viewer/api/viewer.server'
+import { requireUnreleasedEditor } from '@/entities/viewer/api/viewer.server'
 import { isIsoDate } from '@/shared/lib/dates'
 
 import { attachPdf } from './publish.server'
@@ -14,7 +14,7 @@ const id = (value: string) => String(value)
 export const createBulletin = createServerFn({ method: 'POST' })
   .validator((input: { date: string; source: string }) => ({ date: String(input.date), source: String(input.source) }))
   .handler(async ({ data: { date, source } }) => {
-    const { supabase, viewer } = await requireEditor()
+    const { supabase, viewer } = await requireUnreleasedEditor()
     if (!isIsoDate(date)) throw new Error('날짜를 확인해 주세요.')
     const editHref = `/bulletins/${date}/edit`
     const { data: existing } = await supabase.from('bulletins').select('id').eq('date', date).maybeSingle()
@@ -43,7 +43,7 @@ export const createBulletin = createServerFn({ method: 'POST' })
 export const publishBulletin = createServerFn({ method: 'POST' })
   .validator(id)
   .handler(async ({ data: bulletinId }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireUnreleasedEditor()
     const { data: versionId, error } = await supabase.rpc('publish_bulletin', { p_bulletin_id: bulletinId })
     if (error) return { ok: false as const, message: '발행하지 못했어요.' }
     const version = await getVersion(supabase, versionId as string)
@@ -59,7 +59,7 @@ export const publishBulletin = createServerFn({ method: 'POST' })
 export const regeneratePdf = createServerFn({ method: 'POST' })
   .validator(id)
   .handler(async ({ data: versionId }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireUnreleasedEditor()
     try {
       await attachPdf(supabase, versionId)
       return { ok: true as const }
@@ -71,7 +71,7 @@ export const regeneratePdf = createServerFn({ method: 'POST' })
 export const restoreVersion = createServerFn({ method: 'POST' })
   .validator(id)
   .handler(async ({ data: versionId }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireUnreleasedEditor()
     const version = await getVersion(supabase, versionId)
     if (!version) return { ok: false as const, message: '발행본을 찾지 못했어요.' }
     const draft = await getDraft(supabase, version.bulletin_id)

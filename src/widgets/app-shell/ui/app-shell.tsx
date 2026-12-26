@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ROLE_LABELS, type Viewer } from '@/entities/viewer/model/types'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { NAV_ITEMS } from '@/shared/config/nav'
+import { canSeeUnreleased } from '@/shared/config/release'
 import { AppLink } from '@/shared/ui/app-link'
 import { Badge } from '@/shared/ui/badge'
 
@@ -14,7 +15,9 @@ const ICON = 'size-6 shrink-0 lg:size-5'
 
 function visibleItems(viewer: Viewer) {
   return NAV_ITEMS.filter(
-    (item) => !item.minRole || (item.minRole === 'editor' ? viewer.isEditor : viewer.isAdmin),
+    (item) =>
+      (!item.unreleased || canSeeUnreleased(viewer)) &&
+      (!item.minRole || (item.minRole === 'editor' ? viewer.isEditor : viewer.isAdmin)),
   ).map(({ icon: Icon, ...rest }) => ({ ...rest, icon: <Icon className={ICON} aria-hidden /> }))
 }
 
@@ -25,7 +28,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
   return (
     <div className="bg-background flex min-h-dvh">
       <aside className="bg-sidebar sticky top-0 hidden h-dvh w-23 shrink-0 [scrollbar-width:none] flex-col items-center gap-1.5 overflow-y-auto border-r py-5 md:flex lg:w-62 lg:items-stretch lg:gap-1 lg:px-4 lg:py-7">
-        <AppLink href="/b" className="mb-4.5 text-lg font-extrabold tracking-tight lg:mb-6 lg:px-3 lg:text-2xl">
+        <AppLink href="/" className="mb-4.5 text-lg font-extrabold tracking-tight lg:mb-6 lg:px-3 lg:text-2xl">
           두레인
         </AppLink>
         <nav className="flex flex-col items-center gap-1.5 lg:items-stretch lg:gap-1" aria-label="메뉴">

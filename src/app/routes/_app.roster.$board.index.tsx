@@ -3,26 +3,27 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
+import { guardBoard } from '@/entities/viewer/api/viewer.server'
 import { useViewer } from '@/entities/viewer/model/use-viewer'
-import { PUBLIC_CACHE } from '@/shared/config/cache'
+import { PRIVATE_CACHE, PUBLIC_CACHE } from '@/shared/config/cache'
+import { isReleasedBoard } from '@/shared/config/release'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { ModeToggle } from '@/shared/ui/mode-toggle'
-import { createPublicClient } from '@/shared/lib/supabase/server'
 import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
 import { DutyViews } from '@/widgets/duty-views/ui/duty-views'
 import { RosterInfoDialog } from '@/widgets/roster-panel/ui/roster-info-dialog'
 
 const loadPublicBoard = createServerFn()
   .validator((input: { board: BoardId }) => input)
-  .handler(({ data: { board } }) => loadBoard(createPublicClient(), board, seoulToday(), 'read'))
+  .handler(async ({ data: { board } }) => loadBoard(await guardBoard(board), board, seoulToday(), 'read'))
 
 export const Route = createFileRoute('/_app/roster/$board/')({
   loader: ({ params }) => {
     if (!isBoardId(params.board)) throw notFound()
     return loadPublicBoard({ data: { board: params.board } })
   },
-  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
+  headers: ({ params }) => ({ 'Cache-Control': isReleasedBoard(params.board) ? PUBLIC_CACHE : PRIVATE_CACHE }),
   head: ({ params }) => pageHead(isBoardId(params.board) ? BOARD_LABELS[params.board] : '표'),
   component: RosterPage,
 })

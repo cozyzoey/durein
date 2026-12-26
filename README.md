@@ -13,7 +13,8 @@
 
 TanStack Start(Vite, Nitro) 앱이다.
 
-- 공개 화면(`/bulletins`, `/bulletins/<날짜>`, `/roster/<표>`, `/print/<버전>`)은 쿠키를 읽지 않고 익명 Supabase 클라이언트로 그린다. 응답에 `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`을 붙여 CDN이 캐시한다. 발행이나 표 수정은 최대 1분쯤 늦게 보일 수 있다. 발행 직후에는 판 번호가 붙은 주소(`?v=N`)로 이동해 바로 확인한다.
+- 지금은 섬김표만 공개한다. 주보와 봉사표는 관리자에게만 보이고, `pnpm dev`로 띄운 로컬 개발에서는 모두 보인다. 기준은 `src/shared/config/release.ts`에 있다. 이 화면들은 쿠키로 권한을 확인하고 `private, no-store`로 응답한다.
+- 공개 화면(`/roster/serving`, `/more`)은 쿠키를 읽지 않고 익명 Supabase 클라이언트로 그린다. 응답에 `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`을 붙여 CDN이 캐시한다. 발행이나 표 수정은 최대 1분쯤 늦게 보일 수 있다. 발행 직후에는 판 번호가 붙은 주소(`?v=N`)로 이동해 바로 확인한다.
 - 로그인 상태는 화면이 뜬 뒤 브라우저에서 따로 묻는다. 편집자에게만 수정 버튼, 초안 목록이 보인다.
 - 편집 화면(`/bulletins/<날짜>/edit`, `/roster/<표>/edit`, 설정, 사람·팀)은 쿠키로 권한을 확인하고 `private, no-store`로 응답한다.
 - 편집 코드(주보 편집기, 칸 편집 창, Supabase 브라우저 클라이언트, 알림)는 필요할 때만 내려받는다.

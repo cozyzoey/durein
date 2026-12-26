@@ -18,7 +18,7 @@ function LoginPage() {
   const { next, error } = Route.useSearch()
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-5 py-10">
-      <AppLink href="/bulletins" className="text-2xl font-extrabold tracking-tight">
+      <AppLink href="/" className="text-2xl font-extrabold tracking-tight">
         두레인
       </AppLink>
       <h1 className="text-xl font-bold">로그인</h1>

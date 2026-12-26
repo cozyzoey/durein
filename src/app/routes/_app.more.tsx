@@ -21,6 +21,7 @@ import { useViewer } from '@/entities/viewer/model/use-viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { PUBLIC_CACHE } from '@/shared/config/cache'
+import { canSeeUnreleased } from '@/shared/config/release'
 import { pageHead } from '@/shared/lib/head'
 import { cn } from '@/shared/lib/utils'
 import { AppLink } from '@/shared/ui/app-link'
@@ -76,6 +77,7 @@ function HistoryRow({ board }: { board: BoardId }) {
 
 function MorePage() {
   const { viewer, ready } = useViewer()
+  const showUnreleased = canSeeUnreleased(viewer)
   const { name } = useMyName()
   const initial = name ? name.slice(0, 1) : '?'
   const profileBody = (
@@ -114,21 +116,25 @@ function MorePage() {
           {viewer.isEditor && (
             <section className="enter border-muted border-t-12 py-2 md:border-t-0">
               <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">편집</h2>
-              <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
+              {showUnreleased && (
+                <LinkRow href="/bulletins" icon={<Newspaper />} tone="bg-highlight text-primary" label="주보 편집" />
+              )}
               <LinkRow
                 href="/roster/serving/edit"
                 icon={<CalendarDays />}
                 tone="bg-sea-soft text-sea-ink"
                 label="섬김표 편집"
               />
-              <LinkRow
-                href="/roster/volunteer/edit"
-                icon={<HandHeart />}
-                tone="bg-plum-soft text-plum-ink"
-                label="봉사표 편집"
-              />
+              {showUnreleased && (
+                <LinkRow
+                  href="/roster/volunteer/edit"
+                  icon={<HandHeart />}
+                  tone="bg-plum-soft text-plum-ink"
+                  label="봉사표 편집"
+                />
+              )}
               <HistoryRow board="serving" />
-              <HistoryRow board="volunteer" />
+              {showUnreleased && <HistoryRow board="volunteer" />}
               {viewer.isAdmin && (
                 <>
                   <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />

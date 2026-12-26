@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f-]{36}$/
 const loadTemplate = createServerFn()
   .validator((id: string) => String(id))
   .handler(async ({ data: id }) => {
-    const { supabase } = await guardPage(`/bulletins/templates/${id}`, 'editor')
+    const { supabase } = await guardPage(`/bulletins/templates/${id}`, 'unreleased')
     return getTemplate(supabase, id)
   })
 

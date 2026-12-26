@@ -9,7 +9,7 @@ import { DesktopOnly } from '@/shared/ui/desktop-only'
 import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadTemplates = createServerFn().handler(async () => {
-  const { supabase } = await guardPage('/bulletins/templates', 'editor')
+  const { supabase } = await guardPage('/bulletins/templates', 'unreleased')
   return listTemplates(supabase)
 })
 

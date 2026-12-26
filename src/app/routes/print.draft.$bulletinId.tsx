@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f-]{36}$/
 const loadDraft = createServerFn()
   .validator((id: string) => String(id))
   .handler(async ({ data: id }) => {
-    const { supabase } = await guardPage(`/print/draft/${id}`, 'editor')
+    const { supabase } = await guardPage(`/print/draft/${id}`, 'unreleased')
     const draft = await getDraft(supabase, id)
     return draft?.doc ?? null
   })

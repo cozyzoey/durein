@@ -16,12 +16,19 @@ export type NavItem = {
   match: RegExp
   minRole?: 'editor' | 'admin'
   only?: 'mobile' | 'desktop'
+  unreleased?: true
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: '/b', label: '주보', icon: Newspaper, match: /^\/bulletins(\/|$)/ },
+  { href: '/b', label: '주보', icon: Newspaper, match: /^\/bulletins(\/|$)/, unreleased: true },
   { href: '/roster/serving', label: '섬김표', icon: CalendarDays, match: /^\/roster\/serving(\/|$)/ },
-  { href: '/roster/volunteer', label: '봉사표', icon: HandHeart, match: /^\/roster\/volunteer(\/|$)/ },
+  {
+    href: '/roster/volunteer',
+    label: '봉사표',
+    icon: HandHeart,
+    match: /^\/roster\/volunteer(\/|$)/,
+    unreleased: true,
+  },
   { href: '/more', label: '전체', icon: LayoutGrid, match: /^\/more$/, only: 'mobile' },
   { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, minRole: 'admin', only: 'desktop' },
   {

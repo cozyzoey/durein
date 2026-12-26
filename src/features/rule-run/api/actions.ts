@@ -1,9 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { requireEditor } from '@/entities/viewer/api/viewer.server'
+import { guardBoard, requireBoardEditor } from '@/entities/viewer/api/viewer.server'
 import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
-import { createPublicClient } from '@/shared/lib/supabase/server'
 
 import { checkCells, type DraftCell } from '../model/agent-check'
 import { latestRuleDoc, loadBase, planWrites, recordRun, runAgent } from './agent.server'
@@ -25,14 +24,14 @@ export const loadPublicRuleDoc = createServerFn({ method: 'GET' })
   .validator((input: { boardId: BoardId }) => ({ boardId: input.boardId }))
   .handler(async ({ data: { boardId } }) => {
     if (!isBoardId(boardId)) return null
-    const doc = await latestRuleDoc(createPublicClient(), boardId)
+    const doc = await latestRuleDoc(await guardBoard(boardId), boardId)
     return doc && { version: doc.version, body: doc.body, createdAt: doc.created_at }
   })
 
 export const saveRuleDoc = createServerFn({ method: 'POST' })
   .validator((input: { boardId: BoardId; body: string }) => ({ boardId: input.boardId, body: String(input.body) }))
   .handler(async ({ data: input }) => {
-    const { supabase, viewer } = await requireEditor()
+    const { supabase, viewer } = await requireBoardEditor(input.boardId)
     if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
     const body = input.body.trim()
     if (!body || body.length > 20000)
@@ -51,7 +50,7 @@ export const saveRuleDoc = createServerFn({ method: 'POST' })
 export const previewAgent = createServerFn({ method: 'POST' })
   .validator(rangeInput)
   .handler(async ({ data: input }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireBoardEditor(input.boardId)
     const bad = badRange(input)
     if (bad) return { ok: false as const, message: bad }
     const run = await runAgent(supabase, { ...input, today: seoulToday() })
@@ -79,7 +78,7 @@ export const applyAgent = createServerFn({ method: 'POST' })
     })),
   }))
   .handler(async ({ data: input }) => {
-    const { supabase, viewer } = await requireEditor()
+    const { supabase, viewer } = await requireBoardEditor(input.boardId)
     const bad = badRange(input)
     if (bad) return { ok: false as const, message: bad }
     const doc = await latestRuleDoc(supabase, input.boardId)

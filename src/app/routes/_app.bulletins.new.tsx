@@ -16,7 +16,7 @@ import { Label } from '@/shared/ui/label'
 import { PageBody, PageHeader } from '@/shared/ui/page-header'
 
 const loadNew = createServerFn().handler(async () => {
-  const { supabase } = await guardPage('/bulletins/new', 'editor')
+  const { supabase } = await guardPage('/bulletins/new', 'unreleased')
   return { nextSunday: sundayOnOrAfter(addDays(seoulToday(), 1)), templates: await listTemplates(supabase) }
 })
 

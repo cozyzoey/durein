@@ -2,10 +2,10 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getLatestPublished } from '@/entities/bulletin/api/queries'
-import { createPublicClient } from '@/shared/lib/supabase/server'
+import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
 
 const latestDate = createServerFn().handler(async () => {
-  const latest = await getLatestPublished(createPublicClient())
+  const latest = await getLatestPublished(await guardUnreleased())
   return latest?.date ?? null
 })
 

@@ -17,6 +17,7 @@ import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppMeRouteImport } from './routes/_app.me'
 import { Route as AppMoreRouteImport } from './routes/_app.more'
 import { Route as AppPeopleRouteImport } from './routes/_app.people'
+import { Route as ApiBulletinStyleRouteImport } from './routes/api.bulletin-style'
 import { Route as ApiRuleAssistRouteImport } from './routes/api.rule-assist'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
@@ -82,6 +83,11 @@ const AppPeopleRoute = AppPeopleRouteImport.update({
   id: '/people',
   path: '/people',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiBulletinStyleRoute = ApiBulletinStyleRouteImport.update({
+  id: '/api/bulletin-style',
+  path: '/api/bulletin-style',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRuleAssistRoute = ApiRuleAssistRouteImport.update({
   id: '/api/rule-assist',
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
   '/people': typeof AppPeopleRouteWithChildren
+  '/api/bulletin-style': typeof ApiBulletinStyleRoute
   '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
+  '/api/bulletin-style': typeof ApiBulletinStyleRoute
   '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/_app/me': typeof AppMeRoute
   '/_app/more': typeof AppMoreRoute
   '/_app/people': typeof AppPeopleRouteWithChildren
+  '/api/bulletin-style': typeof ApiBulletinStyleRoute
   '/api/rule-assist': typeof ApiRuleAssistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -332,6 +341,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/more'
     | '/people'
+    | '/api/bulletin-style'
     | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/me'
     | '/more'
+    | '/api/bulletin-style'
     | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/_app/me'
     | '/_app/more'
     | '/_app/people'
+    | '/api/bulletin-style'
     | '/api/rule-assist'
     | '/auth/callback'
     | '/auth/confirm'
@@ -435,6 +447,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  ApiBulletinStyleRoute: typeof ApiBulletinStyleRoute
   ApiRuleAssistRoute: typeof ApiRuleAssistRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
@@ -505,6 +518,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/people'
       preLoaderRoute: typeof AppPeopleRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/bulletin-style': {
+      id: '/api/bulletin-style'
+      path: '/api/bulletin-style'
+      fullPath: '/api/bulletin-style'
+      preLoaderRoute: typeof ApiBulletinStyleRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/rule-assist': {
       id: '/api/rule-assist'
@@ -752,6 +772,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  ApiBulletinStyleRoute: ApiBulletinStyleRoute,
   ApiRuleAssistRoute: ApiRuleAssistRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,

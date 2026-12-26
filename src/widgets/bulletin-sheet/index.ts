@@ -1,4 +1,4 @@
-export { BlockView, type BlockEdit, type FieldOptions, type FieldPath } from './ui/block-view'
+export { BlockView } from './ui/block-view'
 export { PanelView } from './ui/panel-view'
 export { PrintPages } from './ui/print-pages'
 export { SheetRoot, sheetClasses } from './ui/sheet-root'

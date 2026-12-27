@@ -1,4 +1,4 @@
-create schema archive;
+create schema if not exists archive;
 revoke all on schema archive from public;
 
 comment on table public.people is '[공용] 교인. 이름과 직분';

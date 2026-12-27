@@ -10,6 +10,7 @@ import { deletePerson, savePerson, setPersonUnit } from '../api/actions'
 import { TITLES } from '../model/titles'
 import { DeleteRowButton } from './delete-row-button'
 import { InlineInput } from './inline-input'
+import { ManageTable, NAME_CELL, NAME_HEAD, TABLE_HEAD } from './manage-table'
 
 export type PersonRow = {
   id: string
@@ -22,38 +23,34 @@ export type PersonRow = {
 
 export type UnitChoice = { id: string; kind: 'team' | 'department'; parentId: string | null; name: string }
 
-export const TABLE_HEAD = 'text-muted-foreground h-11 px-3 text-left text-base font-semibold whitespace-nowrap'
-
 export function PeopleTable({ people, units }: { people: PersonRow[]; units: UnitChoice[] }) {
   return (
-    <div className="overflow-x-auto border-y">
-      <table className="w-full min-w-[900px] text-base">
-        <thead className="bg-muted/50 border-b">
+    <ManageTable className="min-w-[664px]">
+      <thead>
+        <tr>
+          <th className={cn(TABLE_HEAD, NAME_HEAD, 'w-24 md:w-44')}>이름</th>
+          <th className={cn(TABLE_HEAD, 'w-28 md:w-32')}>직분</th>
+          <th className={cn(TABLE_HEAD, 'w-36 md:w-48')}>부서</th>
+          <th className={cn(TABLE_HEAD, 'w-36 md:w-48')}>팀</th>
+          <th className={cn(TABLE_HEAD, 'w-28')}>상태</th>
+          <th className={cn(TABLE_HEAD, 'w-14')}>
+            <span className="sr-only">삭제</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {people.map((person) => (
+          <PersonRowView key={person.id} person={person} units={units} />
+        ))}
+        {people.length === 0 && (
           <tr>
-            <th className={cn(TABLE_HEAD, 'w-44')}>이름</th>
-            <th className={cn(TABLE_HEAD, 'w-32')}>직분</th>
-            <th className={cn(TABLE_HEAD, 'w-48')}>부서</th>
-            <th className={cn(TABLE_HEAD, 'w-48')}>팀</th>
-            <th className={cn(TABLE_HEAD, 'w-28')}>상태</th>
-            <th className={cn(TABLE_HEAD, 'w-14')}>
-              <span className="sr-only">삭제</span>
-            </th>
+            <td colSpan={6} className="text-muted-foreground px-4 py-10 md:text-center">
+              찾는 사람이 없어요.
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {people.map((person) => (
-            <PersonRowView key={person.id} person={person} units={units} />
-          ))}
-          {people.length === 0 && (
-            <tr>
-              <td colSpan={6} className="text-muted-foreground py-10 text-center">
-                찾는 사람이 없어요.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+        )}
+      </tbody>
+    </ManageTable>
   )
 }
 
@@ -92,14 +89,14 @@ function PersonRowView({ person, units }: { person: PersonRow; units: UnitChoice
   }
 
   return (
-    <tr className={cn('hover:bg-muted/30 border-b align-top last:border-b-0', !active && 'text-muted-foreground')}>
-      <td className="px-0.5 py-1">
+    <tr className={cn('hover:bg-muted/30 align-top', !active && 'text-muted-foreground')}>
+      <td className={cn(NAME_CELL, 'px-0.5 py-1')}>
         <InlineInput
           value={person.name}
           required
           maxLength={30}
           aria-label="이름"
-          className="font-semibold"
+          className="px-2.5 font-semibold text-ellipsis"
           onSave={(name) => save({ name })}
         />
       </td>

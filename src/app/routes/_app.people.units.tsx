@@ -15,7 +15,7 @@ import { unitTree } from '@/features/people-manage/model/unit-tree'
 import { DeleteRowButton } from '@/features/people-manage/ui/delete-row-button'
 import { ChipListEditor } from '@/features/people-manage/ui/chip-list-editor'
 import { InlineInput } from '@/features/people-manage/ui/inline-input'
-import { TABLE_HEAD } from '@/features/people-manage/ui/people-table'
+import { ManageTable, NAME_CELL, NAME_HEAD, TABLE_HEAD } from '@/features/people-manage/ui/manage-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { toFormData } from '@/shared/lib/form-data'
 import { pageHead } from '@/shared/lib/head'
@@ -119,33 +119,31 @@ function UnitsPage() {
           ))}
         </select>
       </ActionForm>
-      <div className="overflow-x-auto border-y">
-        <table className="w-full min-w-[900px] text-base">
-          <thead className="bg-muted/50 border-b">
-            <tr>
-              <th className={cn(TABLE_HEAD, 'w-52')}>이름</th>
-              <th className={cn(TABLE_HEAD, 'w-20')}>종류</th>
-              <th className={cn(TABLE_HEAD, 'w-44')}>상위 부서</th>
-              <th className={TABLE_HEAD}>구성원</th>
-              <th className={cn(TABLE_HEAD, 'w-32')}>
-                <span className="sr-only">관리</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {unitTree(active).map(({ unit, depth }) => (
-              <UnitRowView
-                key={unit.id}
-                unit={unit}
-                depth={depth}
-                departments={departments}
-                today={today}
-                people={people}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ManageTable className="min-w-[784px]">
+        <thead>
+          <tr>
+            <th className={cn(TABLE_HEAD, NAME_HEAD, 'w-32 md:w-52')}>이름</th>
+            <th className={cn(TABLE_HEAD, 'w-16 md:w-20')}>종류</th>
+            <th className={cn(TABLE_HEAD, 'w-36 md:w-44')}>상위 부서</th>
+            <th className={TABLE_HEAD}>구성원</th>
+            <th className={cn(TABLE_HEAD, 'w-32')}>
+              <span className="sr-only">관리</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {unitTree(active).map(({ unit, depth }) => (
+            <UnitRowView
+              key={unit.id}
+              unit={unit}
+              depth={depth}
+              departments={departments}
+              today={today}
+              people={people}
+            />
+          ))}
+        </tbody>
+      </ManageTable>
     </div>
   )
 }
@@ -184,19 +182,14 @@ function UnitRowView({
   }
 
   return (
-    <tr
-      className={cn(
-        'hover:bg-muted/30 border-b align-top last:border-b-0',
-        depth === 0 && unit.kind === 'department' && 'bg-muted/20',
-      )}
-    >
-      <td className={cn('px-0.5 py-1', depth > 0 && 'pl-6')}>
+    <tr className={cn('hover:bg-muted/30 align-top', depth === 0 && unit.kind === 'department' && 'bg-muted/20')}>
+      <td className={cn(NAME_CELL, 'px-0.5 py-1', depth > 0 && 'pl-3 md:pl-6')}>
         <InlineInput
           value={name}
           required
           maxLength={30}
           aria-label="팀·부서 이름"
-          className="font-semibold"
+          className="px-2.5 font-semibold text-ellipsis"
           onSave={saveName}
         />
       </td>

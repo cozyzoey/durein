@@ -9,7 +9,10 @@
     "lint": "eslint --fix .",
     "format": "prettier --write .",
     "type": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:apply": "node scripts/db/apply.mts",
+    "db:check": "node scripts/db/check.mts",
+    "db:schema": "node scripts/db/schema.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

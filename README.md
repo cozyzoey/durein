@@ -10,7 +10,7 @@
 
 ## 로컬 실행
 
-Node 22 이상, pnpm, Docker가 필요하다. 로컬 DB는 비어 있고 운영 DB와 연결되지 않는다.
+Node 22 이상, pnpm, Docker가 필요하다. 로컬 DB는 비어 있다.
 
 ```bash
 pnpm install
@@ -19,7 +19,15 @@ pnpm exec supabase start
 pnpm dev
 ```
 
-`.env.example`에는 로컬 Supabase 주소와 모든 로컬 환경이 함께 쓰는 공개 키가 들어 있다. 운영 주소와 키로 바꾸지 않는다.
+`.env`는 복사한 그대로 쓴다. 운영 DB의 주소, 키, 비밀번호는 필요 없다. `.env`가 이미 있었다면 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 `.env.example`과 같게 맞춘다. 운영 주소가 남아 있으면 로컬에서도 운영 DB에 연결된다.
+
+나머지 값은 비워 두고, 아래 기능을 로컬에서 쓸 때만 채운다.
+
+| 기능            | 변수                                       |
+| --------------- | ------------------------------------------ |
+| AI 배정, 도우미 | `ANTHROPIC_API_KEY`                        |
+| 주보 PDF        | `CHROME_EXECUTABLE_PATH`                   |
+| 주간 자동 배정  | `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 로컬에서 로그인하기:
 

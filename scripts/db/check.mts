@@ -19,6 +19,18 @@ const SNAPSHOT = `
   union all select '권한 규칙 ' || tablename || ' ' || policyname from pg_policies where schemaname = 'public'
   union all select '함수 ' || p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace`
 
+const GRANTS = `
+  select c.relname as name, coalesce(c.relacl::text, '') as acl from pg_class c
+    where c.relnamespace in ('public'::regnamespace, 'auth'::regnamespace) and c.relkind in ('r', 'p', 'v', 'S')
+  union all select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', coalesce(p.proacl::text, '')
+    from pg_proc p where p.pronamespace in ('public'::regnamespace, 'auth'::regnamespace)
+  union all select 'schema ' || nspname, coalesce(nspacl::text, '') from pg_namespace
+  union all select 'default ' || oid, defaclacl::text from pg_default_acl`
+
+function grants() {
+  return new Map(rows<{ name: string; acl: string }>(GRANTS).map((row) => [row.name, row.acl]))
+}
+
 function snapshot() {
   return new Set(rows<{ item: string }>(SNAPSHOT).map((row) => row.item))
 }
@@ -37,10 +49,10 @@ function errorLine(error: unknown) {
 }
 
 function runsAsModule(module: string, body: string) {
-  sql(`
+  sql(
+    `
     drop role if exists module_ci;
     create role module_ci login;
-    grant module_ci to postgres;
     grant usage, create on schema public to module_ci;
     grant usage, create on schema archive to module_ci;
     grant usage on schema auth to module_ci;
@@ -50,14 +62,16 @@ function runsAsModule(module: string, body: string) {
       for t in select oid::regclass from pg_class where relnamespace = 'public'::regnamespace
         and relkind in ('r', 'p') and starts_with(relname, '${module}_')
       loop execute format('alter table %s owner to module_ci', t); end loop;
-    end $$;`)
+    end $$;`,
+    'supabase_admin',
+  )
   try {
     sql(`begin;\n${body}\n;rollback;`, 'module_ci')
     return null
   } catch (error) {
     return errorLine(error)
   } finally {
-    sql(`reassign owned by module_ci to postgres; drop owned by module_ci; drop role module_ci;`)
+    sql(`reassign owned by module_ci to postgres; drop owned by module_ci; drop role module_ci;`, 'supabase_admin')
   }
 }
 
@@ -71,6 +85,7 @@ function checkFile(file: string) {
   const module = moduleOf(file)
   const denied = module ? runsAsModule(module, text) : '공용 파일'
   const before = snapshot()
+  const grantsBefore = grants()
   try {
     sql(`begin;\n${text}\n;commit;`)
   } catch (error) {
@@ -81,7 +96,11 @@ function checkFile(file: string) {
   const added = [...after].filter((item) => !before.has(item))
   const removed = [...before].filter((item) => !after.has(item))
   const destructive = removed.some((item) => /^(public 테이블|칸|보관 테이블)/.test(item)) || deletesRows(text)
-  const shared = denied !== null
+  const grantsAfter = grants()
+  const regranted = [...grantsBefore]
+    .filter(([name, acl]) => grantsAfter.has(name) && grantsAfter.get(name) !== acl && !name.startsWith(`${module}_`))
+    .map(([name]) => name)
+  const shared = denied !== null || regranted.length > 0
 
   notes.push(
     `### ${file}`,
@@ -89,6 +108,7 @@ function checkFile(file: string) {
     `- 종류: ${shared ? '공용 변경' : `${module} 메뉴 변경`}${destructive ? ', 삭제 포함' : ''}`,
   )
   if (module && denied) notes.push(`- 메뉴 권한으로 실행하지 못한 이유: ${denied}`)
+  notes.push(...regranted.map((name) => `- 접근 권한 변경: ${name}`))
   notes.push(...added.map((item) => `- 추가: ${item}`), ...removed.map((item) => `- 삭제: ${item}`), '')
 
   for (const item of removed.filter((line) => line.startsWith('public 테이블 '))) {

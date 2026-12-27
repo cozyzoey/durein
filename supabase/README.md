@@ -1,7 +1,10 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+| 파일           | 내용                                         | 바꾸는 방법        |
+| -------------- | -------------------------------------------- | ------------------ |
+| `SCHEMA.md`    | 표, 칸, 권한 규칙 설명. 먼저 읽는다          | `pnpm db:schema`   |
+| `schema.sql`   | 전체 스키마 SQL                              | `pnpm db:schema`   |
+| `migrations/`  | 스키마 변경 기록                             | 새 파일만 추가한다 |
+| `config.jsonc` | 로컬 Supabase 설정. 운영에는 적용되지 않는다 | 직접 고친다        |
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+스키마를 바꾸는 절차는 [DB 변경](../README.md#db-변경)에 있다.

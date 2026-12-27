@@ -1,121 +1,179 @@
 # 두레인
 
-두레교회 주보 편집기, 섬김표, 봉사표 웹앱.
+두레교회 주보 편집기, 섬김표, 봉사표 웹앱. 코드를 고치기 전에 [AGENTS.md](AGENTS.md)를 읽는다.
 
-- 주보: A4 가로 접지 4면(바깥면 공지|표지, 안쪽면 낮예배|오후예배)을 블록으로 편집하고, 발행하면 버전과 PDF가 남는다.
-- 섬김표, 봉사표: 역할이 행, 날짜가 열인 전체 표. 칸 편집, 맞바꾸기, 칸별 이력, 공개 범위(날짜별 공개/비공개), CSV 내보내기.
-- 사람, 팀, 부서: 기간이 있는 소속과 이름 변경 이력. 역할별 후보 풀.
-- 배정 규칙: 역할마다 방식(순서대로, 고르게, 고정, 다른 역할 따라가기)을 정해 저장하고, 미리 본 뒤 공개되지 않은 날짜에만 적용한다.
-- 변경 이력: 모든 칸 변경이 DB 트리거로 남고, 타임라인에서 되돌릴 수 있다.
-- 공개 링크: 로그인 없이 발행된 주보와 공개된 표를 볼 수 있다. 모든 페이지는 검색엔진 색인 제외(noindex).
-
-## 구조
-
-TanStack Start(Vite, Nitro) 앱이다.
-
-- 지금은 섬김표만 공개한다. 주보와 봉사표는 관리자에게만 보이고, `pnpm dev`로 띄운 로컬 개발에서는 모두 보인다. 기준은 `src/shared/config/release.ts`에 있다. 이 화면들은 쿠키로 권한을 확인하고 `private, no-store`로 응답한다.
-- 공개 화면(`/roster/serving`, `/more`)은 쿠키를 읽지 않고 익명 Supabase 클라이언트로 그린다. 응답에 `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`을 붙여 CDN이 캐시한다. 발행이나 표 수정은 최대 1분쯤 늦게 보일 수 있다. 발행 직후에는 판 번호가 붙은 주소(`?v=N`)로 이동해 바로 확인한다.
-- 로그인 상태는 화면이 뜬 뒤 브라우저에서 따로 묻는다. 편집자에게만 수정 버튼, 초안 목록이 보인다.
-- 편집 화면(`/bulletins/<날짜>/edit`, `/roster/<표>/edit`, 설정, 사람·팀)은 쿠키로 권한을 확인하고 `private, no-store`로 응답한다.
-- 편집 코드(주보 편집기, 칸 편집 창, Supabase 브라우저 클라이언트, 알림)는 필요할 때만 내려받는다.
+- **주보**: A4 가로 접지 4면을 블록으로 편집한다. 발행하면 버전과 PDF가 남는다.
+- **섬김표, 봉사표**: 역할이 행, 날짜가 열인 표. 칸 편집, 맞바꾸기, 날짜별 공개, CSV 내보내기를 한다.
+- **배정**: Claude가 규칙 문서를 읽고 빈 칸을 채운다.
+- **변경 이력**: 모든 칸 변경이 DB 트리거로 남고, 되돌릴 수 있다.
+- **사람·팀**: 기간이 있는 소속, 이름 변경 이력, 역할별 후보를 관리한다.
 
 ## 로컬 실행
 
+Node 22 이상, pnpm, Docker가 필요하다. 로컬 DB는 비어 있고 운영 DB와 연결되지 않는다.
+
 ```bash
 pnpm install
-cp .env.example .env         # 값 채우기
+cp -n .env.example .env
+pnpm exec supabase start
 pnpm dev
 ```
 
-| 변수                              | 설명                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`               | Supabase 프로젝트 URL. 빌드할 때 들어간다                                                           |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`   | Supabase publishable key (`sb_publishable_...`). 빌드할 때 들어간다                                 |
-| `SITE_URL`                        | 배포 주소. PDF 생성 시 이 주소의 `/print/*`를 연다. 비우면 요청 주소를 쓴다                         |
-| `CHROME_EXECUTABLE_PATH`          | 로컬에서 PDF를 만들 때 쓸 Chrome 경로. Vercel에서는 비운다                                          |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel Deployment Protection을 켠 경우 PDF 렌더러가 통과할 때 쓴다                                  |
-| `ANTHROPIC_API_KEY`               | 배정 규칙 화면의 도우미가 쓰는 Claude API 키. 서버에서만 읽는다. 비우면 도우미가 키가 없다고 답한다 |
+`.env.example`에는 로컬 Supabase 주소와 모든 로컬 환경이 함께 쓰는 공개 키가 들어 있다. 운영 주소와 키로 바꾸지 않는다.
 
-## 배정 규칙 도우미
+로컬에서 로그인하기:
 
-- `/roster/<표>/rules`의 도우미는 `/api/rule-assist`로 Claude(`claude-opus-5-5`)를 부르고 답을 줄 단위 JSON으로 흘려보낸다.
-- Claude는 코드를 만들지 않는다. 규칙 JSON(`RuleSpec`)만 제안하고, 서버가 zod와 역할 id, 별칭을 검사한 뒤 화면에 보낸다. 배정은 언제나 저장소의 엔진이 만든다.
-- 사람과 단위 이름은 `P01`, `U01` 같은 별칭으로 바꿔 보내고, 답과 제안을 화면에 보내기 전에 되돌린다.
-- 편집자 한 명이 24시간에 40번까지 쓸 수 있고, 호출마다 토큰 수가 `rule_assist_calls`에 남는다.
+1. `http://localhost:3000/login`에 아무 이메일이나 넣는다. 실제 메일은 나가지 않는다.
+2. 같은 브라우저로 `http://127.0.0.1:54324`를 열어 가장 최근 메일의 링크를 누른다.
+3. `/me`에 "첫 관리자로 시작하기"가 보이면 누른다.
 
-## Supabase 설정
+## 새 메뉴 만들기
 
-1. 마이그레이션: 아래 [DB 변경](#db-변경) 절차로만 적용한다. SQL 편집기에서 직접 고치지 않는다.
-2. Authentication > URL Configuration
-   - Site URL: 배포 주소
-   - Redirect URLs: `https://<배포 주소>/auth/callback`, `http://localhost:3000/auth/callback`
-3. Authentication > Email Templates > Magic Link 본문에 6자리 코드와 링크를 함께 넣는다.
-   ```html
-   <p>로그인 코드: <strong>{{ .Token }}</strong></p>
-   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/me">로그인하기</a></p>
-   ```
-   휴대폰 메일 앱이 링크를 다른 브라우저로 여는 경우가 많아서, 코드 입력을 기본으로 안내한다.
-4. 기본 메일 발송은 시간당 몇 통으로 제한된다. 여러 명이 쓰려면 Authentication > SMTP에 Resend 같은 SMTP를 연결한다.
-5. 첫 로그인한 사람이 `/me`에서 "첫 관리자로 시작하기"를 누르면 관리자가 된다(관리자가 없을 때 한 번만). 이후 가입자는 `대기` 상태로 들어오고, 관리자가 설정 > 멤버에서 편집자로 올린다.
+메뉴 id를 영어 소문자로만 정한다. 아래는 `expense`(지출결의서) 예시다.
+
+1. 화면은 `src/app/routes/_app.expense.index.tsx`에 만든다. 주소는 `/expense`가 된다.
+2. 로직은 `src/features/expense`, `src/entities/expense`, `src/widgets/expense` 중 필요한 곳에 둔다. 다른 메뉴의 폴더는 고치지 않는다.
+3. 로더는 `guardPage('/expense', 'unreleased')`, 쓰기 서버 함수는 `requireUnreleasedEditor()`로 시작한다. 공개하기 전까지 운영에서는 관리자만 볼 수 있다.
+4. `src/shared/config/nav.ts`의 `NAV_ITEMS`에 `unreleased: true`, `only: 'desktop'`으로 메뉴를 추가하고, `nav.test.ts`에 주소를 추가한다.
+5. 휴대폰에서 들어갈 수 있게 `src/app/routes/_app.more.tsx`의 `showUnreleased` 조건 안에 `LinkRow`를 추가한다.
+6. 표가 필요하면 [DB 변경](#db-변경)을 따른다.
+7. PR을 연다. 관리자가 병합하면 배포된다.
+
+권한은 앱 전체에 `pending`, `editor`, `admin`만 있다. 메뉴별 권한은 [예정](#예정)이다.
 
 ## DB 변경
 
-표와 칸은 [`supabase/SCHEMA.md`](supabase/SCHEMA.md)에서 먼저 확인한다.
+먼저 [supabase/SCHEMA.md](supabase/SCHEMA.md)에서 있는 표를 확인한다.
 
-1. `pnpm exec supabase db start`로 로컬 DB를 띄운다(Docker 필요).
-2. `pnpm exec supabase migration new <이름>`으로 파일을 만들고 SQL을 쓴다.
-   - 내 메뉴의 표만 바꾸면 이름을 `<메뉴>__<설명>`으로 짓는다(예: `expense__requests`). 표 이름은 `expense_`로 시작한다.
-   - 여러 메뉴가 쓰는 표를 바꾸면 `__` 없이 짓고, PR 설명의 `영향받는 메뉴:`를 채운다.
-   - 새 표에는 RLS와 `comment on table ... is '[담당 메뉴] 설명'`을 넣는다.
-   - 표를 지울 때는 `alter table ... set schema archive`로 옮긴다. 30일 뒤 다른 PR에서 지운다. 삭제가 있으면 PR 설명의 `삭제 이유:`를 채운다.
-3. `pnpm exec supabase migration up`과 `pnpm db:schema`를 돌려 스키마 문서와 타입을 함께 커밋한다.
-4. PR을 열면 `DB 변경 검사`가 빈 DB에서 실행해 보고, 메뉴 변경인지 공용 변경인지 나눠 실행 결과 요약에 적는다.
-5. 관리자가 병합하면 `운영 DB 적용`이 백업한 뒤 적용한다.
+1. `supabase/migrations/`에 SQL 파일을 하나 만든다. 이 PR에서 다시 고칠 때는 같은 파일을 고친다.
 
-`운영 DB 적용`은 아래 값을 GitHub 저장소 Settings > Secrets and variables > Actions에 넣어야 움직인다.
+   | 바꾸는 것           | 파일 이름                                                                |
+   | ------------------- | ------------------------------------------------------------------------ |
+   | 내 메뉴의 표만      | `<번호>_<메뉴>__<설명>.sql` (예: `20270105093000_expense__requests.sql`) |
+   | 다른 메뉴도 쓰는 표 | `<번호>_<설명>.sql`                                                      |
+
+   번호는 `YYYYMMDDHHMMSS` 형식이고 `main`의 마지막 번호보다 커야 한다.
+
+2. SQL을 쓴다.
+   - 새 표 이름은 `<메뉴>_`로 시작한다.
+   - 새 표마다 `enable row level security`, 권한 규칙, `comment on table ... is '[메뉴 이름] 설명'`을 넣는다.
+   - 표는 바로 지우지 않고 `alter table ... set schema archive`로 옮긴다. 옮긴 표는 30일이 지난 뒤 다른 PR에서 지운다.
+
+3. 로컬 DB를 새로 만들고 스키마 문서와 타입을 갱신한다. 로컬 데이터와 계정이 지워지므로 다시 로그인해야 한다.
+
+   ```bash
+   pnpm exec supabase db reset
+   pnpm db:schema
+   ```
+
+4. 모두 커밋한 뒤 검사한다. 로컬 DB를 다시 초기화한다.
+
+   ```bash
+   git fetch origin main
+   pnpm db:check
+   ```
+
+5. PR을 연다. 다른 메뉴에 영향이 있으면 `영향받는 메뉴:`를, 지우거나 형식을 바꾸는 칸이 있으면 `삭제 이유:`를 채운다. `DB 변경 검사`가 결과를 실행 요약에 적는다.
+6. 검사가 실패하면 병합하지 않는다. GitHub이 병합을 막아 주지 않으므로 병합하는 관리자가 확인한다.
+7. 병합하면 `운영 DB 적용`이 운영 DB를 백업하고 적용한다.
+
+다른 DB 변경이 먼저 병합됐으면 `main`을 내 브랜치에 병합하고, 내 파일의 번호를 `main`의 마지막 번호보다 크게 바꾼 뒤 3번부터 다시 한다.
+
+로컬에서 5번의 항목까지 검사하려면 `PR_BODY='영향받는 메뉴: 섬김표' pnpm db:check`처럼 값을 넘긴다.
+
+## 명령어
+
+| 명령어           | 하는 일                                   |
+| ---------------- | ----------------------------------------- |
+| `pnpm dev`       | 개발 서버                                 |
+| `pnpm build`     | 프로덕션 빌드(`.output`)                  |
+| `pnpm start`     | 빌드 결과 실행                            |
+| `pnpm lint`      | 린트와 자동 수정                          |
+| `pnpm format`    | 포맷(Prettier)                            |
+| `pnpm type`      | 타입 검사                                 |
+| `pnpm test`      | 단위 테스트                               |
+| `pnpm db:schema` | 로컬 DB에서 스키마 문서와 타입 생성       |
+| `pnpm db:check`  | 커밋한 DB 변경 검사. 로컬 DB를 초기화한다 |
+| `pnpm db:apply`  | 운영 DB 백업과 적용. CI만 실행한다        |
+
+## 동작 방식
+
+### 캐시
+
+- 공개 화면(`/roster/serving`, `/more`)은 쿠키 없이 그리고 CDN이 60초 동안 캐시한다. 수정한 내용은 늦게 보일 수 있다. 주보를 발행한 직후에는 `?v=<판 번호>` 주소로 이동해 바로 보여 준다.
+- 관리자 전용 화면과 편집 화면은 쿠키로 권한을 확인하고 `private, no-store`로 응답한다.
+- 모든 페이지는 검색엔진 색인에서 제외한다(noindex).
+
+### 배정
+
+- 편집자가 규칙 문서를 저장하면 새 버전이 된다. 배정은 최신 버전을 읽는다.
+- 매주 월요일 오전 3시(한국 시간)에 `/api/cron/roster`가 앞으로 3개월의 빈 칸을 채운다. 검사에서 문제가 없을 때만 공개한다.
+- 규칙 도우미(`/api/rule-assist`)는 편집자 한 명이 24시간에 40번까지 쓸 수 있다. 사용량은 `rule_assist_calls`에 남는다.
+- Claude에는 이름 대신 `P01`, `U01` 같은 별칭을 보내고, 화면에 보여 주기 전에 되돌린다.
+
+## 운영 설정
+
+관리자만 한다. 이미 설정돼 있으면 값이 같은지만 확인한다.
+
+### Vercel
+
+프로젝트 `durein`이 이 저장소를 배포한다. `VITE_*` 값을 바꾸면 다시 배포해야 한다.
+
+| 변수                              | 값                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`               | Supabase 프로젝트 주소                                                        |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`   | Supabase 공개 키(`sb_publishable_...`)                                        |
+| `SITE_URL`                        | 배포 주소. PDF를 만들 때 이 주소의 `/print/*`를 연다. 비우면 요청 주소를 쓴다 |
+| `ANTHROPIC_API_KEY`               | 배정과 도우미가 쓰는 Claude API 키                                            |
+| `SUPABASE_SERVICE_ROLE_KEY`       | 주간 자동 배정이 쓰는 키. 모든 데이터를 읽고 쓸 수 있다                       |
+| `CRON_SECRET`                     | 주간 자동 배정 요청을 확인하는 비밀값                                         |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Deployment Protection을 켰을 때 PDF 생성이 통과하는 비밀값                    |
+
+`CHROME_EXECUTABLE_PATH`는 로컬에서 PDF를 만들 때만 쓰는 Chrome 경로다. PDF 함수의 메모리는 1GB 이상으로 둔다.
+
+### GitHub Actions
+
+`운영 DB 적용`이 쓰는 값이다. 저장소 Settings > Secrets and variables > Actions에 넣는다.
 
 | 종류     | 이름                        | 값                                                         |
 | -------- | --------------------------- | ---------------------------------------------------------- |
 | Secret   | `SUPABASE_DB_URL`           | Supabase Connect 화면의 Session pooler 주소(비밀번호 포함) |
-| Secret   | `SUPABASE_SERVICE_ROLE_KEY` | 백업 파일을 올릴 때 쓴다                                   |
-| Variable | `SUPABASE_URL`              | 운영 Supabase 주소                                         |
-| Variable | `DB_APPLY`                  | `on`이면 적용한다. 다른 값이면 건너뛴다                    |
+| Secret   | `SUPABASE_SERVICE_ROLE_KEY` | 백업 파일을 올리는 키                                      |
+| Variable | `SUPABASE_URL`              | Supabase 프로젝트 주소                                     |
+| Variable | `DB_APPLY`                  | `on`이면 적용하고, 다른 값이면 건너뛴다                    |
 
 백업은 비공개 Storage 버킷 `db-backups`에 남는다. 실명이 들어 있으므로 GitHub에 올리지 않는다.
 
-## 데이터 가져오기
+### Supabase
 
-실명은 저장소에 넣지 않는다. 원본 CSV에서 시드를 만들 때:
+1. Authentication > URL Configuration에서 Site URL을 배포 주소로, Redirect URLs를 `https://<배포 주소>/auth/callback`으로 둔다.
+2. Authentication > Email Templates > Magic Link의 본문을 아래와 같게 둔다. 휴대폰 메일 앱이 링크를 다른 브라우저로 열 수 있으므로 코드를 함께 보낸다.
+
+   ```html
+   <p>로그인 코드: <strong>{{ .Token }}</strong></p>
+   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/me">로그인하기</a></p>
+   ```
+
+3. 기본 메일 발송은 시간당 횟수가 적다. 여러 명이 쓰면 Authentication > SMTP에 외부 SMTP를 연결한다.
+4. 새로 가입한 사람은 `pending`이다. 관리자가 `/settings/members`에서 편집자로 바꾼다.
+
+### 처음 데이터 넣기
+
+`people` 표가 비어 있을 때만 한다. 다시 실행하면 데이터가 중복된다. 원본 CSV와 결과에는 실명이 있으므로 `seed-private/`(gitignore) 밖에 두지 않는다.
 
 ```bash
 node scripts/build-seed.mts <섬김표-csv-폴더> <봉사표-csv-폴더> seed-private/seed.sql
 ```
 
-`seed-private/`는 gitignore 대상이다. `seed.sql`은 그대로 실행할 수 있는 SQL이고, `seed.compact.json`은 `public._seed` 표에 넣은 뒤 `scripts/seed-loader.sql`로 적재하는 압축 형식이다. 가져오기는 변경 이력에 한 묶음(`import`)으로 남는다.
+`seed.sql`을 실행한다. 크기 때문에 실행하지 못하면 `seed.compact.json`을 `public._seed`에 넣고 `scripts/seed-loader.sql`을 실행한다.
 
-## Vercel 배포
+## 예정
 
-1. 저장소를 Vercel 프로젝트로 가져온다(프레임워크 TanStack Start, 패키지 매니저 pnpm). Nitro가 Vercel에서 빌드할 때 Vercel 출력 형식을 만든다.
-2. 위 환경 변수를 Production과 Preview에 넣는다. `VITE_*` 값을 바꾸면 다시 배포해야 한다. `SITE_URL`은 Production 주소.
-3. Deployment Protection을 켜면 Protection Bypass for Automation 비밀값을 만들어 `VERCEL_AUTOMATION_BYPASS_SECRET`에 넣는다.
-4. PDF 함수는 Chromium을 내려받아 실행하므로 메모리 1GB 이상을 권한다.
+아직 없는 기능이다. 있다고 가정하고 코드를 쓰지 않는다.
 
-## 명령어
-
-```bash
-pnpm dev     # 개발 서버
-pnpm build   # 프로덕션 빌드(.output)
-pnpm start   # 빌드 결과 실행
-pnpm lint    # 린트 + 자동 수정
-pnpm format  # 포맷(Prettier, 설정은 .prettierrc.json)
-pnpm type    # 타입 체크(라우트 트리는 dev, build가 생성)
-pnpm test    # 단위 테스트(주보 문서 모델, 배정 엔진)
-```
-
-## 아직 없는 것
-
-- AI 채팅으로 규칙 만들기(스키마의 `prompt`, `ai_summary`, 변경 출처 `ai` 자리만 있음)
+- 메뉴를 독립 패키지로 나누는 모노레포 구조
+- 메뉴별 권한과 메뉴 자동 등록
 - 카카오, 구글 로그인
-- 성경 본문 자동 채우기(붙여넣기만)
-- 엑셀 내보내기(CSV만), 이미지와 약도 블록
-- 피드백과 로그인 요청의 IP 기반 제한 외 방화벽 규칙
+- 성경 본문 자동 채우기
+- 엑셀 내보내기(지금은 CSV만)
+- 주보의 약도 블록

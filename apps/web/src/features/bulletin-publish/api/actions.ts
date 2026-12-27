@@ -4,8 +4,8 @@ import { getDraft, getLatestDraft, getTemplate, getVersion } from '@/entities/bu
 import { parseDoc, retargetDoc } from '@/entities/bulletin/model/doc'
 import { issueFor } from '@/entities/bulletin/model/issue'
 import { applyTemplate, templateDoc } from '@/entities/bulletin/model/template'
-import { requireUnreleasedEditor } from '@/entities/viewer/api/viewer.server'
-import { isIsoDate } from '@/shared/lib/dates'
+import { requireUnreleasedEditor } from '@durein/platform/viewer.server'
+import { isIsoDate } from '@durein/platform/dates'
 
 import { attachPdf } from './publish.server'
 

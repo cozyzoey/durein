@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useState, useTransition } from 'react'
 
-import { notify } from '@/shared/lib/notify'
+import { notify } from '@durein/platform/notify'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
 

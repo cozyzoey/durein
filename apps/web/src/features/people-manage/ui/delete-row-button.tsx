@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useTransition } from 'react'
 
-import { notify } from '@/shared/lib/notify'
+import { notify } from '@durein/platform/notify'
 import {
   AlertDialog,
   AlertDialogAction,

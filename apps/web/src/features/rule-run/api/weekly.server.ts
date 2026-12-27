@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS, type BoardId } from '@/entities/duty/model/types'
-import { addDays, addMonths, seoulToday } from '@/shared/lib/dates'
+import { addDays, addMonths, seoulToday } from '@durein/platform/dates'
 import { createAdminClient } from '@/shared/lib/supabase/admin.server'
 
 import { planWrites, recordRun, runAgent } from './agent.server'

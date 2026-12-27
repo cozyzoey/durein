@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 
 import type { BoardId } from '@/entities/duty/model/types'
-import { shortDateWithDay } from '@/shared/lib/dates'
+import { shortDateWithDay } from '@durein/platform/dates'
 import { Button } from '@durein/ui/button'
 
 import { applyAssistChanges } from '../api/apply-changes'

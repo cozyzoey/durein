@@ -1,4 +1,4 @@
-import { createClient } from '@/shared/lib/supabase/client'
+import { createClient } from '@durein/platform/supabase/client'
 
 const BUCKET = 'bulletin-images'
 const MAX_SIDE = 2400

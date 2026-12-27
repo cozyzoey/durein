@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { LoginForm } from '@/features/auth/ui/login-form'
-import { pageHead } from '@/shared/lib/head'
+import { pageHead } from '@durein/platform/head'
 import { safeNext } from '@/shared/lib/safe-next'
 import { AppLink } from '@durein/ui/app-link'
 

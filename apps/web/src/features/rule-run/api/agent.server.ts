@@ -8,7 +8,7 @@ import { listAssignments, listDates } from '@/entities/duty/api/queries'
 import { buildColumns } from '@/entities/duty/model/grid'
 import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { type Ref, refKey } from '@/entities/rule-spec/model/schema'
-import { addDays } from '@/shared/lib/dates'
+import { addDays } from '@durein/platform/dates'
 
 import { type CheckContext, type CheckIssue, cellKey, checkCells, type DraftCell } from '../model/agent-check'
 import { maskText, unmaskText } from '../model/pseudonym'

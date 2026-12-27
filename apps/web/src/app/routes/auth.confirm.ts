@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { safeNext } from '@/shared/lib/safe-next'
 import { redirectResponse } from '@/shared/lib/redirect-response'
-import { createClient } from '@/shared/lib/supabase/server'
+import { createClient } from '@durein/platform/supabase/server'
 
 export const Route = createFileRoute('/auth/confirm')({
   server: {

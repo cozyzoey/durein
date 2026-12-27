@@ -7,6 +7,7 @@ export type Viewer = {
   role: AppRole | null
   isEditor: boolean
   isAdmin: boolean
+  moduleRoles: Record<string, string[]>
 }
 
 export const ANONYMOUS: Viewer = {
@@ -16,6 +17,7 @@ export const ANONYMOUS: Viewer = {
   role: null,
   isEditor: false,
   isAdmin: false,
+  moduleRoles: {},
 }
 
 export const ROLE_LABELS: Record<AppRole, string> = {

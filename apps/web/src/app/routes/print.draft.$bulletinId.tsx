@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getDraft } from '@/entities/bulletin/api/queries'
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import { PrintPages } from '@/widgets/bulletin-sheet'
 
 const UUID = /^[0-9a-f-]{36}$/

@@ -19,6 +19,7 @@
 - [duty_roles](#duty_roles): [섬김표·봉사표] 표의 역할
 - [feedback](#feedback): [공용] 앱에서 받은 의견
 - [generation_runs](#generation_runs): [섬김표·봉사표] 규칙으로 배정을 만든 실행 기록
+- [module_members](#module_members): [공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다
 - [people](#people): [공용] 교인. 이름과 직분
 - [people_private](#people_private): [공용] 교인 연락처와 메모. 편집자만 읽는다
 - [profiles](#profiles): [공용] 로그인 계정과 권한. people과 연결된다
@@ -26,6 +27,7 @@
 - [rule_assist_calls](#rule_assist_calls): [섬김표·봉사표] 배정 규칙 도우미의 사용량
 - [rule_documents](#rule_documents): [섬김표·봉사표] 배정 규칙 문서. 고치지 않고 새 버전을 만든다
 - [rule_specs](#rule_specs): [섬김표·봉사표] 이전 방식의 배정 규칙
+- [sample_notes](#sample_notes): [예제 메모] 새 메뉴의 본보기
 - [unit_members](#unit_members): [공용] 부서와 팀의 기간별 소속. is_leader가 부서장이다
 - [unit_names](#unit_names): [공용] 부서와 팀 이름. 기간별로 이름이 바뀐 이력을 담는다
 - [units](#units): [공용] 부서, 팀, 모임. parent_id로 상위 부서를 가리킨다
@@ -292,6 +294,20 @@
 
 권한 규칙: runs editors insert (insert), runs editors read (select), runs editors update (update)
 
+### module_members
+
+[공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| module | text | 필수 |  |
+| user_id | uuid | 필수 | profiles |
+| role | text | 필수 |  |
+| created_by | uuid |  | profiles |
+| created_at | timestamp with time zone | 필수 |  |
+
+권한 규칙: module_members admin delete (delete), module_members admin insert (insert), module_members read (select)
+
 ### people
 
 [공용] 교인. 이름과 직분
@@ -403,6 +419,20 @@
 
 권한 규칙: rule_specs editors insert (insert), rule_specs editors read (select)
 
+### sample_notes
+
+[예제 메모] 새 메뉴의 본보기
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| id | uuid | 필수 |  |
+| title | text | 필수 |  |
+| body | text | 필수 |  |
+| created_by | uuid | 필수 | profiles |
+| created_at | timestamp with time zone | 필수 |  |
+
+권한 규칙: sample_notes insert (insert), sample_notes manager delete (delete), sample_notes read (select)
+
 ### unit_members
 
 [공용] 부서와 팀의 기간별 소속. is_leader가 부서장이다
@@ -455,6 +485,7 @@
 - `admin_set_member_role(p_user_id uuid, p_role app_role)` → `void`
 - `claim_first_admin()` → `boolean`
 - `has_admin()` → `boolean`
+- `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_editor()` → `boolean`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`

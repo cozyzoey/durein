@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import type { BoardId } from '@/entities/duty/model/types'
-import { formatDateTime, shortDateWithDay } from '@/shared/lib/dates'
+import { formatDateTime, shortDateWithDay } from '@durein/platform/dates'
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'
 import { BodyCell, CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'

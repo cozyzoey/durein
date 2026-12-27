@@ -23,7 +23,10 @@ export function FeedbackSheet({ trigger }: { trigger: ReactNode }) {
       return
     }
     setSending(true)
-    const [{ createClient }, { toast }] = await Promise.all([import('@/shared/lib/supabase/client'), import('sonner')])
+    const [{ createClient }, { toast }] = await Promise.all([
+      import('@durein/platform/supabase/client'),
+      import('sonner'),
+    ])
     const { error } = await createClient().rpc('submit_feedback', {
       p_content: content,
       p_page_url: pathname,

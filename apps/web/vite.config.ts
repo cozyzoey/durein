@@ -4,6 +4,8 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
+import { moduleBundleCheck } from './vite/module-bundle-check'
+
 export default defineConfig({
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
@@ -26,5 +28,6 @@ export default defineConfig({
       vercel: { config: { version: 3, crons: [{ path: '/api/cron/roster', schedule: '0 18 * * 0' }] } },
     }),
     viteReact(),
+    moduleBundleCheck(),
   ],
 })

@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { type FormEvent, useState, useTransition } from 'react'
 
-import { notify } from '@/shared/lib/notify'
+import { notify } from '@durein/platform/notify'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { Button } from '@durein/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@durein/ui/dialog'

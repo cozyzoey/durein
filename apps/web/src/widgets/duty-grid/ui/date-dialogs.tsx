@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { shortDateWithDay } from '@/shared/lib/dates'
+import { shortDateWithDay } from '@durein/platform/dates'
 import { Button } from '@durein/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@durein/ui/dialog'
 import { Input } from '@durein/ui/input'

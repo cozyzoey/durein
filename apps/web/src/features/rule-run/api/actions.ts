@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { guardBoard, requireBoardEditor } from '@/entities/viewer/api/viewer.server'
-import { addDays, isIsoDate, seoulToday } from '@/shared/lib/dates'
+import { guardBoard, requireBoardEditor } from '@durein/platform/viewer.server'
+import { addDays, isIsoDate, seoulToday } from '@durein/platform/dates'
 
 import { checkCells, type DraftCell } from '../model/agent-check'
 import { latestRuleDoc, loadBase, planWrites, recordRun, runAgent } from './agent.server'

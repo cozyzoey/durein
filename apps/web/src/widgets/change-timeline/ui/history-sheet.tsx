@@ -3,8 +3,8 @@ import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, use
 
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
-import { useViewer } from '@/entities/viewer/model/use-viewer'
-import { notify } from '@/shared/lib/notify'
+import { useViewer } from '@durein/platform/use-viewer'
+import { notify } from '@durein/platform/notify'
 import { Button } from '@durein/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@durein/ui/sheet'
 
@@ -34,7 +34,7 @@ export function HistorySheet({
     const id = ++requestId.current
     setLoading(true)
     try {
-      const { createClient } = await import('@/shared/lib/supabase/client')
+      const { createClient } = await import('@durein/platform/supabase/client')
       const rows = await listChanges(createClient(), { boardId: board, before, limit: PAGE })
       if (id !== requestId.current) return
       setChanges((prev) => (before && prev ? [...prev, ...rows] : rows))

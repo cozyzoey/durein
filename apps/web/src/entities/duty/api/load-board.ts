@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { addDays, sundayOnOrBefore } from '@/shared/lib/dates'
+import { addDays, sundayOnOrBefore } from '@durein/platform/dates'
 
 import { assignedColumns, buildColumns } from '../model/grid'
 import { type BoardId, cellKey } from '../model/types'

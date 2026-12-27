@@ -30,6 +30,8 @@ import { Route as AppBulletinsNewRouteImport } from './routes/_app.bulletins.new
 import { Route as AppPeopleIndexRouteImport } from './routes/_app.people.index'
 import { Route as AppPeopleUnitsRouteImport } from './routes/_app.people.units'
 import { Route as AppRosterIndexRouteImport } from './routes/_app.roster.index'
+import { Route as AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRouteImport } from './../../../../modules/sample/src/routes/index'
+import { Route as AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRouteImport } from './../../../../modules/sample/src/routes/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
 import { Route as AppSettingsDutyPoolsRouteImport } from './routes/_app.settings.duty-pools'
 import { Route as AppSettingsFeedbackRouteImport } from './routes/_app.settings.feedback'
@@ -149,6 +151,22 @@ const AppRosterIndexRoute = AppRosterIndexRouteImport.update({
   path: '/roster/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute =
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRouteImport.update(
+    {
+      id: '/sample/',
+      path: '/sample/',
+      getParentRoute: () => AppRoute,
+    } as any,
+  )
+const AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute =
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRouteImport.update(
+    {
+      id: '/sample/$id',
+      path: '/sample/$id',
+      getParentRoute: () => AppRoute,
+    } as any,
+  )
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -240,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/b/': typeof BIndexRoute
   '/bulletins/new': typeof AppBulletinsNewRoute
   '/people/units': typeof AppPeopleUnitsRoute
+  '/sample/$id': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute
   '/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -250,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/bulletins/': typeof AppBulletinsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
   '/roster/': typeof AppRosterIndexRoute
+  '/sample/': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
@@ -275,6 +295,7 @@ export interface FileRoutesByTo {
   '/b': typeof BIndexRoute
   '/bulletins/new': typeof AppBulletinsNewRoute
   '/people/units': typeof AppPeopleUnitsRoute
+  '/sample/$id': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute
   '/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/settings/feedback': typeof AppSettingsFeedbackRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -285,6 +306,7 @@ export interface FileRoutesByTo {
   '/bulletins': typeof AppBulletinsIndexRoute
   '/people': typeof AppPeopleIndexRoute
   '/roster': typeof AppRosterIndexRoute
+  '/sample': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/roster/$board/edit': typeof AppRosterBoardEditRoute
@@ -313,6 +335,7 @@ export interface FileRoutesById {
   '/b/': typeof BIndexRoute
   '/_app/bulletins/new': typeof AppBulletinsNewRoute
   '/_app/people/units': typeof AppPeopleUnitsRoute
+  '/_app/sample/$id': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute
   '/_app/settings/duty-pools': typeof AppSettingsDutyPoolsRoute
   '/_app/settings/feedback': typeof AppSettingsFeedbackRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
@@ -323,6 +346,7 @@ export interface FileRoutesById {
   '/_app/bulletins/': typeof AppBulletinsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/roster/': typeof AppRosterIndexRoute
+  '/_app/sample/': typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/bulletins/$date/history': typeof AppBulletinsDateHistoryRoute
   '/_app/roster/$board/edit': typeof AppRosterBoardEditRoute
@@ -351,6 +375,7 @@ export interface FileRouteTypes {
     | '/b/'
     | '/bulletins/new'
     | '/people/units'
+    | '/sample/$id'
     | '/settings/duty-pools'
     | '/settings/feedback'
     | '/settings/members'
@@ -361,6 +386,7 @@ export interface FileRouteTypes {
     | '/bulletins/'
     | '/people/'
     | '/roster/'
+    | '/sample/'
     | '/settings/'
     | '/bulletins/$date/history'
     | '/roster/$board/edit'
@@ -386,6 +412,7 @@ export interface FileRouteTypes {
     | '/b'
     | '/bulletins/new'
     | '/people/units'
+    | '/sample/$id'
     | '/settings/duty-pools'
     | '/settings/feedback'
     | '/settings/members'
@@ -396,6 +423,7 @@ export interface FileRouteTypes {
     | '/bulletins'
     | '/people'
     | '/roster'
+    | '/sample'
     | '/settings'
     | '/bulletins/$date/history'
     | '/roster/$board/edit'
@@ -423,6 +451,7 @@ export interface FileRouteTypes {
     | '/b/'
     | '/_app/bulletins/new'
     | '/_app/people/units'
+    | '/_app/sample/$id'
     | '/_app/settings/duty-pools'
     | '/_app/settings/feedback'
     | '/_app/settings/members'
@@ -433,6 +462,7 @@ export interface FileRouteTypes {
     | '/_app/bulletins/'
     | '/_app/people/'
     | '/_app/roster/'
+    | '/_app/sample/'
     | '/_app/settings/'
     | '/_app/bulletins/$date/history'
     | '/_app/roster/$board/edit'
@@ -610,6 +640,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRosterIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sample/': {
+      id: '/_app/sample/'
+      path: '/sample'
+      fullPath: '/sample/'
+      preLoaderRoute: typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sample/$id': {
+      id: '/_app/sample/$id'
+      path: '/sample/$id'
+      fullPath: '/sample/$id'
+      preLoaderRoute: typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/settings'
@@ -731,11 +775,13 @@ interface AppRouteChildren {
   AppMoreRoute: typeof AppMoreRoute
   AppPeopleRoute: typeof AppPeopleRouteWithChildren
   AppBulletinsNewRoute: typeof AppBulletinsNewRoute
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute: typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute
   AppSettingsDutyPoolsRoute: typeof AppSettingsDutyPoolsRoute
   AppSettingsFeedbackRoute: typeof AppSettingsFeedbackRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppBulletinsIndexRoute: typeof AppBulletinsIndexRoute
   AppRosterIndexRoute: typeof AppRosterIndexRoute
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute: typeof AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppBulletinsDateHistoryRoute: typeof AppBulletinsDateHistoryRoute
   AppRosterBoardEditRoute: typeof AppRosterBoardEditRoute
@@ -751,11 +797,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoreRoute: AppMoreRoute,
   AppPeopleRoute: AppPeopleRouteWithChildren,
   AppBulletinsNewRoute: AppBulletinsNewRoute,
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute:
+    AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIdRoute,
   AppSettingsDutyPoolsRoute: AppSettingsDutyPoolsRoute,
   AppSettingsFeedbackRoute: AppSettingsFeedbackRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppBulletinsIndexRoute: AppBulletinsIndexRoute,
   AppRosterIndexRoute: AppRosterIndexRoute,
+  AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute:
+    AppDotDotDotDotDotDotDotDotDotDotDotDotModulesSampleSrcRoutesIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppBulletinsDateHistoryRoute: AppBulletinsDateHistoryRoute,
   AppRosterBoardEditRoute: AppRosterBoardEditRoute,

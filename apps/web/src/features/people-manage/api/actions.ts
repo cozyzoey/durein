@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { requireEditor } from '@/entities/viewer/api/viewer.server'
-import { formData as asFormData } from '@/shared/lib/form-data'
+import { requireEditor } from '@durein/platform/viewer.server'
+import { formData as asFormData } from '@durein/platform/form-data'
 
 import { isTitle } from '../model/titles'
 

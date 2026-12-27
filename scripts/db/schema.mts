@@ -66,7 +66,7 @@ function describeSchema() {
 const files = {
   'supabase/SCHEMA.md': describeSchema(),
   'supabase/schema.sql': run('pnpm', ['exec', 'supabase', 'db', 'dump', '--schema', 'public']),
-  'apps/web/src/shared/lib/supabase/database.types.ts': run('pnpm', ['exec', 'supabase', 'gen', 'types', '--schema', 'public']),
+  'packages/platform/src/database.types.ts': run('pnpm', ['exec', 'supabase', 'gen', 'types', '--schema', 'public']),
 }
 
 if (process.argv.includes('--check')) {

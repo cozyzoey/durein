@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import { updateFeedback } from '@/features/admin/api/actions'
-import { formatDateTime } from '@/shared/lib/dates'
-import { pageHead } from '@/shared/lib/head'
+import { formatDateTime } from '@durein/platform/dates'
+import { pageHead } from '@durein/platform/head'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { AppLink } from '@durein/ui/app-link'
 import { Badge } from '@durein/ui/badge'

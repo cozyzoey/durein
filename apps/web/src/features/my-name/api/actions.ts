@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import type { UnitMembership } from '@/entities/duty/model/grid'
-import { createPublicClient } from '@/shared/lib/supabase/server'
+import { createPublicClient } from '@durein/platform/supabase/server'
 
 export const loadMyUnits = createServerFn({ method: 'GET' })
   .validator((input: { name: string }) => ({ name: input.name.trim().slice(0, 40) }))

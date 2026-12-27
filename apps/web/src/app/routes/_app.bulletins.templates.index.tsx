@@ -2,9 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { listTemplates } from '@/entities/bulletin/api/queries'
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import { NewTemplateButton, TemplateList } from '@/features/bulletin-template/ui/template-list'
-import { pageHead } from '@/shared/lib/head'
+import { pageHead } from '@durein/platform/head'
 import { DesktopOnly } from '@durein/ui/desktop-only'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
 

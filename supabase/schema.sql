@@ -174,6 +174,22 @@ $$;
 ALTER FUNCTION "public"."has_admin"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[] DEFAULT '{}'::"text"[]) RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1 from public.module_members
+    where user_id = (select auth.uid())
+      and module = p_module
+      and (cardinality(p_roles) = 0 or role = any (p_roles))
+  )
+$$;
+
+
+ALTER FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."is_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -821,6 +837,24 @@ COMMENT ON TABLE "public"."generation_runs" IS '[섬김표·봉사표] 규칙으
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."module_members" (
+    "module" "text" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "role" "text" NOT NULL,
+    "created_by" "uuid" DEFAULT "auth"."uid"(),
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "module_members_module_check" CHECK (("module" ~ '^[a-z]+$'::"text")),
+    CONSTRAINT "module_members_role_check" CHECK (("role" ~ '^[a-z_]+$'::"text"))
+);
+
+
+ALTER TABLE "public"."module_members" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."module_members" IS '[공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."people" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "name" "text" NOT NULL,
@@ -945,6 +979,23 @@ ALTER TABLE "public"."rule_specs" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."rule_specs" IS '[섬김표·봉사표] 이전 방식의 배정 규칙';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."sample_notes" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "title" "text" NOT NULL,
+    "body" "text" DEFAULT ''::"text" NOT NULL,
+    "created_by" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "sample_notes_title_check" CHECK ((("char_length"("title") >= 1) AND ("char_length"("title") <= 100)))
+);
+
+
+ALTER TABLE "public"."sample_notes" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."sample_notes" IS '[예제 메모] 새 메뉴의 본보기';
 
 
 
@@ -1091,6 +1142,11 @@ ALTER TABLE ONLY "public"."generation_runs"
 
 
 
+ALTER TABLE ONLY "public"."module_members"
+    ADD CONSTRAINT "module_members_pkey" PRIMARY KEY ("user_id", "module", "role");
+
+
+
 ALTER TABLE ONLY "public"."people"
     ADD CONSTRAINT "people_pkey" PRIMARY KEY ("id");
 
@@ -1133,6 +1189,11 @@ ALTER TABLE ONLY "public"."rule_specs"
 
 ALTER TABLE ONLY "public"."rule_specs"
     ADD CONSTRAINT "rule_specs_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."sample_notes"
+    ADD CONSTRAINT "sample_notes_pkey" PRIMARY KEY ("id");
 
 
 
@@ -1256,6 +1317,10 @@ CREATE INDEX "generation_runs_spec_idx" ON "public"."generation_runs" USING "btr
 
 
 
+CREATE INDEX "module_members_created_by_idx" ON "public"."module_members" USING "btree" ("created_by");
+
+
+
 CREATE INDEX "people_name_idx" ON "public"."people" USING "btree" ("name");
 
 
@@ -1285,6 +1350,10 @@ CREATE INDEX "rule_documents_created_by_idx" ON "public"."rule_documents" USING 
 
 
 CREATE INDEX "rule_specs_created_by_idx" ON "public"."rule_specs" USING "btree" ("created_by");
+
+
+
+CREATE INDEX "sample_notes_created_by_idx" ON "public"."sample_notes" USING "btree" ("created_by");
 
 
 
@@ -1427,6 +1496,16 @@ ALTER TABLE ONLY "public"."generation_runs"
 
 
 
+ALTER TABLE ONLY "public"."module_members"
+    ADD CONSTRAINT "module_members_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."module_members"
+    ADD CONSTRAINT "module_members_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."people_private"
     ADD CONSTRAINT "people_private_person_id_fkey" FOREIGN KEY ("person_id") REFERENCES "public"."people"("id") ON DELETE CASCADE;
 
@@ -1474,6 +1553,11 @@ ALTER TABLE ONLY "public"."rule_specs"
 
 ALTER TABLE ONLY "public"."rule_specs"
     ADD CONSTRAINT "rule_specs_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."sample_notes"
+    ADD CONSTRAINT "sample_notes_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
 
 
 
@@ -1646,6 +1730,21 @@ CREATE POLICY "feedback admin update" ON "public"."feedback" FOR UPDATE TO "auth
 ALTER TABLE "public"."generation_runs" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."module_members" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "module_members admin delete" ON "public"."module_members" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
+
+
+
+CREATE POLICY "module_members admin insert" ON "public"."module_members" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_admin"() AS "is_admin"));
+
+
+
+CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+
+
+
 ALTER TABLE "public"."people" ENABLE ROW LEVEL SECURITY;
 
 
@@ -1720,6 +1819,21 @@ CREATE POLICY "runs editors read" ON "public"."generation_runs" FOR SELECT TO "a
 
 
 CREATE POLICY "runs editors update" ON "public"."generation_runs" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+
+
+
+ALTER TABLE "public"."sample_notes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "sample_notes insert" ON "public"."sample_notes" FOR INSERT TO "authenticated" WITH CHECK ((("created_by" = ( SELECT "auth"."uid"() AS "uid")) AND ( SELECT "public"."has_module_role"('sample'::"text") AS "has_module_role")));
+
+
+
+CREATE POLICY "sample_notes manager delete" ON "public"."sample_notes" FOR DELETE TO "authenticated" USING (( SELECT "public"."has_module_role"('sample'::"text", VARIADIC ARRAY['manager'::"text"]) AS "has_module_role"));
+
+
+
+CREATE POLICY "sample_notes read" ON "public"."sample_notes" FOR SELECT TO "authenticated" USING ((( SELECT "public"."has_module_role"('sample'::"text", VARIADIC ARRAY['manager'::"text"]) AS "has_module_role") OR (("created_by" = ( SELECT "auth"."uid"() AS "uid")) AND ( SELECT "public"."has_module_role"('sample'::"text") AS "has_module_role"))));
 
 
 
@@ -1821,6 +1935,12 @@ GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."has_admin"() TO "anon";
 GRANT ALL ON FUNCTION "public"."has_admin"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."has_admin"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "service_role";
 
 
 
@@ -1994,6 +2114,11 @@ GRANT UPDATE("applied_change_set") ON TABLE "public"."generation_runs" TO "authe
 
 
 
+GRANT ALL ON TABLE "public"."module_members" TO "service_role";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."module_members" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."people" TO "anon";
 GRANT ALL ON TABLE "public"."people" TO "authenticated";
 GRANT ALL ON TABLE "public"."people" TO "service_role";
@@ -2041,6 +2166,12 @@ GRANT ALL ON TABLE "public"."rule_documents" TO "service_role";
 GRANT SELECT,INSERT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."rule_specs" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."rule_specs" TO "authenticated";
 GRANT ALL ON TABLE "public"."rule_specs" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."sample_notes" TO "anon";
+GRANT ALL ON TABLE "public"."sample_notes" TO "authenticated";
+GRANT ALL ON TABLE "public"."sample_notes" TO "service_role";
 
 
 

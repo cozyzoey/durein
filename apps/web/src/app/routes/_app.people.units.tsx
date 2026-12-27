@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import {
   addMember,
   createUnit,
@@ -15,10 +15,10 @@ import { unitTree } from '@/features/people-manage/model/unit-tree'
 import { DeleteRowButton } from '@/features/people-manage/ui/delete-row-button'
 import { ChipListEditor } from '@/features/people-manage/ui/chip-list-editor'
 import { InlineInput } from '@/features/people-manage/ui/inline-input'
-import { seoulToday } from '@/shared/lib/dates'
-import { toFormData } from '@/shared/lib/form-data'
-import { pageHead } from '@/shared/lib/head'
-import { notify } from '@/shared/lib/notify'
+import { seoulToday } from '@durein/platform/dates'
+import { toFormData } from '@durein/platform/form-data'
+import { pageHead } from '@durein/platform/head'
+import { notify } from '@durein/platform/notify'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { cn } from '@durein/ui/lib/utils'
 import { ActionForm } from '@durein/ui/action-form'

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { isBoardId } from '@/entities/duty/model/types'
-import { isIsoDate } from '@/shared/lib/dates'
+import { isIsoDate } from '@durein/platform/dates'
 
 const isoDate = z.string().refine(isIsoDate)
 const roleInfo = {

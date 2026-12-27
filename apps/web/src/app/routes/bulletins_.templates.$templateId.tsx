@@ -2,8 +2,8 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getTemplate } from '@/entities/bulletin/api/queries'
-import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { pageHead } from '@/shared/lib/head'
+import { guardPage } from '@durein/platform/viewer.server'
+import { pageHead } from '@durein/platform/head'
 import { DesktopOnly } from '@durein/ui/desktop-only'
 import { TemplateWorkspace } from '@/widgets/bulletin-workspace/ui/template-workspace'
 

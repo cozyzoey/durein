@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-import { getViewer } from '../api/get-viewer'
-import { ANONYMOUS, type Viewer } from './types'
+import { getViewer } from './get-viewer'
+import { ANONYMOUS, type Viewer } from './viewer'
 
 type State = { viewer: Viewer; ready: boolean }
 
@@ -23,7 +23,7 @@ export function refreshViewer() {
 }
 
 export function primeViewer(viewer: Viewer) {
-  if (state.ready && state.viewer.userId === viewer.userId && state.viewer.role === viewer.role) return
+  if (state.ready && JSON.stringify(state.viewer) === JSON.stringify(viewer)) return
   emit({ viewer, ready: true })
 }
 

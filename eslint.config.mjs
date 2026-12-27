@@ -5,7 +5,15 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['.output/**', 'dist/**', '.nitro/**', '.tanstack/**', 'src/app/route-tree.gen.ts', 'seed-private/**']),
+  globalIgnores([
+    '**/.output/**',
+    '**/.vercel/**',
+    '**/dist/**',
+    '**/.nitro/**',
+    '**/.tanstack/**',
+    'apps/web/src/app/route-tree.gen.ts',
+    'seed-private/**',
+  ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat['recommended-latest'],
@@ -13,6 +21,12 @@ export default defineConfig([
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['packages/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['@/*', '@durein/web*', '**/apps/**'] }],
     },
   },
 ])

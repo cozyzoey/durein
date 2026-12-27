@@ -1,0 +1,511 @@
+import { ArrowDown, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
+import { useRouter } from '@tanstack/react-router'
+import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+
+import {
+  actualDate,
+  buildGroups,
+  filterMine,
+  type GridColumn,
+  isMineCell,
+  matchesQuery,
+  shortRoleName,
+  toCsv,
+  type UnitMembership,
+  valueMap,
+} from '@/entities/duty/model/grid'
+import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
+import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
+import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
+import { notify } from '@/shared/lib/notify'
+import { cn } from '@durein/ui/lib/utils'
+import { Badge } from '@durein/ui/badge'
+import { Button } from '@durein/ui/button'
+import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'
+import { Input } from '@durein/ui/input'
+
+import type { CellTarget } from './cell-dialog'
+import type { RoleDraft } from './role-dialog'
+
+const CellDialog = lazy(() => import('./cell-dialog').then((m) => ({ default: m.CellDialog })))
+const RoleDialog = lazy(() => import('./role-dialog').then((m) => ({ default: m.RoleDialog })))
+const ColumnMenu = lazy(() => import('./column-menu').then((m) => ({ default: m.ColumnMenu })))
+const DateDialogs = lazy(() => import('./date-dialogs').then((m) => ({ default: m.DateDialogs })))
+
+function mutations() {
+  return import('@/features/duty-edit/api/mutations')
+}
+
+const NO_UNITS: UnitMembership[] = []
+
+type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
+
+export type DutyGridProps = {
+  boardId: BoardId
+  roles: DutyRole[]
+  columns: GridColumn[]
+  assignments: DutyAssignment[]
+  changedKeys: string[]
+  suggestions: Record<string, string[]>
+  canEdit: boolean
+  today: string
+  from: string
+  to: string
+  highlight?: string
+  units?: UnitMembership[]
+  mineOnly?: boolean
+  onOpenPanel?: (panel: 'pools' | 'rules') => void
+  onYearChange?: (year: number) => void
+}
+
+function measureColumns(scroller: HTMLElement) {
+  const sticky = scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0
+  return [...scroller.querySelectorAll<HTMLElement>('th[data-date]')].map((th) => ({
+    right: th.offsetLeft + th.offsetWidth - sticky,
+    year: Number(th.dataset.date?.slice(0, 4)),
+  }))
+}
+
+export function useVisibleYear(columns: GridColumn[], today: string) {
+  return useState(() => Number((columns[0]?.date ?? today).slice(0, 4)))
+}
+
+export function BoardTitle({ title, year }: { title: string; year: number }) {
+  return (
+    <>
+      {title}
+      <span className="text-muted-foreground ml-2 text-[0.6em] font-bold tabular-nums">{year}년</span>
+    </>
+  )
+}
+
+export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
+  const {
+    boardId,
+    roles,
+    columns,
+    canEdit,
+    today,
+    from,
+    to,
+    highlight = '',
+    units = NO_UNITS,
+    mineOnly = false,
+    onYearChange,
+  } = props
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const editing = canEdit
+  const [query, setQuery] = useState('')
+  const [values, setValues] = useState(() => valueMap(props.assignments))
+  const [cell, setCell] = useState<CellTarget | null>(null)
+  const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
+  const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+
+  const [source, setSource] = useState(props.assignments)
+  if (source !== props.assignments) {
+    setSource(props.assignments)
+    setValues(valueMap(props.assignments))
+  }
+
+  const groups = useMemo(() => buildGroups(roles, from, to), [roles, from, to])
+  const visible = useMemo(() => {
+    if (!mineOnly) return { groups, columns }
+    const isMine = (roleId: string, date: string) =>
+      isMineCell(values.get(cellKey(roleId, date)), date, highlight, units)
+    return filterMine(groups, columns, isMine)
+  }, [mineOnly, groups, columns, values, highlight, units])
+  const changed = useMemo(() => new Set(props.changedKeys), [props.changedKeys])
+  const searching = query.trim().length > 0
+
+  const matchCount = useMemo(() => {
+    if (!searching) return 0
+    let count = 0
+    for (const group of groups)
+      for (const role of group.roles)
+        for (const column of columns)
+          if (matchesQuery(values.get(cellKey(role.id, column.date))?.value ?? '', query)) count++
+    return count
+  }, [groups, columns, values, query, searching])
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const target = el
+    let measured = measureColumns(target)
+    let year = 0
+    let frame = 0
+    function check() {
+      frame = 0
+      const left = target.scrollLeft
+      const next = (measured.find((c) => c.right > left + 1) ?? measured.at(-1))?.year
+      if (next && next !== year) {
+        year = next
+        onYearChange?.(next)
+      }
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(check)
+    }
+    const resize = new ResizeObserver(() => {
+      measured = measureColumns(target)
+      onScroll()
+    })
+    const table = target.querySelector('table')
+    if (table) resize.observe(table)
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      resize.disconnect()
+      target.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [onYearChange])
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0, left: 0 })
+  }, [mineOnly])
+
+  function valueAt(roleId: string, date: string) {
+    return values.get(cellKey(roleId, date))?.value ?? ''
+  }
+
+  function refresh() {
+    start(() => router.invalidate())
+  }
+
+  function applyLocal(items: { role_id: string; date: string; value: string }[]) {
+    setValues((prev) => {
+      const next = new Map(prev)
+      for (const item of items) {
+        const key = cellKey(item.role_id, item.date)
+        if (!item.value) next.delete(key)
+        else
+          next.set(key, {
+            ...(prev.get(key) as DutyAssignment),
+            role_id: item.role_id,
+            date: item.date,
+            value: item.value,
+          })
+      }
+      return next
+    })
+    refresh()
+  }
+
+  async function changeStatus(dates: string[], status: 'draft' | 'published') {
+    try {
+      await (await mutations()).setDatesStatus(boardId, dates, status)
+      void notify('success', status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.')
+      refresh()
+    } catch {
+      void notify('error', '바꾸지 못했어요.')
+    }
+  }
+
+  async function saveDate(date: string, patch: { label?: string | null; skip?: boolean }) {
+    try {
+      await (await mutations()).upsertDate(boardId, date, patch)
+      refresh()
+    } catch {
+      void notify('error', '저장하지 못했어요.')
+    }
+  }
+
+  async function moveRole(role: DutyRole, delta: -1 | 1) {
+    const ordered = [...roles].sort((a, b) => a.sort - b.sort)
+    const index = ordered.findIndex((r) => r.id === role.id)
+    const target = index + delta
+    if (target < 0 || target >= ordered.length) return
+    ;[ordered[index], ordered[target]] = [ordered[target], ordered[index]]
+    try {
+      await (await mutations()).reorderRoles(ordered.map((r, i) => ({ id: r.id, sort: (i + 1) * 10 })))
+      refresh()
+    } catch {
+      void notify('error', '순서를 바꾸지 못했어요.')
+    }
+  }
+
+  function downloadCsv() {
+    const blob = new Blob([toCsv(groups, columns, values)], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${BOARD_LABELS[boardId]}-${from}-${to}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-6">
+          <div className="relative min-w-48 flex-1 sm:max-w-xs">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="이름으로 내 섬김 찾기"
+              className="h-11 pl-9 text-base"
+              aria-label="이름 찾기"
+            />
+          </div>
+          {searching && <span className="text-base font-semibold">{matchCount}칸</span>}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button variant="ghost" className="h-11 text-base" onClick={downloadCsv}>
+              <Download /> 엑셀(CSV)
+            </Button>
+          </div>
+        </div>
+      )}
+      {editing && (
+        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-6">
+          <span className="text-muted-foreground text-base">
+            칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
+          </span>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <RuleAssistantSheet
+              board={boardId}
+              trigger={
+                <Button className="h-11 text-base">
+                  <Sparkles /> AI 도우미
+                </Button>
+              }
+            />
+            {boardId === 'serving' && (
+              <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('pools')}>
+                <Users /> 섬김 담당자
+              </Button>
+            )}
+            <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('rules')}>
+              <ListOrdered /> 배정 규칙
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => setRoleDraft({ board_id: boardId, sort: (roles.at(-1)?.sort ?? 0) + 10 })}
+            >
+              <Plus /> 역할 추가
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => setDateDialog({ kind: 'new', date: today, label: '' })}
+            >
+              <Plus /> 특별 날짜 열
+            </Button>
+            <Button
+              className="h-11 text-base"
+              disabled={drafts.length === 0 || pending}
+              onClick={() => changeStatus(drafts, 'published')}
+            >
+              공개 전 주 모두 공개 ({drafts.length}주)
+            </Button>
+          </div>
+        </div>
+      )}
+      <DataTable
+        ref={scroller}
+        className={cn(
+          canEdit
+            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
+            : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
+        )}
+      >
+        <thead>
+          <tr>
+            <CornerCell data-sticky-col className="p-0 font-bold">
+              <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
+            </CornerCell>
+            {visible.columns.map((column) => {
+              const header = (
+                <div className="flex flex-col items-center leading-tight">
+                  <span className={cn('font-semibold', column.special && 'text-amber-700')}>
+                    {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
+                  </span>
+                  {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}
+                  {canEdit && column.status === 'draft' && (
+                    <span className="text-muted-foreground text-sm">공개 전</span>
+                  )}
+                </div>
+              )
+              return (
+                <HeadCell
+                  key={column.date}
+                  data-date={column.date}
+                  className="[&:not(:last-child)]:border-r-background min-w-[5.5rem] px-2 py-2 text-center font-normal whitespace-normal [&:not(:last-child)]:border-r"
+                >
+                  {editing ? (
+                    <Suspense fallback={header}>
+                      <ColumnMenu
+                        header={header}
+                        draft={column.status === 'draft'}
+                        onStatus={(status) => changeStatus([column.date], status)}
+                        onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
+                        onHide={() => saveDate(column.date, { skip: true })}
+                      />
+                    </Suspense>
+                  ) : (
+                    header
+                  )}
+                </HeadCell>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.groups.map((group) => (
+            <Fragment key={group.name + group.roles[0].id}>
+              <tr>
+                <NameCell className="bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6">
+                  {group.name || '기타'}
+                </NameCell>
+                {group.dayOffset !== 0
+                  ? visible.columns.map((column) => (
+                      <td
+                        key={column.date}
+                        className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
+                      >
+                        {!column.special && shortDateWithDay(actualDate(group.roles[0], column.date))}
+                      </td>
+                    ))
+                  : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}
+              </tr>
+              {group.roles.map((role) => (
+                <tr key={role.id}>
+                  <NameCell className="md:pl-6">
+                    {editing ? (
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          className="h-11 flex-1 text-left underline-offset-4 hover:underline"
+                          onClick={() => setRoleDraft(role)}
+                        >
+                          {role.name}
+                        </button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 md:size-9"
+                          aria-label="위로"
+                          onClick={() => moveRole(role, -1)}
+                        >
+                          <ArrowUp />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 md:size-9"
+                          aria-label="아래로"
+                          onClick={() => moveRole(role, 1)}
+                        >
+                          <ArrowDown />
+                        </Button>
+                      </div>
+                    ) : (
+                      shortRoleName(role)
+                    )}
+                  </NameCell>
+                  {visible.columns.map((column) => {
+                    const key = cellKey(role.id, column.date)
+                    const assignment = values.get(key)
+                    const value = assignment?.value ?? ''
+                    const hit = searching && matchesQuery(value, query)
+                    const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
+                    const cellClass = cn(
+                      'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
+                      hit && 'bg-highlight text-highlight-foreground font-bold',
+                      mine && 'bg-highlight text-highlight-foreground font-bold',
+                      editing && 'hover:bg-accent',
+                      assignment?.out_of_pool && 'italic',
+                    )
+                    return (
+                      <td
+                        key={column.date}
+                        className={cn(
+                          'relative border-r border-b p-0 text-center last:border-r-0',
+                          searching && !hit && 'opacity-35',
+                        )}
+                      >
+                        {editing ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
+                            }
+                            className={cellClass}
+                          >
+                            {value}
+                          </button>
+                        ) : (
+                          <div className={cellClass}>{value}</div>
+                        )}
+                        {canEdit && changed.has(key) && (
+                          <span
+                            className="bg-iris pointer-events-none absolute top-1 right-1 size-2 rounded-full"
+                            aria-label="공개 후 변경됨"
+                          />
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+          {visible.groups.length === 0 && (
+            <tr>
+              <td
+                colSpan={visible.columns.length + 1}
+                className="text-muted-foreground px-4 py-10 text-center text-base"
+              >
+                {mineOnly ? '보이는 주에 내 이름이 없어요.' : '역할이 없어요.'}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </DataTable>
+      {canEdit && (
+        <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-6">
+          <span className="flex items-center gap-1.5">
+            <span className="bg-iris size-2 rounded-full" /> 공개 후 바뀐 칸 (누르면 이력)
+          </span>
+          <Badge variant="outline">편집자에게만 공개 전 주가 보여요</Badge>
+        </div>
+      )}
+
+      <Suspense>
+        {cell && (
+          <CellDialog
+            target={cell}
+            onClose={() => setCell(null)}
+            editable={editing}
+            suggestions={suggestionsFor(cell.role.id, props.suggestions, values)}
+            columns={columns}
+            valueAt={valueAt}
+            onSaved={applyLocal}
+          />
+        )}
+        {roleDraft && <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} />}
+        {dateDialog && (
+          <DateDialogs
+            state={dateDialog}
+            onClose={() => setDateDialog(null)}
+            onSave={(date, patch) => void saveDate(date, patch)}
+          />
+        )}
+      </Suspense>
+    </div>
+  )
+})
+
+function suggestionsFor(roleId: string, pools: Record<string, string[]>, values: Map<string, DutyAssignment>) {
+  const counts = new Map<string, number>()
+  for (const assignment of values.values()) {
+    if (assignment.role_id === roleId) counts.set(assignment.value, (counts.get(assignment.value) ?? 0) + 1)
+  }
+  const used = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v)
+  return [...new Set([...(pools[roleId] ?? []), ...used])]
+}

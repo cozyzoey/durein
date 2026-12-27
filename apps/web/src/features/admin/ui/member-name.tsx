@@ -1,0 +1,65 @@
+import { useState, useTransition } from 'react'
+
+import { refreshViewer } from '@/entities/viewer/model/use-viewer'
+import { toFormData } from '@/shared/lib/form-data'
+import { notify } from '@/shared/lib/notify'
+import { useFormAction } from '@durein/ui/lib/use-form-action'
+import { cn } from '@durein/ui/lib/utils'
+import { Button } from '@durein/ui/button'
+import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
+
+import { setMemberPerson } from '../api/actions'
+
+export function MemberName({
+  id,
+  email,
+  name,
+  people,
+}: {
+  id: string
+  email: string
+  name: string
+  people: PickerOption[]
+}) {
+  const save = useFormAction(setMemberPerson)
+  const [open, setOpen] = useState(false)
+  const [pending, start] = useTransition()
+  const action = open ? '닫기' : name ? '이름 바꾸기' : '이름 정하기'
+
+  function pick(person: PickerOption) {
+    start(async () => {
+      const result = await save(toFormData({ id, person_id: person.key }))
+      void notify(result.ok ? 'success' : 'error', result.message)
+      if (!result.ok) return
+      setOpen(false)
+      await refreshViewer()
+    })
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-2', open && 'pb-2')}>
+      <div className="flex items-center gap-1">
+        <span className="text-lg font-semibold">{name || '이름 미정'}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-muted-foreground h-11 text-base"
+          aria-expanded={open}
+          aria-label={`${email} ${action}`}
+          onClick={() => setOpen(!open)}
+        >
+          {action}
+        </Button>
+      </div>
+      {open && (
+        <EntityPicker
+          options={people}
+          label={`${email} 이름 찾기`}
+          placeholder="명단에서 이름 찾기"
+          disabled={pending}
+          onPick={pick}
+        />
+      )}
+    </div>
+  )
+}

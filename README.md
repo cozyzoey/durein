@@ -12,7 +12,7 @@ pnpm exec supabase start
 pnpm dev
 ```
 
-`pnpm dev`는 비어 있는 로컬 DB에 연결된다. 아래 기능을 쓸 때만 `.env`에 값을 넣는다.
+`pnpm dev`는 비어 있는 로컬 DB에 연결된다. 아래 기능을 쓸 때만 `apps/web/.env`에 값을 넣는다.
 
 | 기능            | 변수                                       |
 | --------------- | ------------------------------------------ |
@@ -26,12 +26,12 @@ pnpm dev
 
 메뉴 id는 영어 소문자로만 정한다. 아래는 `expense` 예시다.
 
-1. 화면은 `src/app/routes/_app.expense.index.tsx`, 로직은 `src/{features,entities,widgets}/expense`에 둔다. 다른 메뉴의 폴더는 고치지 않는다.
+1. 화면은 `apps/web/src/app/routes/_app.expense.index.tsx`, 로직은 `apps/web/src/{features,entities,widgets}/expense`에 둔다. 다른 메뉴의 폴더는 고치지 않는다.
 2. 로더는 `guardPage('/expense', 'unreleased')`, 쓰기 서버 함수는 `requireUnreleasedEditor()`로 시작한다. 운영에서는 관리자에게만 보인다.
-3. `src/shared/config/nav.ts`의 `NAV_ITEMS`에 `unreleased: true`, `only: 'desktop'`으로 추가하고, `nav.test.ts`에 주소를 추가한다.
-4. 모바일 메뉴는 `src/app/routes/_app.more.tsx`의 `showUnreleased` 조건 안에 `LinkRow`로 추가한다.
+3. `apps/web/src/shared/config/nav.ts`의 `NAV_ITEMS`에 `unreleased: true`, `only: 'desktop'`으로 추가하고, `nav.test.ts`에 주소를 추가한다.
+4. 모바일 메뉴는 `apps/web/src/app/routes/_app.more.tsx`의 `showUnreleased` 조건 안에 `LinkRow`로 추가한다.
 
-역할은 앱 전체에 `pending`, `editor`, `admin`뿐이다. 메뉴별 권한과 모노레포는 아직 없다.
+역할은 앱 전체에 `pending`, `editor`, `admin`뿐이다. 메뉴별 권한과 메뉴별 패키지는 아직 없다.
 
 ## DB 변경
 

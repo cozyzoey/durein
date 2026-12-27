@@ -1,0 +1,61 @@
+import { Check, ExclamationMark, Info, LoaderCircle } from 'lucide-react'
+import { Toaster as Sonner, type ToasterProps } from 'sonner'
+
+import { cn } from './lib/utils'
+
+function ToastIcon({ className, children }: { className: string; children: React.ReactNode }) {
+  return <span className={cn('grid size-6 place-items-center rounded-full text-white', className)}>{children}</span>
+}
+
+const icons: ToasterProps['icons'] = {
+  success: (
+    <ToastIcon className="bg-primary">
+      <Check className="size-4" strokeWidth={3} />
+    </ToastIcon>
+  ),
+  error: (
+    <ToastIcon className="bg-destructive">
+      <ExclamationMark className="size-4" strokeWidth={3} />
+    </ToastIcon>
+  ),
+  warning: (
+    <ToastIcon className="bg-amber-500">
+      <ExclamationMark className="size-4" strokeWidth={3} />
+    </ToastIcon>
+  ),
+  info: (
+    <ToastIcon className="bg-muted-foreground">
+      <Info className="size-4" strokeWidth={3} />
+    </ToastIcon>
+  ),
+  loading: <LoaderCircle className="text-muted-foreground size-6 animate-spin" />,
+}
+
+function Toaster(props: ToasterProps) {
+  return (
+    <Sonner
+      theme="light"
+      position="top-center"
+      className="toaster group"
+      icons={icons}
+      toastOptions={{
+        classNames: {
+          toast: 'gap-3! px-4! py-3.5! text-base! shadow-[0_1px_2px_rgb(25_31_40/0.06),0_8px_24px_rgb(25_31_40/0.12)]!',
+          title: 'font-semibold!',
+          icon: 'm-0! size-6!',
+        },
+      }}
+      style={
+        {
+          '--normal-bg': 'var(--popover)',
+          '--normal-text': 'var(--popover-foreground)',
+          '--normal-border': 'var(--border)',
+          '--border-radius': '12px',
+        } as React.CSSProperties
+      }
+      {...props}
+    />
+  )
+}
+
+export { Toaster }

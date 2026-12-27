@@ -6,7 +6,7 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/db/**'
-      - 'src/shared/lib/supabase/database.types.ts'
+      - 'apps/web/src/shared/lib/supabase/database.types.ts'
       - '.github/workflows/db-check.yml'
 
 permissions:

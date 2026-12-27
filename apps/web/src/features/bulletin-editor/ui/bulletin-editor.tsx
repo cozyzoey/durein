@@ -1,0 +1,336 @@
+import { ArrowLeft, FileDown, Redo2, Undo2 } from 'lucide-react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { toast } from 'sonner'
+
+import { toTextBlock } from '@/entities/bulletin/model/convert'
+import {
+  createBlock,
+  duplicateBlock,
+  findBlock,
+  insertBlock,
+  moveBlock,
+  removeBlock,
+  shiftBlock,
+  updateBlock,
+} from '@/entities/bulletin/model/doc'
+import type { MeasuredLayout } from '@/entities/bulletin/model/style'
+import {
+  type Block,
+  type BlockType,
+  type BulletinDoc,
+  PANEL_KEYS,
+  PANEL_LABELS,
+  type PanelKey,
+  SIDES,
+} from '@/entities/bulletin/model/types'
+import { useHistory } from '@/shared/lib/use-history'
+import { cn } from '@durein/ui/lib/utils'
+import { AppLink } from '@durein/ui/app-link'
+import { Button } from '@durein/ui/button'
+import { PanelView, SheetRoot, sheetClasses, usePanelFill } from '@/widgets/bulletin-sheet'
+
+import { type SaveDoc, type SaveState, useAutosave } from '../model/use-autosave'
+import { type BlockActions, PanelForm } from './block-form'
+import { PaperMenu } from './paper-menu'
+import { PreviewPane } from './preview-pane'
+
+const SAVE_LABELS: Record<SaveState, string> = {
+  saved: '자동 저장됨',
+  dirty: '저장 대기',
+  saving: '저장 중',
+  error: '저장 실패, 다시 시도해요',
+  conflict: '다른 곳에서 먼저 저장했어요. 새로고침하세요',
+}
+
+export type EditorToolbarContext = {
+  flush: () => Promise<void>
+  saveState: SaveState
+  doc: BulletinDoc
+  replaceDoc: (doc: BulletinDoc) => void
+}
+
+export type EditorAssistantContext = {
+  doc: BulletinDoc
+  measured: MeasuredLayout
+  setDoc: (updater: (doc: BulletinDoc) => BulletinDoc) => void
+}
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+}
+
+function sideOf(panel: PanelKey) {
+  return SIDES.findIndex((side) => (side.panels as readonly PanelKey[]).includes(panel))
+}
+
+export function BulletinEditor({
+  title,
+  subtitle,
+  backHref,
+  initialDoc,
+  save,
+  imageFolder,
+  rosterDate,
+  printHref,
+  toolbar,
+  assistant,
+}: {
+  title: string
+  subtitle: string
+  backHref: string
+  initialDoc: BulletinDoc
+  save: SaveDoc
+  imageFolder: string
+  rosterDate?: string
+  printHref?: string
+  toolbar?: (ctx: EditorToolbarContext) => ReactNode
+  assistant?: (ctx: EditorAssistantContext) => ReactNode
+}) {
+  const { value: doc, set: setDoc, undo, redo } = useHistory(initialDoc)
+  const { state: saveState, flush } = useAutosave(doc, save)
+  const { fill, issues, rects, register } = usePanelFill(doc)
+  const [sideIndex, setSideIndex] = useState(1)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [view, setView] = useState<'form' | 'preview'>('form')
+  const side = SIDES[sideIndex]
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const mod = event.metaKey || event.ctrlKey
+      const key = event.key.toLowerCase()
+      if (mod && key === 's') {
+        event.preventDefault()
+        void flush()
+        return
+      }
+      if (isTyping(event.target)) return
+      if (mod && (key === 'z' || key === 'y')) {
+        event.preventDefault()
+        if (key === 'y' || event.shiftKey) redo()
+        else undo()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [flush, undo, redo])
+
+  function replaceDoc(next: BulletinDoc) {
+    setDoc(() => next)
+    setOpenId(null)
+  }
+
+  function addBlock(panel: PanelKey, index: number, type: BlockType) {
+    const block = createBlock(type)
+    setDoc((d) => insertBlock(d, panel, index, block))
+    setOpenId(block.id)
+  }
+
+  function actionsFor(block: Block): BlockActions {
+    return {
+      change: (next) => setDoc((d) => updateBlock(d, next), true),
+      shift: (delta) => setDoc((d) => shiftBlock(d, block.id, delta)),
+      moveTo: (panel) => {
+        setDoc((d) => moveBlock(d, block.id, { panel, index: d.panels[panel].filter((b) => !b.frame).length }))
+        setSideIndex(sideOf(panel))
+        toast.success(`${PANEL_LABELS[panel]} 면으로 옮겼어요`)
+      },
+      addBelow: (type) => {
+        const found = findBlock(doc, block.id)
+        if (found) addBlock(found.panel, found.index + 1, type)
+      },
+      duplicate: () => setDoc((d) => duplicateBlock(d, block.id)),
+      convert: () => {
+        const next = toTextBlock(block)
+        if (!next) return
+        setDoc((d) => updateBlock(d, { ...next, id: block.id }))
+        toast.success('자유 텍스트로 바꿨어요. 휴대폰 주보에서는 인쇄면처럼 보여요.')
+      },
+      remove: () => {
+        setDoc((d) => removeBlock(d, block.id))
+        toast('블록을 지웠어요', { action: { label: '되돌리기', onClick: undo } })
+      },
+    }
+  }
+
+  function locate(id: string) {
+    setOpenId(id)
+    setView('form')
+  }
+
+  const measured: MeasuredLayout = {
+    fill,
+    heights: Object.fromEntries(
+      PANEL_KEYS.flatMap((panel) => Object.entries(rects[panel]).map(([id, r]) => [id, Math.round(r.h * 10) / 10])),
+    ),
+  }
+
+  const sideTabs = (
+    <div role="tablist" aria-label="면" className="bg-muted flex gap-1 rounded-2xl p-1">
+      {SIDES.map((x, index) => {
+        const warn = x.panels.some((p) => fill[p] > 100 || Object.keys(issues[p]).length > 0)
+        return (
+          <button
+            key={x.key}
+            type="button"
+            role="tab"
+            aria-selected={index === sideIndex}
+            onClick={() => setSideIndex(index)}
+            className={cn(
+              'relative h-11 flex-1 rounded-xl px-3 text-base font-bold whitespace-nowrap',
+              index === sideIndex ? 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.1)]' : 'text-muted-foreground',
+            )}
+          >
+            {x.label}
+            <span className="ml-1.5 font-medium max-sm:hidden">{x.panels.map((p) => PANEL_LABELS[p]).join('·')}</span>
+            {warn && (
+              <span aria-label="넘침" className="bg-destructive absolute top-1.5 right-1.5 size-2 rounded-full" />
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <div className="bg-canvas flex h-dvh flex-col">
+      <header className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-2 lg:px-4">
+        <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="목록으로">
+          <AppLink href={backHref}>
+            <ArrowLeft className="size-6" />
+          </AppLink>
+        </Button>
+        <div className="mr-auto min-w-0 leading-tight">
+          <div className="truncate text-lg font-bold">{title}</div>
+          <div
+            className={cn(
+              'truncate text-base',
+              saveState === 'conflict' || saveState === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {subtitle} · {SAVE_LABELS[saveState]}
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11"
+          onClick={undo}
+          aria-label="되돌리기"
+          title="되돌리기 (Ctrl+Z)"
+        >
+          <Undo2 />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11"
+          onClick={redo}
+          aria-label="다시 하기"
+          title="다시 하기 (Ctrl+Shift+Z)"
+        >
+          <Redo2 />
+        </Button>
+        {toolbar?.({ flush, saveState, doc, replaceDoc })}
+      </header>
+
+      <div className="flex shrink-0 gap-2 px-3 pb-2 lg:hidden">
+        <div role="tablist" aria-label="보기" className="bg-muted flex flex-1 gap-1 rounded-2xl p-1">
+          {(['form', 'preview'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => setView(key)}
+              className={cn(
+                'h-11 flex-1 rounded-xl text-base font-bold',
+                view === key ? 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.1)]' : 'text-muted-foreground',
+              )}
+            >
+              {key === 'form' ? '입력' : '미리보기'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(400px,540px)_1fr]">
+        <main
+          aria-label="입력"
+          className={cn('min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:px-4', view !== 'form' && 'max-lg:hidden')}
+        >
+          <div className="bg-canvas sticky top-0 z-10 pb-3">{sideTabs}</div>
+          <div className="flex flex-col gap-8">
+            {side.panels.map((panel) => (
+              <PanelForm
+                key={panel}
+                panel={panel}
+                blocks={doc.panels[panel]}
+                fill={fill[panel]}
+                issueCount={Object.keys(issues[panel]).length}
+                openId={openId}
+                onToggle={(id) => setOpenId(openId === id ? null : id)}
+                onAdd={(type) => addBlock(panel, doc.panels[panel].filter((b) => !b.frame).length, type)}
+                actionsFor={actionsFor}
+                rosterDate={rosterDate}
+                imageFolder={imageFolder}
+              />
+            ))}
+          </div>
+        </main>
+
+        <section
+          aria-label="미리보기"
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col border-l-0 lg:border-l',
+            view !== 'preview' && 'max-lg:hidden',
+          )}
+        >
+          <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 lg:px-4">
+            <div className="mr-auto min-w-0 lg:hidden">{sideTabs}</div>
+            <span className="text-muted-foreground mr-auto text-base max-lg:hidden">
+              인쇄면 미리보기 · 눌러서 입력 칸 열기
+            </span>
+            <PaperMenu doc={doc} panels={side.panels} update={setDoc} />
+            {printHref && (
+              <Button asChild variant="secondary" className="press h-11 rounded-xl px-3.5 text-base">
+                <a href={printHref} target="_blank" rel="noreferrer" onClick={() => void flush()}>
+                  <FileDown /> 인쇄·PDF
+                </a>
+              </Button>
+            )}
+          </div>
+          <PreviewPane
+            doc={doc}
+            panels={side.panels}
+            fill={fill}
+            issues={issues}
+            selectedId={openId}
+            onLocate={locate}
+          />
+          {assistant && (
+            <div className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t">
+              {assistant({ doc, measured, setDoc })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div aria-hidden className="pointer-events-none fixed top-0 -left-[10000px] opacity-0">
+        <SheetRoot variant="print" className={sheetClasses.measuring}>
+          <div className="flex flex-col">
+            {PANEL_KEYS.map((panel) => (
+              <PanelView
+                key={panel}
+                panelRef={register(panel)}
+                blocks={doc.panels[panel]}
+                scale={doc.scale[panel]}
+                margins={doc.margins}
+              />
+            ))}
+          </div>
+        </SheetRoot>
+      </div>
+    </div>
+  )
+}

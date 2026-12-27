@@ -14,15 +14,24 @@
 - **명확**: 한 가지 뜻으로만 읽히게 쓴다.
 - **멱등**: 여러 번 실행해도 한 번 실행한 결과와 같게 쓴다.
 
-## 구조: FSD (Feature-Sliced Design)
+## 구조
+
+pnpm 모노레포다. 배포하는 앱은 `apps/web` 하나다.
+
+- `apps/web`: 두레인 앱(`@durein/web`)
+- `packages/ui`: 공용 화면 부품과 훅(`@durein/ui`). 앱과 업무 데이터를 모른다.
+
+패키지에서 쓰는 라이브러리는 그 패키지의 `package.json`에 적는다(`pnpm --filter <패키지> add <이름>`). 다른 패키지는 상대 경로가 아니라 패키지 이름으로 가져온다.
+
+`apps/web`은 FSD(Feature-Sliced Design)를 따른다.
 
 ```
-src/
+apps/web/src/
 ├── app/       # routes/(파일 기반 라우트), router.tsx, start.ts
 ├── widgets/   # 큰 UI 블록
 ├── features/  # 사용자 행동 단위. 서버 함수(createServerFn)는 api/actions.ts
 ├── entities/  # 도메인 모델(model/)과 조회(api/queries.ts)
-└── shared/    # lib/, ui/, config/
+└── shared/    # lib/, config/
 ```
 
 - 아래 계층은 위 계층을 import 하지 않는다.
@@ -64,8 +73,8 @@ src/
 
 ## UI
 
-- 클래스는 `cn`(`@/shared/lib/utils`)으로 합친다.
-- 앱 안 링크는 `AppLink`(`@/shared/ui/app-link`)를 쓴다.
-- 표는 `@/shared/ui/data-table`의 컴포넌트로 만든다.
+- 클래스는 `cn`(`@durein/ui/lib/utils`)으로 합친다.
+- 앱 안 링크는 `AppLink`(`@durein/ui/app-link`)를 쓴다.
+- 표는 `@durein/ui/data-table`의 컴포넌트로 만든다.
 - 글자는 16px(`text-base`), 터치 영역은 44px(`h-11`) 이상으로 만든다.
 - 주보 인쇄면은 CSS Modules와 mm, pt 단위를 쓰며, 위 표와 글자 크기 규칙에서 제외한다.

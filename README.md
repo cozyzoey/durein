@@ -45,7 +45,7 @@ pnpm dev
 
 ## Supabase 설정
 
-1. 마이그레이션: `supabase/migrations/`를 순서대로 적용한다(`supabase db push` 또는 SQL 편집기).
+1. 마이그레이션: 아래 [DB 변경](#db-변경) 절차로만 적용한다. SQL 편집기에서 직접 고치지 않는다.
 2. Authentication > URL Configuration
    - Site URL: 배포 주소
    - Redirect URLs: `https://<배포 주소>/auth/callback`, `http://localhost:3000/auth/callback`
@@ -57,6 +57,31 @@ pnpm dev
    휴대폰 메일 앱이 링크를 다른 브라우저로 여는 경우가 많아서, 코드 입력을 기본으로 안내한다.
 4. 기본 메일 발송은 시간당 몇 통으로 제한된다. 여러 명이 쓰려면 Authentication > SMTP에 Resend 같은 SMTP를 연결한다.
 5. 첫 로그인한 사람이 `/me`에서 "첫 관리자로 시작하기"를 누르면 관리자가 된다(관리자가 없을 때 한 번만). 이후 가입자는 `대기` 상태로 들어오고, 관리자가 설정 > 멤버에서 편집자로 올린다.
+
+## DB 변경
+
+표와 칸은 [`supabase/SCHEMA.md`](supabase/SCHEMA.md)에서 먼저 확인한다.
+
+1. `pnpm exec supabase db start`로 로컬 DB를 띄운다(Docker 필요).
+2. `pnpm exec supabase migration new <이름>`으로 파일을 만들고 SQL을 쓴다.
+   - 내 메뉴의 표만 바꾸면 이름을 `<메뉴>__<설명>`으로 짓는다(예: `expense__requests`). 표 이름은 `expense_`로 시작한다.
+   - 여러 메뉴가 쓰는 표를 바꾸면 `__` 없이 짓고, PR 설명의 `영향받는 메뉴:`를 채운다.
+   - 새 표에는 RLS와 `comment on table ... is '[담당 메뉴] 설명'`을 넣는다.
+   - 표를 지울 때는 `alter table ... set schema archive`로 옮긴다. 30일 뒤 다른 PR에서 지운다. 삭제가 있으면 PR 설명의 `삭제 이유:`를 채운다.
+3. `pnpm exec supabase migration up`과 `pnpm db:schema`를 돌려 스키마 문서와 타입을 함께 커밋한다.
+4. PR을 열면 `DB 변경 검사`가 빈 DB에서 실행해 보고, 메뉴 변경인지 공용 변경인지 나눠 실행 결과 요약에 적는다.
+5. 관리자가 병합하면 `운영 DB 적용`이 백업한 뒤 적용한다.
+
+`운영 DB 적용`은 아래 값을 GitHub 저장소 Settings > Secrets and variables > Actions에 넣어야 움직인다.
+
+| 종류     | 이름                        | 값                                                         |
+| -------- | --------------------------- | ---------------------------------------------------------- |
+| Secret   | `SUPABASE_DB_URL`           | Supabase Connect 화면의 Session pooler 주소(비밀번호 포함) |
+| Secret   | `SUPABASE_SERVICE_ROLE_KEY` | 백업 파일을 올릴 때 쓴다                                   |
+| Variable | `SUPABASE_URL`              | 운영 Supabase 주소                                         |
+| Variable | `DB_APPLY`                  | `on`이면 적용한다. 다른 값이면 건너뛴다                    |
+
+백업은 비공개 Storage 버킷 `db-backups`에 남는다. 실명이 들어 있으므로 GitHub에 올리지 않는다.
 
 ## 데이터 가져오기
 

@@ -1,0 +1,28 @@
+create schema archive;
+revoke all on schema archive from public;
+
+comment on table public.people is '[공용] 교인. 이름과 직분';
+comment on table public.people_private is '[공용] 교인 연락처와 메모. 편집자만 읽는다';
+comment on table public.profiles is '[공용] 로그인 계정과 권한. people과 연결된다';
+comment on table public.units is '[공용] 부서, 팀, 모임. parent_id로 상위 부서를 가리킨다';
+comment on table public.unit_names is '[공용] 부서와 팀 이름. 기간별로 이름이 바뀐 이력을 담는다';
+comment on table public.unit_members is '[공용] 부서와 팀의 기간별 소속. is_leader가 부서장이다';
+comment on table public.church_settings is '[공용] 교회 기본 정보. 적용 시작일별로 값을 둔다';
+comment on table public.feedback is '[공용] 앱에서 받은 의견';
+comment on table public.bulletins is '[주보] 날짜별 주보와 발행 상태';
+comment on table public.bulletin_drafts is '[주보] 편집 중인 주보 문서';
+comment on table public.bulletin_versions is '[주보] 발행한 주보. 고치지 않고 새 버전을 만든다';
+comment on table public.bulletin_templates is '[주보] 주보 서식';
+comment on table public.bulletin_style_calls is '[주보] 주보 꾸미기 도우미의 사용량';
+comment on table public.duty_boards is '[섬김표·봉사표] 표 종류. serving은 섬김표, volunteer는 봉사표';
+comment on table public.duty_roles is '[섬김표·봉사표] 표의 역할';
+comment on table public.duty_role_candidates is '[섬김표·봉사표] 역할을 맡을 수 있는 사람과 팀';
+comment on table public.candidate_absences is '[섬김표·봉사표] 후보가 맡을 수 없는 기간';
+comment on table public.duty_dates is '[섬김표·봉사표] 표의 날짜와 공개 여부';
+comment on table public.duty_assignments is '[섬김표·봉사표] 날짜와 역할별 배정. set_assignments로만 바꾼다';
+comment on table public.assignment_changes is '[섬김표·봉사표] 배정 변경 이력. 트리거가 남긴다';
+comment on table public.rule_specs is '[섬김표·봉사표] 이전 방식의 배정 규칙';
+comment on table public.rule_documents is '[섬김표·봉사표] 배정 규칙 문서. 고치지 않고 새 버전을 만든다';
+comment on table public.generation_runs is '[섬김표·봉사표] 규칙으로 배정을 만든 실행 기록';
+comment on table public.roster_cron_runs is '[섬김표·봉사표] 매주 자동 배정의 실행 기록';
+comment on table public.rule_assist_calls is '[섬김표·봉사표] 배정 규칙 도우미의 사용량';

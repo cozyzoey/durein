@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { useViewer } from './use-viewer'
+import { useViewer } from '@durein/platform/use-viewer'
 
 const KEY = 'durein:my-name'
 const listeners = new Set<() => void>()

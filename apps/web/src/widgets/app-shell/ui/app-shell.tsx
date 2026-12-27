@@ -1,10 +1,11 @@
 import { LogIn, LogOut, MessageSquare, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { ROLE_LABELS, type Viewer } from '@/entities/viewer/model/types'
+import { ROLE_LABELS, type Viewer } from '@durein/platform/viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
+import { openModules } from '@/shared/config/modules'
 import { NAV_ITEMS } from '@/shared/config/nav'
-import { canSeeUnreleased } from '@/shared/config/release'
+import { canSeeUnreleased } from '@durein/platform/release'
 import { AppLink } from '@durein/ui/app-link'
 import { Badge } from '@durein/ui/badge'
 
@@ -21,6 +22,15 @@ function visibleItems(viewer: Viewer) {
   ).map(({ icon: Icon, ...rest }) => ({ ...rest, icon: <Icon className={ICON} aria-hidden /> }))
 }
 
+function moduleItems(viewer: Viewer) {
+  return openModules(viewer).map(({ id, name, icon: Icon }) => ({
+    href: `/${id}`,
+    label: name,
+    match: new RegExp(`^/${id}(/|$)`),
+    icon: <Icon className={ICON} aria-hidden />,
+  }))
+}
+
 export function AppShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   const items = visibleItems(viewer)
   const desktop = items.filter((item) => item.only !== 'mobile')
@@ -32,7 +42,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           두레인
         </AppLink>
         <nav className="flex flex-col items-center gap-1.5 lg:items-stretch lg:gap-1" aria-label="메뉴">
-          <NavLinks items={desktop.filter((item) => !item.minRole)} />
+          <NavLinks items={[...desktop.filter((item) => !item.minRole), ...moduleItems(viewer)]} />
           {desktop.some((item) => item.minRole) && (
             <>
               <h2 className="text-muted-foreground mt-4 hidden px-3.5 pb-1 text-base font-bold lg:block">관리</h2>

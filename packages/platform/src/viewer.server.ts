@@ -2,21 +2,26 @@ import '@tanstack/react-start/server-only'
 
 import { redirect } from '@tanstack/react-router'
 
-import { PRIVATE_CACHE } from '@/shared/config/cache'
-import { canSeeUnreleased, isReleasedBoard, RELEASED_HOME } from '@/shared/config/release'
-import { createClient, createPublicClient } from '@/shared/lib/supabase/server'
+import { PRIVATE_CACHE } from './cache'
+import { canSeeUnreleased, isReleasedBoard, RELEASED_HOME } from './release'
+import { createClient, createPublicClient } from './supabase/server'
 
-import { ANONYMOUS, type AppRole, type Viewer } from '../model/types'
+import { ANONYMOUS, type AppRole, type Viewer } from './viewer'
+
+function groupRoles(members: { module: string; role: string }[]) {
+  const roles: Viewer['moduleRoles'] = {}
+  for (const { module, role } of members) (roles[module] ??= []).push(role)
+  return roles
+}
 
 export async function readViewer(supabase = createClient()): Promise<Viewer> {
   const { data } = await supabase.auth.getClaims()
   const claims = data?.claims
   if (!claims?.sub) return ANONYMOUS
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('display_name, role')
-    .eq('id', claims.sub)
-    .maybeSingle()
+  const [{ data: profile }, { data: members }] = await Promise.all([
+    supabase.from('profiles').select('display_name, role').eq('id', claims.sub).maybeSingle(),
+    supabase.from('module_members').select('module, role').eq('user_id', claims.sub),
+  ])
   const role = (profile?.role ?? 'pending') as AppRole
   return {
     userId: claims.sub,
@@ -25,6 +30,7 @@ export async function readViewer(supabase = createClient()): Promise<Viewer> {
     role,
     isEditor: role === 'editor' || role === 'admin',
     isAdmin: role === 'admin',
+    moduleRoles: groupRoles(members ?? []),
   }
 }
 

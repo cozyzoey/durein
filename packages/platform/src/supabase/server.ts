@@ -3,7 +3,7 @@ import '@tanstack/react-start/server-only'
 import { createServerClient } from '@supabase/ssr'
 import { getCookies, setCookie, setResponseHeader } from '@tanstack/react-start/server'
 
-import { PRIVATE_CACHE, PUBLIC_CACHE } from '@/shared/config/cache'
+import { PRIVATE_CACHE, PUBLIC_CACHE } from '../cache'
 
 import { supabaseKey, supabaseUrl } from './env'
 

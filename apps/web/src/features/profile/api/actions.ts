@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { formData } from '@/shared/lib/form-data'
-import { createClient } from '@/shared/lib/supabase/server'
+import { formData } from '@durein/platform/form-data'
+import { createClient } from '@durein/platform/supabase/server'
 
 export const updateDisplayName = createServerFn({ method: 'POST' })
   .validator(formData)

@@ -1,4 +1,4 @@
-import { addDays } from '@/shared/lib/dates'
+import { addDays } from '@durein/platform/dates'
 
 export type DraftCell = { date: string; roleId: string; value: string }
 export type CheckIssue = DraftCell & { message: string }

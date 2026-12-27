@@ -4,7 +4,7 @@ import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, use
 import type { BoardId } from '@/entities/duty/model/types'
 import { loadPublicPools } from '@/features/pool-manage/api/actions'
 import { loadPublicRuleDoc } from '@/features/rule-run/api/actions'
-import { formatDateTime } from '@/shared/lib/dates'
+import { formatDateTime } from '@durein/platform/dates'
 import { Button } from '@durein/ui/button'
 import { ChoiceTabs } from '@durein/ui/choice-tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@durein/ui/dialog'

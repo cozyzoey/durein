@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { type AppRole, ROLE_LABELS } from '@/entities/viewer/model/types'
+import { guardPage } from '@durein/platform/viewer.server'
+import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { setMemberRole } from '@/features/admin/api/actions'
 import { MemberName } from '@/features/admin/ui/member-name'
-import { formatDateTime } from '@/shared/lib/dates'
-import { pageHead } from '@/shared/lib/head'
+import { ModuleRoles } from '@/features/admin/ui/module-roles'
+import { formatDateTime } from '@durein/platform/dates'
+import { pageHead } from '@durein/platform/head'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { Button } from '@durein/ui/button'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
@@ -22,13 +23,15 @@ type Member = {
 
 const loadMembers = createServerFn().handler(async () => {
   const { supabase, viewer } = await guardPage('/settings/members', 'admin')
-  const [{ data }, { data: people }] = await Promise.all([
+  const [{ data }, { data: people }, { data: moduleRoles }] = await Promise.all([
     supabase.rpc('admin_list_members'),
     supabase.from('people').select('id, name, title').eq('active', true).order('name'),
+    supabase.from('module_members').select('user_id, module, role'),
   ])
   return {
     viewerId: viewer.userId,
     members: (data ?? []) as Member[],
+    moduleRoles: (moduleRoles ?? []) as { user_id: string; module: string; role: string }[],
     people: ((people ?? []) as { id: string; name: string; title: string | null }[]).map((p) => ({
       key: p.id,
       name: p.name,
@@ -44,7 +47,7 @@ export const Route = createFileRoute('/_app/settings/members')({
 })
 
 function MembersPage() {
-  const { viewerId, members, people } = Route.useLoaderData()
+  const { viewerId, members, moduleRoles, people } = Route.useLoaderData()
   const changeRole = useFormAction(setMemberRole)
   return (
     <main className="w-full pb-10">
@@ -78,6 +81,10 @@ function MembersPage() {
                   바꾸기
                 </Button>
               </form>
+              <ModuleRoles
+                userId={m.id}
+                granted={moduleRoles.filter((r) => r.user_id === m.id).map((r) => `${r.module}:${r.role}`)}
+              />
             </li>
           ))}
         </ul>

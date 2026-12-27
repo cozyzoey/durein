@@ -2,8 +2,8 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getVersion } from '@/entities/bulletin/api/queries'
-import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
-import { PRIVATE_CACHE } from '@/shared/config/cache'
+import { guardUnreleased } from '@durein/platform/viewer.server'
+import { PRIVATE_CACHE } from '@durein/platform/cache'
 import { PrintPages } from '@/widgets/bulletin-sheet'
 
 const UUID = /^[0-9a-f-]{36}$/

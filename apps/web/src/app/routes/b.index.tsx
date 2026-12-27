@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getLatestPublished } from '@/entities/bulletin/api/queries'
-import { guardUnreleased } from '@/entities/viewer/api/viewer.server'
+import { guardUnreleased } from '@durein/platform/viewer.server'
 
 const latestDate = createServerFn().handler(async () => {
   const latest = await getLatestPublished(await guardUnreleased())

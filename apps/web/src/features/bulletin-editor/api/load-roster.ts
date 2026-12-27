@@ -1,8 +1,8 @@
 import { listAssignments, listRoles } from '@/entities/duty/api/queries'
 import { bulletinRosterDates, buildBulletinRoster } from '@/entities/duty/model/bulletin-roster'
 import { type BoardId, cellKey } from '@/entities/duty/model/types'
-import { createClient } from '@/shared/lib/supabase/client'
-import { addDays } from '@/shared/lib/dates'
+import { createClient } from '@durein/platform/supabase/client'
+import { addDays } from '@durein/platform/dates'
 
 export async function loadRosterRows(boardId: BoardId, bulletinDate: string) {
   const supabase = createClient()

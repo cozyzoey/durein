@@ -4,7 +4,7 @@ import { type FormEvent, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import type { BulletinTemplate } from '@/entities/bulletin/model/types'
-import { formatDateTime } from '@/shared/lib/dates'
+import { formatDateTime } from '@durein/platform/dates'
 import { AppLink } from '@durein/ui/app-link'
 import {
   AlertDialog,

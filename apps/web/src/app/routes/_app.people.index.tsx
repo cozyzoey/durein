@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import { AddPersonDialog } from '@/features/people-manage/ui/add-person-dialog'
 import { PeopleTable, type UnitChoice } from '@/features/people-manage/ui/people-table'
-import { seoulToday } from '@/shared/lib/dates'
-import { pageHead } from '@/shared/lib/head'
+import { seoulToday } from '@durein/platform/dates'
+import { pageHead } from '@durein/platform/head'
 import { Input } from '@durein/ui/input'
 
 const loadPeople = createServerFn()

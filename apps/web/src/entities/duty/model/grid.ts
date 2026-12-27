@@ -1,4 +1,4 @@
-import { addDays, sundaysBetween, weekday } from '@/shared/lib/dates'
+import { addDays, sundaysBetween, weekday } from '@durein/platform/dates'
 
 import { cellKey, type DutyAssignment, type DutyDate, type DutyRole, roleActiveOn } from './types'
 

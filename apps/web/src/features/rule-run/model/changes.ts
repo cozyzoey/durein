@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { type Ref, refKey } from '@/entities/rule-spec/model/schema'
-import { isIsoDate } from '@/shared/lib/dates'
+import { isIsoDate } from '@durein/platform/dates'
 
 import { type Alias, unmaskRef, unmaskText } from './pseudonym'
 

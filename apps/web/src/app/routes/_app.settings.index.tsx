@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { guardPage } from '@/entities/viewer/api/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 
 const settingsHome = createServerFn().handler(async () => {
   const { viewer } = await guardPage('/settings', 'editor')

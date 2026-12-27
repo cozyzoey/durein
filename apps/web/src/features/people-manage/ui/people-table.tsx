@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 
-import { toFormData } from '@/shared/lib/form-data'
-import { notify } from '@/shared/lib/notify'
+import { toFormData } from '@durein/platform/form-data'
+import { notify } from '@durein/platform/notify'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { cn } from '@durein/ui/lib/utils'
 import { BodyCell, CornerCell, DataTable, HeadCell, NameCell, PAGE_TABLE } from '@durein/ui/data-table'

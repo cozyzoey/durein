@@ -1,8 +1,8 @@
 import { useState, useTransition } from 'react'
 
-import { refreshViewer } from '@/entities/viewer/model/use-viewer'
-import { toFormData } from '@/shared/lib/form-data'
-import { notify } from '@/shared/lib/notify'
+import { refreshViewer } from '@durein/platform/use-viewer'
+import { toFormData } from '@durein/platform/form-data'
+import { notify } from '@durein/platform/notify'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'

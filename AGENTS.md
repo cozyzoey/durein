@@ -19,9 +19,11 @@
 pnpm 모노레포다. 배포하는 앱은 `apps/web` 하나다.
 
 - `apps/web`: 두레인 앱(`@durein/web`)
-- `packages/ui`: 공용 화면 부품과 훅(`@durein/ui`). 앱과 업무 데이터를 모른다.
+- `packages/ui`: 공용 화면 부품, 훅, 색(`src/theme.css`)(`@durein/ui`). 앱과 업무 데이터를 모른다.
+- `packages/platform`: 로그인, 권한, DB 연결, 날짜와 폼 도구(`@durein/platform`)
+- `modules/<id>`: 메뉴 하나(`@durein/module-<id>`). 새 메뉴는 여기에 만든다.
 
-패키지에서 쓰는 라이브러리는 그 패키지의 `package.json`에 적는다(`pnpm --filter <패키지> add <이름>`). 다른 패키지는 상대 경로가 아니라 패키지 이름으로 가져온다.
+패키지에서 쓰는 라이브러리는 그 패키지의 `package.json`에 적는다(`pnpm --filter <패키지> add <이름>`). 여러 패키지가 함께 쓰는 버전은 `pnpm-workspace.yaml`의 `catalog`에 있고 `catalog:`로 적는다. 다른 패키지는 상대 경로가 아니라 패키지 이름으로 가져온다.
 
 `apps/web`은 FSD(Feature-Sliced Design)를 따른다.
 
@@ -38,17 +40,39 @@ apps/web/src/
 - 다른 슬라이스는 `@/` 절대 경로로, 같은 슬라이스 안은 상대 경로로 가져온다.
 - `route-tree.gen.ts`는 `pnpm dev`와 `pnpm build`가 만든다. 직접 고치지 않는다.
 
+## 메뉴
+
+`modules/<id>` 안은 이렇게 나눈다. 본보기는 `modules/sample`이다.
+
+```
+modules/<id>/
+├── module.ts    # 이름, 아이콘, 역할, 공개 단계. 모든 화면에 실린다
+└── src/
+    ├── routes/  # 파일 기반 라우트. index.tsx가 /<id>다
+    ├── api/     # 서버 함수
+    ├── ui/      # 화면 부품
+    └── model/   # 타입과 계산
+```
+
+- 자기 메뉴를 만들 때는 `modules/<id>`, `supabase/`, 생성 파일만 고친다. `apps/`, `packages/`, 다른 메뉴를 고쳐야 하면 PR을 나눈다.
+- `@durein/ui`, `@durein/platform`과 그 메뉴의 `package.json`에 적은 라이브러리만 가져온다.
+- 큰 라이브러리는 라우트의 `component`에서만 쓴다. `loader`나 `head`에서 쓰면 다른 화면에도 실려 `pnpm build`가 실패한다.
+- 조회 서버 함수는 `guardModule(module, 주소, 역할?)`, 쓰기 서버 함수는 `requireModule(module, 역할?)`로 시작한다. 역할을 빼면 그 메뉴의 아무 역할이나 있으면 된다.
+- RLS는 `has_module_role('<id>', '<역할>', ...)`로 같은 권한을 지킨다.
+
 ## 서버와 캐시
+
+`modules/`에는 이 절의 표와 공개 화면 규칙 대신 [메뉴](#메뉴)의 권한 규칙을 쓴다.
 
 - 서버 전용 코드는 `*.server.ts`에 두고 `import '@tanstack/react-start/server-only'`를 붙인다. 서버 함수나 API 라우트의 handler 안에서만 부른다.
 - 공개 화면 로더는 `createPublicClient()`만 쓴다. 쿠키를 읽는 `createClient()`를 부르지 않는다.
-- 그 밖의 로더와 쓰기 서버 함수는 권한 확인 함수(`@/entities/viewer/api/viewer.server`)로 시작한다.
+- 그 밖의 로더와 쓰기 서버 함수는 권한 확인 함수(`@durein/platform/viewer.server`)로 시작한다.
 
-| 대상                                           | 읽기 로더              | 편집 화면 로더                                     | 쓰기 서버 함수                      |
-| ---------------------------------------------- | ---------------------- | -------------------------------------------------- | ----------------------------------- |
-| 공개한 기능                                    | `createPublicClient()` | `guardPage(next, 'editor' \| 'admin' \| 'member')` | `requireEditor()`, `requireAdmin()` |
-| 공개하지 않은 기능(`shared/config/release.ts`) | `guardUnreleased()`    | `guardPage(next, 'unreleased')`                    | `requireUnreleasedEditor()`         |
-| 섬김표, 봉사표                                 | `guardBoard(board)`    | `guardPage(next, ...)`                             | `requireBoardEditor(board)`         |
+| 대상                                                   | 읽기 로더              | 편집 화면 로더                                     | 쓰기 서버 함수                      |
+| ------------------------------------------------------ | ---------------------- | -------------------------------------------------- | ----------------------------------- |
+| 공개한 기능                                            | `createPublicClient()` | `guardPage(next, 'editor' \| 'admin' \| 'member')` | `requireEditor()`, `requireAdmin()` |
+| 공개하지 않은 기능(`packages/platform/src/release.ts`) | `guardUnreleased()`    | `guardPage(next, 'unreleased')`                    | `requireUnreleasedEditor()`         |
+| 섬김표, 봉사표                                         | `guardBoard(board)`    | `guardPage(next, ...)`                             | `requireBoardEditor(board)`         |
 
 - 폼은 `ActionForm`이나 `useFormAction`을 쓴다. 다른 쓰기 뒤에는 `router.invalidate()`를 부른다.
 - 로그인 상태는 브라우저에서 `useViewer()`로 읽는다.

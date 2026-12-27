@@ -2,9 +2,9 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { getBulletinByDate, getDraft, listTemplates } from '@/entities/bulletin/api/queries'
-import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { isIsoDate } from '@/shared/lib/dates'
-import { pageHead } from '@/shared/lib/head'
+import { guardPage } from '@durein/platform/viewer.server'
+import { isIsoDate } from '@durein/platform/dates'
+import { pageHead } from '@durein/platform/head'
 import { DesktopOnly } from '@durein/ui/desktop-only'
 import { BulletinWorkspace } from '@/widgets/bulletin-workspace/ui/bulletin-workspace'
 

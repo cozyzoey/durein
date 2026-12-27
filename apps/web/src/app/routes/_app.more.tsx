@@ -16,13 +16,14 @@ import type { ReactNode } from 'react'
 
 import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
-import { ROLE_LABELS } from '@/entities/viewer/model/types'
-import { useViewer } from '@/entities/viewer/model/use-viewer'
+import { ROLE_LABELS } from '@durein/platform/viewer'
+import { useViewer } from '@durein/platform/use-viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
-import { PUBLIC_CACHE } from '@/shared/config/cache'
-import { canSeeUnreleased } from '@/shared/config/release'
-import { pageHead } from '@/shared/lib/head'
+import { PUBLIC_CACHE } from '@durein/platform/cache'
+import { canSeeUnreleased } from '@durein/platform/release'
+import { pageHead } from '@durein/platform/head'
+import { openModules } from '@/shared/config/modules'
 import { cn } from '@durein/ui/lib/utils'
 import { AppLink } from '@durein/ui/app-link'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
@@ -78,6 +79,7 @@ function HistoryRow({ board }: { board: BoardId }) {
 function MorePage() {
   const { viewer, ready } = useViewer()
   const showUnreleased = canSeeUnreleased(viewer)
+  const modules = openModules(viewer)
   const { name } = useMyName()
   const initial = name ? name.slice(0, 1) : '?'
   const profileBody = (
@@ -112,6 +114,14 @@ function MorePage() {
                 </button>
               }
             />
+          )}
+          {modules.length > 0 && (
+            <section className="enter border-muted border-t-12 py-2 md:border-t-0">
+              <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">메뉴</h2>
+              {modules.map(({ id, name, icon: Icon }) => (
+                <LinkRow key={id} href={`/${id}`} icon={<Icon />} tone="bg-highlight text-primary" label={name} />
+              ))}
+            </section>
           )}
           {viewer.isEditor && (
             <section className="enter border-muted border-t-12 py-2 md:border-t-0">

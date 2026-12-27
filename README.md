@@ -24,14 +24,19 @@ pnpm dev
 
 ## 새 메뉴 만들기
 
-메뉴 id는 영어 소문자로만 정한다. 아래는 `expense` 예시다.
+메뉴는 `modules/<id>` 폴더 하나다. id는 영어 소문자로만 짓고, 폴더 이름, 주소(`/<id>`), 표 이름 앞부분(`<id>_`)에 똑같이 쓴다. 등록 코드는 없다. 아래는 `expense` 예시다.
 
-1. 화면은 `apps/web/src/app/routes/_app.expense.index.tsx`, 로직은 `apps/web/src/{features,entities,widgets}/expense`에 둔다. 다른 메뉴의 폴더는 고치지 않는다.
-2. 로더는 `guardPage('/expense', 'unreleased')`, 쓰기 서버 함수는 `requireUnreleasedEditor()`로 시작한다. 운영에서는 관리자에게만 보인다.
-3. `apps/web/src/shared/config/nav.ts`의 `NAV_ITEMS`에 `unreleased: true`, `only: 'desktop'`으로 추가하고, `nav.test.ts`에 주소를 추가한다.
-4. 모바일 메뉴는 `apps/web/src/app/routes/_app.more.tsx`의 `showUnreleased` 조건 안에 `LinkRow`로 추가한다.
+1. `modules/sample`을 `modules/expense`로 복사하고, 폴더 안의 `sample`을 모두 `expense`로 바꾼 뒤 `pnpm install`을 실행한다.
+2. `module.ts`에 이름, 아이콘, 역할을 적는다. `release`는 `dev`로 둔다.
+3. 표는 [DB 변경](#db-변경)대로 만든다. `supabase/migrations/20261227120100_sample__notes.sql`을 본보기로 쓴다.
+4. `pnpm dev`를 다시 실행하고, `/settings/members`의 "메뉴 역할"에서 내 계정에 역할을 준다. 역할이 없으면 관리자도 메뉴를 열지 못한다.
+5. 운영에 보일 때 `release`를 바꾼다.
 
-역할은 앱 전체에 `pending`, `editor`, `admin`뿐이다. 메뉴별 권한과 메뉴별 패키지는 아직 없다.
+| `release` | 메뉴를 여는 사람                        |
+| --------- | --------------------------------------- |
+| `dev`     | 로컬에서 역할이 있는 사람               |
+| `admin`   | 역할이 있는 관리자, 로컬은 `dev`와 같다 |
+| `open`    | 역할이 있는 모든 사람                   |
 
 ## DB 변경
 

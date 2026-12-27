@@ -1,5 +1,5 @@
 import type { BulletinDoc } from '@/entities/bulletin/model/types'
-import { createClient } from '@/shared/lib/supabase/client'
+import { createClient } from '@durein/platform/supabase/client'
 
 import { SaveConflict } from '../model/use-autosave'
 

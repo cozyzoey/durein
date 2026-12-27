@@ -1,5 +1,5 @@
 pnpm-lock.yaml
 apps/web/src/app/route-tree.gen.ts
 supabase/config.jsonc
-apps/web/src/shared/lib/supabase/database.types.ts
+packages/platform/src/database.types.ts
 supabase/SCHEMA.md

@@ -305,6 +305,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"module_members": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"module": string,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"module": string,"role": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"module"?: string,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "module_members_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "module_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"people": {
                   Row: {
                     "active": boolean,"created_at": string,"id": string,"name": string,"title": string | null
@@ -439,6 +465,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sample_notes": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string,"id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"title": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sample_notes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"unit_members": {
                   Row: {
                     "id": string,"is_leader": boolean,"person_id": string,"unit_id": string,"valid_from": string,"valid_to": string | null
@@ -533,6 +579,9 @@ isOneToOne: false
                            },
 "has_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"has_module_role":
+{ Args: { "p_module": string,"p_roles"?: (string)[] }; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean

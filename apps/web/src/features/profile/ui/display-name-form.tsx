@@ -1,6 +1,6 @@
 import { useActionState } from 'react'
 
-import { refreshViewer } from '@/entities/viewer/model/use-viewer'
+import { refreshViewer } from '@durein/platform/use-viewer'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { Button } from '@durein/ui/button'
 import { Input } from '@durein/ui/input'

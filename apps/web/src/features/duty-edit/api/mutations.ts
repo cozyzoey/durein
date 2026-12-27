@@ -1,5 +1,5 @@
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
-import { createClient } from '@/shared/lib/supabase/client'
+import { createClient } from '@durein/platform/supabase/client'
 
 export type CellItem = { role_id: string; date: string; value: string }
 

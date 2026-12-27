@@ -3,8 +3,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { getLatestDraft, getTemplate } from '@/entities/bulletin/api/queries'
 import { docSchema } from '@/entities/bulletin/model/schema'
 import { templateDoc } from '@/entities/bulletin/model/template'
-import { requireUnreleasedEditor } from '@/entities/viewer/api/viewer.server'
-import { seoulToday } from '@/shared/lib/dates'
+import { requireUnreleasedEditor } from '@durein/platform/viewer.server'
+import { seoulToday } from '@durein/platform/dates'
 
 function cleanName(value: unknown) {
   const name = String(value ?? '')

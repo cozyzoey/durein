@@ -3,7 +3,7 @@ import '@tanstack/react-start/server-only'
 import { getRequestUrl } from '@tanstack/react-start/server'
 
 import { getVersion } from '@/entities/bulletin/api/queries'
-import type { ServerSupabase } from '@/shared/lib/supabase/server'
+import type { ServerSupabase } from '@durein/platform/supabase/server'
 
 import { renderPdf } from './render-pdf'
 

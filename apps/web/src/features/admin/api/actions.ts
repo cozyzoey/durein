@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { requireAdmin } from '@/entities/viewer/api/viewer.server'
-import type { AppRole } from '@/entities/viewer/model/types'
-import { formData } from '@/shared/lib/form-data'
+import { requireAdmin } from '@durein/platform/viewer.server'
+import type { AppRole } from '@durein/platform/viewer'
+import { formData } from '@durein/platform/form-data'
+import { MODULES } from '@/shared/config/modules'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 const STATUSES = ['new', 'reviewing', 'planned', 'done', 'hold']
@@ -14,6 +15,20 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const role = String(data.get('role')) as AppRole
     if (!ROLES.includes(role)) return
     await supabase.rpc('admin_set_member_role', { p_user_id: String(data.get('id')), p_role: role })
+  })
+
+export const setModuleRole = createServerFn({ method: 'POST' })
+  .validator((input: { userId: string; module: string; role: string; on: boolean }) => input)
+  .handler(async ({ data: { userId, module, role, on } }) => {
+    const { supabase } = await requireAdmin()
+    if (!MODULES.some(({ id, roles }) => id === module && Object.hasOwn(roles, role))) {
+      throw new Error('없는 메뉴 역할이에요.')
+    }
+    const row = { user_id: userId, module, role }
+    const { error } = on
+      ? await supabase.from('module_members').upsert(row, { ignoreDuplicates: true })
+      : await supabase.from('module_members').delete().match(row)
+    if (error) throw new Error('메뉴 역할을 저장하지 못했어요.')
   })
 
 export const setMemberPerson = createServerFn({ method: 'POST' })

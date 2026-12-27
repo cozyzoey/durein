@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import type { z } from 'zod'
 
-import { requireBoardEditor } from '@/entities/viewer/api/viewer.server'
-import { addDays, seoulToday } from '@/shared/lib/dates'
+import { requireBoardEditor } from '@durein/platform/viewer.server'
+import { addDays, seoulToday } from '@durein/platform/dates'
 
 import { applySchema } from '../model/apply-schema'
 

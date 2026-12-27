@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { listAssignments } from '@/entities/duty/api/queries'
 import type { BoardId } from '@/entities/duty/model/types'
 import { refKey } from '@/entities/rule-spec/model/schema'
-import { addDays, addMonths } from '@/shared/lib/dates'
+import { addDays, addMonths } from '@durein/platform/dates'
 
 import { findIssues } from '../model/roster-check'
 import { loadRoster } from './roster.server'

@@ -2,7 +2,7 @@ import '@tanstack/react-start/server-only'
 
 import { createClient } from '@supabase/supabase-js'
 
-import { supabaseUrl } from './env'
+import { supabaseUrl } from '@durein/platform/supabase/env'
 
 export function createAdminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

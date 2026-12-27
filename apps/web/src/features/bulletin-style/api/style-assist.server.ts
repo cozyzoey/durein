@@ -10,7 +10,7 @@ import {
   type StyleOp,
   styleOpsSchema,
 } from '@/entities/bulletin/model/style'
-import { requireUnreleasedEditor } from '@/entities/viewer/api/viewer.server'
+import { requireUnreleasedEditor } from '@durein/platform/viewer.server'
 import { toolInputSchema } from '@/shared/lib/tool-schema'
 
 const MODEL = 'claude-opus-5-5'

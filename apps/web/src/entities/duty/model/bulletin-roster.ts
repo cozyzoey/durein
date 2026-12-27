@@ -1,4 +1,4 @@
-import { addDays, shortDate } from '@/shared/lib/dates'
+import { addDays, shortDate } from '@durein/platform/dates'
 
 import { cellKey, type DutyRole, roleActiveOn } from './types'
 

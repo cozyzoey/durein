@@ -16,6 +16,17 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     await supabase.rpc('admin_set_member_role', { p_user_id: String(data.get('id')), p_role: role })
   })
 
+export const setMemberPerson = createServerFn({ method: 'POST' })
+  .validator(formData)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.rpc('admin_set_member_person', {
+      p_user_id: String(data.get('id')),
+      p_person_id: String(data.get('person_id')),
+    })
+    return error ? { ok: false, message: '이름을 저장하지 못했어요.' } : { ok: true, message: '이름을 저장했어요.' }
+  })
+
 export const updateFeedback = createServerFn({ method: 'POST' })
   .validator(formData)
   .handler(async ({ data }) => {

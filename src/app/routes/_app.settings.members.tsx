@@ -4,6 +4,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { guardPage } from '@/entities/viewer/api/viewer.server'
 import { type AppRole, ROLE_LABELS } from '@/entities/viewer/model/types'
 import { setMemberRole } from '@/features/admin/api/actions'
+import { MemberName } from '@/features/admin/ui/member-name'
 import { formatDateTime } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
 import { useFormAction } from '@/shared/lib/use-form-action'
@@ -21,8 +22,19 @@ type Member = {
 
 const loadMembers = createServerFn().handler(async () => {
   const { supabase, viewer } = await guardPage('/settings/members', 'admin')
-  const { data } = await supabase.rpc('admin_list_members')
-  return { viewerId: viewer.userId, members: (data ?? []) as Member[] }
+  const [{ data }, { data: people }] = await Promise.all([
+    supabase.rpc('admin_list_members'),
+    supabase.from('people').select('id, name, title').eq('active', true).order('name'),
+  ])
+  return {
+    viewerId: viewer.userId,
+    members: (data ?? []) as Member[],
+    people: ((people ?? []) as { id: string; name: string; title: string | null }[]).map((p) => ({
+      key: p.id,
+      name: p.name,
+      hint: p.title ?? undefined,
+    })),
+  }
 })
 
 export const Route = createFileRoute('/_app/settings/members')({
@@ -32,17 +44,17 @@ export const Route = createFileRoute('/_app/settings/members')({
 })
 
 function MembersPage() {
-  const { viewerId, members } = Route.useLoaderData()
+  const { viewerId, members, people } = Route.useLoaderData()
   const changeRole = useFormAction(setMemberRole)
   return (
     <main className="w-full pb-10">
-      <PageHeader title="계정과 권한" description="승인 대기 계정은 읽기만 할 수 있어요." />
+      <PageHeader title="계정과 권한" description="승인 대기 계정은 읽기만 할 수 있어요. 이름은 변경 이력에 남아요." />
       <PageBody>
         <ul className="flex max-w-3xl flex-col">
           {members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3">
               <div className="min-w-0">
-                <div className="text-lg font-semibold">{m.display_name || '이름 미정'}</div>
+                <MemberName id={m.id} email={m.email} name={m.display_name} people={people} />
                 <div className="text-muted-foreground truncate text-base">
                   {m.email} · 가입 {formatDateTime(m.created_at)}
                 </div>

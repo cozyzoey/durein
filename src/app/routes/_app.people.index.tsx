@@ -2,12 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@/entities/viewer/api/viewer.server'
-import { savePerson } from '@/features/people-manage/api/actions'
-import { TITLES } from '@/features/people-manage/model/titles'
+import { AddPersonDialog } from '@/features/people-manage/ui/add-person-dialog'
 import { PeopleTable, type UnitChoice } from '@/features/people-manage/ui/people-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { pageHead } from '@/shared/lib/head'
-import { ActionForm } from '@/shared/ui/action-form'
 import { Input } from '@/shared/ui/input'
 
 const loadPeople = createServerFn()
@@ -79,40 +77,19 @@ function PeoplePage() {
   const { q = '' } = Route.useSearch()
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <form key={q} action="/people" className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <form key={q} action="/people" className="flex min-w-0 items-center gap-3">
           <Input
             name="q"
             type="search"
             defaultValue={q}
             placeholder="이름 찾기"
-            className="h-11 w-56 text-base md:text-base"
+            className="h-11 w-56 min-w-0 text-base md:text-base"
             aria-label="이름 찾기"
           />
           <span className="text-muted-foreground whitespace-nowrap">{people.length}명</span>
         </form>
-        <ActionForm action={savePerson} submit="추가" className="items-center">
-          <Input
-            name="name"
-            placeholder="새 사람 이름"
-            className="h-11 w-40 text-base md:text-base"
-            required
-            aria-label="새 사람 이름"
-          />
-          <select
-            name="title"
-            defaultValue=""
-            className="bg-background h-11 rounded-md border px-2 text-base"
-            aria-label="새 사람 직분"
-          >
-            <option value="">직분 없음</option>
-            {TITLES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </ActionForm>
+        <AddPersonDialog />
       </div>
       <PeopleTable people={people} units={units} />
     </div>

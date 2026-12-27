@@ -6,6 +6,7 @@ import type { BoardId } from '@/entities/duty/model/types'
 import { formatDateTime, shortDateWithDay } from '@/shared/lib/dates'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { BodyCell, CornerCell, DataTable, HeadCell, NameCell } from '@/shared/ui/data-table'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
@@ -224,55 +225,48 @@ export function RuleDocWorkspace({
                 ))}
               </ul>
             )}
-            <div className="max-h-[70vh] overflow-auto rounded-md border">
-              <table className="border-separate border-spacing-0 text-base">
-                <thead>
-                  <tr>
-                    <th className="bg-background sticky top-0 left-0 z-20 min-w-36 border-r border-b px-3 py-2 text-left">
-                      역할
-                    </th>
-                    {preview.dates.map((date) => (
-                      <th
-                        key={date}
-                        className="bg-background sticky top-0 z-10 min-w-24 border-b px-3 py-2 text-left font-medium whitespace-nowrap"
-                      >
-                        {shortDateWithDay(date)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.roles.map((role) => (
-                    <tr key={role.id}>
-                      <th className="bg-background sticky left-0 z-10 border-r border-b px-3 py-2 text-left font-medium whitespace-nowrap">
-                        {role.group} {role.name}
-                      </th>
-                      {preview.dates.map((date) => {
-                        const key = `${role.id}|${date}`
-                        const now = table.current.get(key)
-                        const next = preview.replace ? table.next.get(key) : (table.next.get(key) ?? now)
-                        const changed = (next ?? '') !== (now ?? '')
-                        const flags = table.flagged.get(key)
-                        return (
-                          <td
-                            key={date}
-                            title={flags?.join('\n')}
-                            className={cn(
-                              'border-b px-3 py-2 whitespace-nowrap',
-                              changed && 'bg-highlight text-highlight-foreground',
-                              flags && 'text-destructive font-semibold',
-                            )}
-                          >
-                            {next ?? ''}
-                            {changed && now && <span className="text-muted-foreground block line-through">{now}</span>}
-                          </td>
-                        )
-                      })}
-                    </tr>
+            <DataTable className="max-h-[60dvh] rounded-md border">
+              <thead>
+                <tr>
+                  <CornerCell className="min-w-28 md:min-w-36">역할</CornerCell>
+                  {preview.dates.map((date) => (
+                    <HeadCell key={date} className="min-w-24">
+                      {shortDateWithDay(date)}
+                    </HeadCell>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.roles.map((role) => (
+                  <tr key={role.id}>
+                    <NameCell className="py-2 max-md:whitespace-normal">
+                      {role.group} {role.name}
+                    </NameCell>
+                    {preview.dates.map((date) => {
+                      const key = `${role.id}|${date}`
+                      const now = table.current.get(key)
+                      const next = preview.replace ? table.next.get(key) : (table.next.get(key) ?? now)
+                      const changed = (next ?? '') !== (now ?? '')
+                      const flags = table.flagged.get(key)
+                      return (
+                        <BodyCell
+                          key={date}
+                          title={flags?.join('\n')}
+                          className={cn(
+                            'py-2 whitespace-nowrap',
+                            changed && 'bg-highlight text-highlight-foreground',
+                            flags && 'text-destructive font-semibold',
+                          )}
+                        >
+                          {next ?? ''}
+                          {changed && now && <span className="text-muted-foreground block line-through">{now}</span>}
+                        </BodyCell>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
           </div>
         )}
       </section>

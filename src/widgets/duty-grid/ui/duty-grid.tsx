@@ -17,11 +17,11 @@ import {
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@/shared/lib/dates'
-import { useAxisLock } from '@/shared/lib/use-axis-lock'
 import { notify } from '@/shared/lib/notify'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { CornerCell, DataTable, HeadCell, NameCell } from '@/shared/ui/data-table'
 import { Input } from '@/shared/ui/input'
 
 import type { CellTarget } from './cell-dialog'
@@ -102,7 +102,6 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
   const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  useAxisLock(scroller)
 
   const [source, setSource] = useState(props.assignments)
   if (source !== props.assignments) {
@@ -134,9 +133,6 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     const el = scroller.current
     if (!el) return
     const target = el
-    target.dataset.scrollRestorationId = Math.random().toString(36).slice(2)
-    target.scrollTop = 0
-    target.scrollLeft = 0
     let measured = measureColumns(target)
     let year = 0
     let frame = 0
@@ -310,175 +306,167 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           </div>
         </div>
       )}
-      <div
+      <DataTable
         ref={scroller}
         className={cn(
-          'relative overflow-auto overscroll-contain pointer-coarse:[scrollbar-width:none]',
           canEdit
             ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
-        <table className="min-w-full border-separate border-spacing-0 text-base">
-          <thead>
-            <tr>
-              <th
-                data-sticky-col
-                className="bg-border border-foreground/15 sticky top-0 left-0 z-30 border-r-2 border-b-2 p-0 text-left font-bold"
-              >
-                <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
-              </th>
-              {visible.columns.map((column) => {
-                const header = (
-                  <div className="flex flex-col items-center leading-tight">
-                    <span className={cn('font-semibold', column.special && 'text-amber-700')}>
-                      {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
-                    </span>
-                    {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}
-                    {canEdit && column.status === 'draft' && (
-                      <span className="text-muted-foreground text-sm">공개 전</span>
-                    )}
-                  </div>
-                )
-                return (
-                  <th
-                    key={column.date}
-                    data-date={column.date}
-                    className={cn(
-                      'bg-border border-foreground/15 [&:not(:last-child)]:border-r-background sticky top-0 z-20 min-w-[5.5rem] border-b-2 px-2 py-2 font-normal [&:not(:last-child)]:border-r',
-                    )}
-                  >
+        <thead>
+          <tr>
+            <CornerCell data-sticky-col className="p-0 font-bold">
+              <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
+            </CornerCell>
+            {visible.columns.map((column) => {
+              const header = (
+                <div className="flex flex-col items-center leading-tight">
+                  <span className={cn('font-semibold', column.special && 'text-amber-700')}>
+                    {column.special ? shortDateWithDay(column.date) : shortDate(column.date)}
+                  </span>
+                  {column.label && <span className="text-muted-foreground text-sm">{column.label}</span>}
+                  {canEdit && column.status === 'draft' && (
+                    <span className="text-muted-foreground text-sm">공개 전</span>
+                  )}
+                </div>
+              )
+              return (
+                <HeadCell
+                  key={column.date}
+                  data-date={column.date}
+                  className="[&:not(:last-child)]:border-r-background min-w-[5.5rem] px-2 py-2 text-center font-normal whitespace-normal [&:not(:last-child)]:border-r"
+                >
+                  {editing ? (
+                    <Suspense fallback={header}>
+                      <ColumnMenu
+                        header={header}
+                        draft={column.status === 'draft'}
+                        onStatus={(status) => changeStatus([column.date], status)}
+                        onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
+                        onHide={() => saveDate(column.date, { skip: true })}
+                      />
+                    </Suspense>
+                  ) : (
+                    header
+                  )}
+                </HeadCell>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.groups.map((group) => (
+            <Fragment key={group.name + group.roles[0].id}>
+              <tr>
+                <NameCell className="bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6">
+                  {group.name || '기타'}
+                </NameCell>
+                {group.dayOffset !== 0
+                  ? visible.columns.map((column) => (
+                      <td
+                        key={column.date}
+                        className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
+                      >
+                        {!column.special && shortDateWithDay(actualDate(group.roles[0], column.date))}
+                      </td>
+                    ))
+                  : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}
+              </tr>
+              {group.roles.map((role) => (
+                <tr key={role.id}>
+                  <NameCell className="md:pl-6">
                     {editing ? (
-                      <Suspense fallback={header}>
-                        <ColumnMenu
-                          header={header}
-                          draft={column.status === 'draft'}
-                          onStatus={(status) => changeStatus([column.date], status)}
-                          onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
-                          onHide={() => saveDate(column.date, { skip: true })}
-                        />
-                      </Suspense>
-                    ) : (
-                      header
-                    )}
-                  </th>
-                )
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.groups.map((group) => (
-              <Fragment key={group.name + group.roles[0].id}>
-                <tr>
-                  <th className="bg-background text-primary border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 pt-3 pb-1.5 text-left text-sm font-bold whitespace-nowrap md:pl-6">
-                    {group.name || '기타'}
-                  </th>
-                  {group.dayOffset !== 0
-                    ? visible.columns.map((column) => (
-                        <td
-                          key={column.date}
-                          className="text-muted-foreground border-r border-b px-2 pt-3 pb-1.5 text-center text-sm last:border-r-0"
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          className="h-11 flex-1 text-left underline-offset-4 hover:underline"
+                          onClick={() => setRoleDraft(role)}
                         >
-                          {!column.special && shortDateWithDay(actualDate(group.roles[0], column.date))}
-                        </td>
-                      ))
-                    : visible.columns.length > 0 && <td colSpan={visible.columns.length} className="border-b" />}
-                </tr>
-                {group.roles.map((role) => (
-                  <tr key={role.id}>
-                    <th className="bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap md:pl-6">
-                      {editing ? (
-                        <div className="flex items-center gap-0.5">
+                          {role.name}
+                        </button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 md:size-9"
+                          aria-label="위로"
+                          onClick={() => moveRole(role, -1)}
+                        >
+                          <ArrowUp />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 md:size-9"
+                          aria-label="아래로"
+                          onClick={() => moveRole(role, 1)}
+                        >
+                          <ArrowDown />
+                        </Button>
+                      </div>
+                    ) : (
+                      shortRoleName(role)
+                    )}
+                  </NameCell>
+                  {visible.columns.map((column) => {
+                    const key = cellKey(role.id, column.date)
+                    const assignment = values.get(key)
+                    const value = assignment?.value ?? ''
+                    const hit = searching && matchesQuery(value, query)
+                    const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
+                    const cellClass = cn(
+                      'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
+                      hit && 'bg-highlight text-highlight-foreground font-bold',
+                      mine && 'bg-highlight text-highlight-foreground font-bold',
+                      editing && 'hover:bg-accent',
+                      assignment?.out_of_pool && 'italic',
+                    )
+                    return (
+                      <td
+                        key={column.date}
+                        className={cn(
+                          'relative border-r border-b p-0 text-center last:border-r-0',
+                          searching && !hit && 'opacity-35',
+                        )}
+                      >
+                        {editing ? (
                           <button
                             type="button"
-                            className="h-11 flex-1 text-left underline-offset-4 hover:underline"
-                            onClick={() => setRoleDraft(role)}
+                            onClick={() =>
+                              setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
+                            }
+                            className={cellClass}
                           >
-                            {role.name}
+                            {value}
                           </button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-11 md:size-9"
-                            aria-label="위로"
-                            onClick={() => moveRole(role, -1)}
-                          >
-                            <ArrowUp />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-11 md:size-9"
-                            aria-label="아래로"
-                            onClick={() => moveRole(role, 1)}
-                          >
-                            <ArrowDown />
-                          </Button>
-                        </div>
-                      ) : (
-                        shortRoleName(role)
-                      )}
-                    </th>
-                    {visible.columns.map((column) => {
-                      const key = cellKey(role.id, column.date)
-                      const assignment = values.get(key)
-                      const value = assignment?.value ?? ''
-                      const hit = searching && matchesQuery(value, query)
-                      const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
-                      const cellClass = cn(
-                        'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
-                        hit && 'bg-highlight text-highlight-foreground font-bold',
-                        mine && 'bg-highlight text-highlight-foreground font-bold',
-                        editing && 'hover:bg-accent',
-                        assignment?.out_of_pool && 'italic',
-                      )
-                      return (
-                        <td
-                          key={column.date}
-                          className={cn(
-                            'relative border-r border-b p-0 text-center last:border-r-0',
-                            searching && !hit && 'opacity-35',
-                          )}
-                        >
-                          {editing ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
-                              }
-                              className={cellClass}
-                            >
-                              {value}
-                            </button>
-                          ) : (
-                            <div className={cellClass}>{value}</div>
-                          )}
-                          {canEdit && changed.has(key) && (
-                            <span
-                              className="bg-iris pointer-events-none absolute top-1 right-1 size-2 rounded-full"
-                              aria-label="공개 후 변경됨"
-                            />
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </Fragment>
-            ))}
-            {visible.groups.length === 0 && (
-              <tr>
-                <td
-                  colSpan={visible.columns.length + 1}
-                  className="text-muted-foreground px-4 py-10 text-center text-base"
-                >
-                  {mineOnly ? '보이는 주에 내 이름이 없어요.' : '역할이 없어요.'}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                        ) : (
+                          <div className={cellClass}>{value}</div>
+                        )}
+                        {canEdit && changed.has(key) && (
+                          <span
+                            className="bg-iris pointer-events-none absolute top-1 right-1 size-2 rounded-full"
+                            aria-label="공개 후 변경됨"
+                          />
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+          {visible.groups.length === 0 && (
+            <tr>
+              <td
+                colSpan={visible.columns.length + 1}
+                className="text-muted-foreground px-4 py-10 text-center text-base"
+              >
+                {mineOnly ? '보이는 주에 내 이름이 없어요.' : '역할이 없어요.'}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </DataTable>
       {canEdit && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-3 px-4 py-2 text-base md:px-6">
           <span className="flex items-center gap-1.5">

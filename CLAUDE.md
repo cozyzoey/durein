@@ -79,6 +79,7 @@ src/
 
 - 클래스 합성은 `cn` (`@/shared/lib/utils`)
 - 앱 안 링크는 `AppLink` (`@/shared/ui/app-link`)
+- 표는 `DataTable`, `HeadCell`, `CornerCell`, `NameCell`, `BodyCell` (`@/shared/ui/data-table`). 제목 줄과 이름 열 고정, 한 방향 스크롤이 들어 있다. 주보 인쇄면은 예외
 - 최소 글자 크기 16px (`text-base`). 인쇄용 주보 면은 pt 단위로 예외
 - 터치 영역 최소 44px (`h-11`)
 - 공개 화면은 로그인 없이 읽기 전용, 편집은 로그인한 편집자만

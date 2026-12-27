@@ -26,11 +26,19 @@ const components: Components = {
   blockquote: ({ children }) => <blockquote className="border-l-2 pl-3">{children}</blockquote>,
   table: ({ children }) => (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse">{children}</table>
+      <table className="w-full border-separate border-spacing-0">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th className="border-b px-2 py-1 text-left font-semibold">{children}</th>,
-  td: ({ children }) => <td className="border-b px-2 py-1">{children}</td>,
+  th: ({ children }) => (
+    <th className="bg-border border-foreground/15 border-b-2 px-2 py-1 text-left font-semibold whitespace-nowrap first:sticky first:left-0 first:border-r-2">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border-foreground/15 first:bg-muted min-w-20 border-b px-2 py-1 first:sticky first:left-0 first:border-r-2 first:font-semibold">
+      {children}
+    </td>
+  ),
   hr: () => <hr className="border-border" />,
 }
 

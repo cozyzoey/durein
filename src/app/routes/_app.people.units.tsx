@@ -15,7 +15,6 @@ import { unitTree } from '@/features/people-manage/model/unit-tree'
 import { DeleteRowButton } from '@/features/people-manage/ui/delete-row-button'
 import { ChipListEditor } from '@/features/people-manage/ui/chip-list-editor'
 import { InlineInput } from '@/features/people-manage/ui/inline-input'
-import { ManageTable, NAME_CELL, NAME_HEAD, TABLE_HEAD } from '@/features/people-manage/ui/manage-table'
 import { seoulToday } from '@/shared/lib/dates'
 import { toFormData } from '@/shared/lib/form-data'
 import { pageHead } from '@/shared/lib/head'
@@ -25,6 +24,7 @@ import { cn } from '@/shared/lib/utils'
 import { ActionForm } from '@/shared/ui/action-form'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { BodyCell, CornerCell, DataTable, HeadCell, NameCell, PAGE_TABLE } from '@/shared/ui/data-table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Switch } from '@/shared/ui/switch'
@@ -119,16 +119,16 @@ function UnitsPage() {
           ))}
         </select>
       </ActionForm>
-      <ManageTable className="min-w-[784px]">
+      <DataTable className={PAGE_TABLE} tableClassName="w-full table-fixed md:min-w-[900px] min-w-[784px]">
         <thead>
           <tr>
-            <th className={cn(TABLE_HEAD, NAME_HEAD, 'w-32 md:w-52')}>이름</th>
-            <th className={cn(TABLE_HEAD, 'w-16 md:w-20')}>종류</th>
-            <th className={cn(TABLE_HEAD, 'w-36 md:w-44')}>상위 부서</th>
-            <th className={TABLE_HEAD}>구성원</th>
-            <th className={cn(TABLE_HEAD, 'w-32')}>
+            <CornerCell className="text-muted-foreground w-32 md:w-52">이름</CornerCell>
+            <HeadCell className="text-muted-foreground w-16 md:w-20">종류</HeadCell>
+            <HeadCell className="text-muted-foreground w-36 md:w-44">상위 부서</HeadCell>
+            <HeadCell className="text-muted-foreground">구성원</HeadCell>
+            <HeadCell className="text-muted-foreground w-32">
               <span className="sr-only">관리</span>
-            </th>
+            </HeadCell>
           </tr>
         </thead>
         <tbody>
@@ -143,7 +143,7 @@ function UnitsPage() {
             />
           ))}
         </tbody>
-      </ManageTable>
+      </DataTable>
     </div>
   )
 }
@@ -183,7 +183,7 @@ function UnitRowView({
 
   return (
     <tr className={cn('hover:bg-muted/30 align-top', depth === 0 && unit.kind === 'department' && 'bg-muted/20')}>
-      <td className={cn(NAME_CELL, 'px-0.5 py-1', depth > 0 && 'pl-3 md:pl-6')}>
+      <NameCell className={cn('px-0.5', depth > 0 && 'pl-3 md:pl-6')}>
         <InlineInput
           value={name}
           required
@@ -192,11 +192,11 @@ function UnitRowView({
           className="px-2.5 font-semibold text-ellipsis"
           onSave={saveName}
         />
-      </td>
-      <td className="text-muted-foreground px-3 py-1">
+      </NameCell>
+      <BodyCell className="text-muted-foreground px-3 py-1">
         <span className="flex h-11 items-center">{KIND_LABELS[unit.kind]}</span>
-      </td>
-      <td className="px-2 py-1">
+      </BodyCell>
+      <BodyCell className="px-2 py-1">
         {unit.kind === 'team' ? (
           <select
             value={unit.parent_id ?? ''}
@@ -214,8 +214,8 @@ function UnitRowView({
         ) : (
           <span className="text-muted-foreground flex h-11 items-center px-2">-</span>
         )}
-      </td>
-      <td className="px-2 py-1">
+      </BodyCell>
+      <BodyCell className="px-2 py-1">
         <ChipListEditor
           items={members.map((m) => ({
             id: m.id,
@@ -235,8 +235,8 @@ function UnitRowView({
           onAdd={(person) => add(toFormData({ unit_id: unit.id, person_id: person.id }))}
           onRemove={(id) => end(toFormData({ id }))}
         />
-      </td>
-      <td className="px-2 py-1 text-right">
+      </BodyCell>
+      <BodyCell className="px-2 py-1 text-right">
         <div className="flex items-center justify-end">
           <LeaderDialog name={name} members={members} />
           <DeleteRowButton
@@ -249,7 +249,7 @@ function UnitRowView({
             onDelete={() => remove(toFormData({ id: unit.id }))}
           />
         </div>
-      </td>
+      </BodyCell>
     </tr>
   )
 }

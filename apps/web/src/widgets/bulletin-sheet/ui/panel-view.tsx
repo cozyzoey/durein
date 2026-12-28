@@ -49,7 +49,7 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
         {blocks
           .filter((block) => !block.frame)
           .map((block) => (
-            <div key={block.id} data-block={block.id} className={s.block} style={fontStyle(block)}>
+            <div key={block.id} data-block={block.id} className={cn(s.block, block.type === 'text' && s.textBlock)} style={fontStyle(block)}>
               <BlockView block={block} />
             </div>
           ))}

@@ -117,7 +117,7 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'text':
       return (
-        <div data-part="text" className={cn(s.text, block.boxed && s.boxed)}>
+        <div data-part="text" className={s.text}>
           <RichText doc={block.content} />
         </div>
       )

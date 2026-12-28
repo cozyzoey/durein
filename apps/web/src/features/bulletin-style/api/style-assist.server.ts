@@ -47,7 +47,6 @@ const SYSTEM_PROMPT = `너는 두레교회 주보 편집 화면의 인쇄 스타
 - block_frame: 블록을 면 위 고정 위치에 둔다. 좌표와 크기는 면 왼쪽 위 기준 mm다. align이 bottom이면 내용이 틀 아래쪽에 붙는다.
 - block_flow: 고정 위치를 풀어 위에서부터 차례로 쌓이는 흐름에 넣는다.
 - block_move: 블록을 다른 면이나 같은 면의 다른 순서로 옮긴다. index는 그 면 목록에서의 위치이고, null이면 흐름 블록 맨 뒤다.
-- block_box: 자유 텍스트 블록의 테두리 상자를 켜고 끈다.
 - image: 이미지 블록의 정렬(left, center, right)과 맞춤(contain 전체 보이기, cover 틀을 꽉 채우기).
 - css_set: 위 도구로 안 되는 모든 모양은 CSS로 바꾼다. 선 모양과 색, 테두리, 배경, 글꼴, 글자 색, 자간, 정렬, 안쪽 여백, 칸 너비, 숨기기 등 무엇이든 된다. target은 블록 id 또는 all(모든 면), selector는 그 블록 안의 요소를 고르는 CSS 선택자(빈 문자열이면 블록 자체), props는 바꿀 속성과 값이다. value가 null이면 그 속성을 지운다. 같은 target과 selector에 다시 보내면 합쳐진다.
 - css_clear: target(과 selector)의 CSS 규칙을 지운다. selector가 null이면 그 대상의 규칙을 모두 지운다.

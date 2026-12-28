@@ -18,8 +18,6 @@ import { toast } from 'sonner'
 
 import { type Align, FONT_STEPS, TEXT_COLORS, type TableBox, type TableLines } from '@/entities/bulletin/model/rich'
 import type { RichNode, TextBlock } from '@/entities/bulletin/model/types'
-import { Label } from '@durein/ui/label'
-import { Switch } from '@durein/ui/switch'
 
 import { pickImageFile, uploadImage } from '../../api/upload-image'
 import {
@@ -339,16 +337,6 @@ export function TextEditor({
           </div>
         )}
         <EditorContent editor={editor} className={s.surface} />
-      </div>
-      <div className="flex items-center gap-3">
-        <Switch
-          id={`boxed-${block.id}`}
-          checked={block.boxed}
-          onCheckedChange={(value) => onChange({ ...block, boxed: value })}
-        />
-        <Label htmlFor={`boxed-${block.id}`} className="text-base">
-          테두리 상자
-        </Label>
       </div>
     </div>
   )

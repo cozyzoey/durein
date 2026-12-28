@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@durein/ui/lib/utils'
 
+import './print-font.css'
 import s from './sheet.module.css'
 
 export function SheetRoot({

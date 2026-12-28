@@ -1,12 +1,18 @@
 import { findBlock, updateBlock } from './doc'
-import type { BulletinDoc, Font, Frame, Margins } from './types'
+import type { Block, BulletinDoc, Font, Frame, Margins } from './types'
 
 export const PANEL_W = 148.5
 export const PANEL_H = 210
 export const PAPER_MARGINS: Margins = { top: 8, right: 9.4, bottom: 10, left: 10.6 }
-export const BASE_FONT_PT = 9.5
 export const MIN_FRAME = 4
 export const SNAP_MM = 1.5
+
+const NOTICE_FONT_BLOCKS: Block['type'][] = ['news', 'schedule', 'text']
+
+export function defaultFontPt(block: Block) {
+  const notice = NOTICE_FONT_BLOCKS.includes(block.type) || (block.type === 'roster' && block.boardId === 'volunteer')
+  return notice ? 10 : 9
+}
 
 export type Rect = { x: number; y: number; w: number; h: number }
 

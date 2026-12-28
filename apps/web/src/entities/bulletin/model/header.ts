@@ -2,7 +2,7 @@ import type { HeaderBlock } from './types'
 
 export type HeaderPeople = { leader: string; speaker: string; speakerRole: string; rest: string }
 
-const LEGACY = /^\s*사회\s*(.*?)\s*·\s*(설교|특강|말씀|인도)\s*(.*?)\s*$/
+const LEGACY = /^\s*사회\s*:?\s*(.*?)\s*·\s*(설교|특강|말씀|인도)\s*:?\s*(.*?)\s*$/
 
 export function headerPeople(block: HeaderBlock): HeaderPeople {
   if (block.leader !== undefined || block.speaker !== undefined) {

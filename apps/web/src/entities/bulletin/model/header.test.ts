@@ -15,6 +15,11 @@ describe('header people', () => {
     })
   })
 
+  it('reads role labels followed by a colon', () => {
+    const people = headerPeople({ ...base, lines: '사회: ○○○ 집사 · 설교: ○○○ 목사' })
+    expect(people).toEqual({ leader: '○○○ 집사', speaker: '○○○ 목사', speakerRole: '설교', rest: '' })
+  })
+
   it('keeps an unrecognised line as extra text', () => {
     expect(headerPeople({ ...base, lines: '인도 ○○○' })).toEqual({
       leader: '',

@@ -66,7 +66,16 @@ export function templateDoc(date: string): BulletinDoc {
         },
       ],
       day: [
-        { id: newId(), type: 'header', title: '예배안내', time: '오전 11시 30분', lines: '사회  · 설교 ' },
+        {
+          id: newId(),
+          type: 'header',
+          title: '예배안내',
+          time: '오전 11시 30분',
+          lines: '',
+          leader: '',
+          speaker: '',
+          speakerRole: '설교',
+        },
         {
           id: newId(),
           type: 'order',
@@ -90,7 +99,16 @@ export function templateDoc(date: string): BulletinDoc {
         { id: newId(), type: 'scripture', passages: [{ id: newId(), label: '', verses: '' }] },
       ],
       pm: [
-        { id: newId(), type: 'header', title: '오후예배', time: '오후 4시', lines: '사회  · 특강 ' },
+        {
+          id: newId(),
+          type: 'header',
+          title: '오후예배',
+          time: '오후 4시',
+          lines: '',
+          leader: '',
+          speaker: '',
+          speakerRole: '특강',
+        },
         {
           id: newId(),
           type: 'order',

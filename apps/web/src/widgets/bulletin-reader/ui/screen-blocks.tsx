@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react'
 
+import { headerLine } from '@/entities/bulletin/model/header'
 import type { Block, HeaderBlock, NewsBlock, OrderBlock, ScriptureBlock } from '@/entities/bulletin/model/types'
 import { parseVerseLines } from '@/entities/bulletin/model/verses'
 import { cn } from '@durein/ui/lib/utils'
@@ -61,8 +62,8 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
             <h2 className="text-2xl leading-snug font-extrabold tracking-tight md:text-[28px]">{header.title}</h2>
             {header.time && <span className="text-primary shrink-0 text-base font-semibold">{header.time}</span>}
           </div>
-          {header.lines.trim() && (
-            <p className="text-muted-foreground mt-1 text-base whitespace-pre-line">{header.lines.trim()}</p>
+          {headerLine(header) && (
+            <p className="text-muted-foreground mt-1 text-base whitespace-pre-line">{headerLine(header)}</p>
           )}
         </>
       )}

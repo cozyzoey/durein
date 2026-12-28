@@ -32,6 +32,7 @@ import { PanelView, SheetRoot, sheetClasses, usePanelFill } from '@/widgets/bull
 import { type SaveDoc, type SaveState, useAutosave } from '../model/use-autosave'
 import { type BlockActions, type FormFocus, PanelForm } from './block-form'
 import { PaperMenu } from './paper-menu'
+import { SplitHandle } from './split-handle'
 import { PreviewPane } from './preview-pane'
 
 const SAVE_LABELS: Record<SaveState, string> = {
@@ -92,6 +93,7 @@ export function BulletinEditor({
   const { fill, issues, rects, register } = usePanelFill(doc)
   const [sideIndex, setSideIndex] = useState(1)
   const [focus, setFocus] = useState<FormFocus>(null)
+  const split = useRef<HTMLDivElement>(null)
   const switched = useRef(new Map<string, { from: Block; to: Block }>())
   const [view, setView] = useState<'form' | 'preview'>('form')
   const side = SIDES[sideIndex]
@@ -179,7 +181,7 @@ export function BulletinEditor({
   }
 
   const sideTabs = (
-    <div role="tablist" aria-label="면" className="bg-muted flex gap-1 rounded-2xl p-1">
+    <div role="tablist" aria-label="면" className="flex gap-6">
       {SIDES.map((x, index) => {
         const warn = x.panels.some((p) => fill[p] > 100 || Object.keys(issues[p]).length > 0)
         return (
@@ -190,14 +192,14 @@ export function BulletinEditor({
             aria-selected={index === sideIndex}
             onClick={() => setSideIndex(index)}
             className={cn(
-              'relative h-11 flex-1 rounded-xl px-3 text-base font-bold whitespace-nowrap',
-              index === sideIndex ? 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.1)]' : 'text-muted-foreground',
+              'relative h-12 border-b-2 text-base font-bold whitespace-nowrap transition-colors',
+              index === sideIndex ? 'border-foreground text-foreground' : 'text-muted-foreground border-transparent',
             )}
           >
             {x.label}
             <span className="ml-1.5 font-medium max-sm:hidden">{x.panels.map((p) => PANEL_LABELS[p]).join('·')}</span>
             {warn && (
-              <span aria-label="넘침" className="bg-destructive absolute top-1.5 right-1.5 size-2 rounded-full" />
+              <span aria-label="넘침" className="bg-destructive absolute top-2 -right-2.5 size-2 rounded-full" />
             )}
           </button>
         )
@@ -267,13 +269,16 @@ export function BulletinEditor({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(440px,1fr)_minmax(420px,1fr)]">
+      <div
+        ref={split}
+        className="flex min-h-0 flex-1 data-[resizing]:cursor-col-resize data-[resizing]:select-none lg:grid lg:[grid-template-columns:clamp(360px,var(--form-w,50%),calc(100%_-_400px))_minmax(0,1fr)]"
+      >
         <main
           aria-label="입력"
-          className={cn('min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:px-6', view !== 'form' && 'max-lg:hidden')}
+          className={cn('bg-card min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
         >
-          <div className="bg-canvas sticky top-0 z-10 pb-3">{sideTabs}</div>
-          <div className="flex flex-col gap-8">
+          <div className="bg-card/95 sticky top-0 z-30 border-b px-4 backdrop-blur lg:px-8">{sideTabs}</div>
+          <div className="flex flex-col gap-10 px-4 pt-4 lg:px-8">
             {side.panels.map((panel) => (
               <PanelForm
                 key={panel}
@@ -283,6 +288,11 @@ export function BulletinEditor({
                 issueCount={Object.keys(issues[panel]).length}
                 focus={focus}
                 onAdd={(type) => addBlock(panel, doc.panels[panel].filter((b) => !b.frame).length, type)}
+                onReorder={(activeId, overId) =>
+                  setDoc((d) =>
+                    moveBlock(d, activeId, { panel, index: d.panels[panel].findIndex((b) => b.id === overId) }),
+                  )
+                }
                 actionsFor={actionsFor}
                 rosterDate={rosterDate}
                 imageFolder={imageFolder}
@@ -294,10 +304,11 @@ export function BulletinEditor({
         <section
           aria-label="미리보기"
           className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col border-l-0 lg:border-l',
+            'relative flex min-h-0 min-w-0 flex-1 flex-col border-l-0 lg:border-l',
             view !== 'preview' && 'max-lg:hidden',
           )}
         >
+          <SplitHandle container={split} />
           <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 lg:px-4">
             <div className="mr-auto min-w-0 lg:hidden">{sideTabs}</div>
             <span className="text-muted-foreground mr-auto text-base max-lg:hidden">

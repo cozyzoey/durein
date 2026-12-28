@@ -14,7 +14,10 @@ import { Input } from '@durein/ui/input'
 import { Label } from '@durein/ui/label'
 import { Textarea } from '@durein/ui/textarea'
 
+import { arrayMove } from '@dnd-kit/sortable'
+
 import { insertItem, moveItem, removeItem } from '../../model/list'
+import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD = 'bg-card h-12 rounded-xl px-3.5 text-base md:text-base'
 
@@ -128,42 +131,76 @@ export function RowList<T extends { id: string }>({
 
   return (
     <div ref={listRef} className="@container flex flex-col gap-3" style={style}>
-      <div className={cn(grid, 'px-0.5 @max-xl:hidden')} aria-hidden>
-        {columns.map((column) => (
-          <span key={column.key} className="text-muted-foreground text-base font-semibold">
-            {column.kind === 'toggle' ? '' : column.label}
-          </span>
-        ))}
-      </div>
-      {rows.map((row, index) => (
-        <div
-          key={row.id}
-          data-row-index={index}
-          className={cn(grid, 'items-start @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0')}
-        >
+      <div className="flex gap-1 @max-xl:hidden" aria-hidden>
+        <span className="w-11 shrink-0" />
+        <div className={cn(grid, 'flex-1 px-0.5')}>
           {columns.map((column) => (
-            <div key={column.key} className={cn(column.narrow, WIDE_RESET)}>
-              <RowCell
-                column={column}
-                value={row[column.key]}
-                onChange={(value) => onChange(rows.map((r, i) => (i === index ? { ...r, [column.key]: value } : r)))}
-                onEnter={() => add(index + 1)}
-              />
-            </div>
+            <span key={column.key} className="text-muted-foreground text-base font-semibold">
+              {column.kind === 'toggle' ? '' : column.label}
+            </span>
           ))}
-          <div className={cn('col-start-3 row-start-1', WIDE_RESET)}>
-            <RowMenu
-              canUp={index > 0}
-              canDown={index < rows.length - 1}
-              onUp={() => onChange(moveItem(rows, index, -1))}
-              onDown={() => onChange(moveItem(rows, index, 1))}
-              onInsert={() => add(index + 1)}
-              onRemove={() => onChange(removeItem(rows, index))}
-            />
-          </div>
         </div>
-      ))}
+      </div>
+      <SortableList ids={rows.map((row) => row.id)} onMove={(from, to) => onChange(arrayMove(rows, from, to))}>
+        {rows.map((row, index) => (
+          <SortableRow key={row.id} id={row.id} index={index} label={`${index + 1}번째 줄`}>
+            <div className={cn(grid, 'min-w-0 flex-1 items-start')}>
+              {columns.map((column) => (
+                <div key={column.key} className={cn(column.narrow, WIDE_RESET)}>
+                  <RowCell
+                    column={column}
+                    value={row[column.key]}
+                    onChange={(value) =>
+                      onChange(rows.map((r, i) => (i === index ? { ...r, [column.key]: value } : r)))
+                    }
+                    onEnter={() => add(index + 1)}
+                  />
+                </div>
+              ))}
+              <div className={cn('col-start-3 row-start-1', WIDE_RESET)}>
+                <RowMenu
+                  canUp={index > 0}
+                  canDown={index < rows.length - 1}
+                  onUp={() => onChange(moveItem(rows, index, -1))}
+                  onDown={() => onChange(moveItem(rows, index, 1))}
+                  onInsert={() => add(index + 1)}
+                  onRemove={() => onChange(removeItem(rows, index))}
+                />
+              </div>
+            </div>
+          </SortableRow>
+        ))}
+      </SortableList>
       <AddButton onClick={() => add(rows.length)}>{addLabel}</AddButton>
+    </div>
+  )
+}
+
+function SortableRow({
+  id,
+  index,
+  label,
+  children,
+}: {
+  id: string
+  index: number
+  label: string
+  children: ReactNode
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortableItem(id)
+  return (
+    <div
+      ref={setNodeRef}
+      style={sortableStyle(transform, transition)}
+      data-row-index={index}
+      className={cn(
+        'bg-card relative flex items-start gap-1 @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
+        isDragging && 'z-10 rounded-xl shadow-lg',
+      )}
+    >
+      <DragHandle ref={setActivatorNodeRef} label={label} className="mt-0.5" {...attributes} {...listeners} />
+      {children}
     </div>
   )
 }

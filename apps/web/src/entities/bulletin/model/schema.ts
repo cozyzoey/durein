@@ -55,6 +55,9 @@ export const headerBlockSchema = z.object({
   title: text,
   time: text,
   lines: text,
+  leader: z.string().optional(),
+  speaker: z.string().optional(),
+  speakerRole: z.string().optional(),
 })
 
 export const orderRowSchema = z.object({

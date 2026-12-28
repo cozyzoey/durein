@@ -237,6 +237,16 @@ export const layoutSummarySchema = z.object({
 
 export type LayoutSummary = z.infer<typeof layoutSummarySchema>
 
+export function blockTitle(block: Block) {
+  if (block.type === 'header' || block.type === 'news' || block.type === 'schedule') return block.title
+  if (block.type === 'roster') return block.label
+  return null
+}
+
+export function blockLabel(block: Block, panel: PanelKey) {
+  return `${PANEL_LABELS[panel]} · ${blockTitle(block)?.trim() || BLOCK_TYPE_LABELS[block.type]}`
+}
+
 export function layoutSummary(doc: BulletinDoc, measured?: MeasuredLayout): LayoutSummary {
   return {
     paper: { width: PANEL_W, height: PANEL_H, unit: 'mm', margins: marginsOf(doc) },
@@ -249,12 +259,7 @@ export function layoutSummary(doc: BulletinDoc, measured?: MeasuredLayout): Layo
         id: block.id,
         type: block.type,
         name: BLOCK_TYPE_LABELS[block.type],
-        title:
-          block.type === 'header' || block.type === 'news' || block.type === 'schedule'
-            ? block.title
-            : block.type === 'roster'
-              ? block.label
-              : null,
+        title: blockTitle(block),
         placement: block.frame ? 'fixed' : block.type === 'reserved' ? 'paper' : 'flow',
         frame: block.frame ?? null,
         font: block.font ?? null,

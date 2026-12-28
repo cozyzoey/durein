@@ -16,9 +16,9 @@ import { AreaField, type RowColumn, RowList, TextField } from './fields'
 export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: (b: CoverBlock) => void }) {
   const dateOnly = block.layout === 'date'
   return (
-    <div className="grid gap-5 @lg:grid-cols-2">
+    <div className="grid gap-5 @sm:grid-cols-2">
       <ChoiceTabs
-        className="@lg:col-span-2"
+        className="@sm:col-span-2"
         items={[
           { key: 'date', label: '날짜 한 줄' },
           { key: 'full', label: '표지 전체' },
@@ -27,7 +27,7 @@ export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: 
         onChange={(layout) => onChange({ ...block, layout })}
       />
       {dateOnly && (
-        <p className="text-muted-foreground text-base @lg:col-span-2">표지가 인쇄된 용지에는 날짜와 호수만 찍어요.</p>
+        <p className="text-muted-foreground text-base @sm:col-span-2">표지가 인쇄된 용지에는 날짜와 호수만 찍어요.</p>
       )}
       <TextField label="날짜" value={block.dateLabel} onChange={(v) => onChange({ ...block, dateLabel: v })} />
       <TextField label="호수" value={block.issueLabel} onChange={(v) => onChange({ ...block, issueLabel: v })} />
@@ -43,10 +43,10 @@ export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: 
             value={block.churchName}
             onChange={(v) => onChange({ ...block, churchName: v })}
           />
-          <div className="@lg:col-span-2">
+          <div className="@sm:col-span-2">
             <AreaField label="표어" value={block.motto} onChange={(v) => onChange({ ...block, motto: v })} rows={2} />
           </div>
-          <div className="@lg:col-span-2">
+          <div className="@sm:col-span-2">
             <AreaField
               label="아래쪽 교회 정보"
               value={block.footer}
@@ -85,7 +85,7 @@ export function HeaderEditor({ block, onChange }: { block: HeaderBlock; onChange
   }
 
   return (
-    <div className="grid gap-5 @lg:grid-cols-2">
+    <div className="grid gap-5 @md:grid-cols-2">
       <TextField label="제목" value={block.title} onChange={(v) => onChange({ ...block, title: v })} />
       <TextField label="시간" value={block.time} onChange={(v) => onChange({ ...block, time: v })} />
       <TextField
@@ -111,7 +111,7 @@ export function HeaderEditor({ block, onChange }: { block: HeaderBlock; onChange
         />
       </div>
       <AreaField
-        className="@lg:col-span-2"
+        className="@md:col-span-2"
         label="추가 줄 (선택)"
         value={people.rest}
         onChange={(v) => setPeople({ rest: v })}

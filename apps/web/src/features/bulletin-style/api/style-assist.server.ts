@@ -19,6 +19,7 @@ const MAX_STEPS = 4
 
 const requestSchema = z.object({
   layout: layoutSummarySchema,
+  selected: z.string().max(100).nullish(),
   messages: z
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().min(1).max(4000) }))
     .min(1)
@@ -104,7 +105,13 @@ export async function handleStyleAssist(request: Request): Promise<Response> {
     )
   }
 
-  const { layout } = parsed.data
+  const { layout, selected } = parsed.data
+  const picked = layout.panels
+    .flatMap((p) => p.blocks.map((b) => ({ panel: p, block: b })))
+    .find((x) => x.block.id === selected)
+  const target = picked
+    ? `사용자가 미리보기에서 고른 블록: id ${picked.block.id} (${picked.panel.name} 면, ${picked.block.title || picked.block.name}). "여기", "이거", "이 부분"은 이 블록을 뜻한다. 사용자 메시지 앞의 [고른 블록: ...]은 그 메시지를 보낼 때 고른 블록이다.`
+    : null
   const base = layoutDoc(layout)
   const messages: Anthropic.Beta.BetaMessageParam[] = parsed.data.messages.map((m) => ({
     role: m.role,
@@ -131,6 +138,7 @@ export async function handleStyleAssist(request: Request): Promise<Response> {
               system: [
                 { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
                 { type: 'text', text: `배치 정보(JSON): ${JSON.stringify(layout)}` },
+                ...(target ? [{ type: 'text' as const, text: target }] : []),
               ],
               tools: [styleTool],
               messages,

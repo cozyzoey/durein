@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pin, Plus } from 'lucide-react'
+import { MoreVertical, Pin, Plus } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { canConvertToText } from '@/entities/bulletin/model/convert'
@@ -25,7 +25,6 @@ import {
 } from '@durein/ui/dropdown-menu'
 
 import { AddBlockMenu } from './add-block-menu'
-import { DragHandle, SortableList, sortableStyle, useSortableItem } from './sortable'
 import { BlockEditor } from './editors/block-editor'
 
 export type BlockActions = {
@@ -77,7 +76,6 @@ export function PanelForm({
   issueCount,
   focus,
   onAdd,
-  onReorder,
   actionsFor,
   rosterDate,
   imageFolder,
@@ -88,7 +86,6 @@ export function PanelForm({
   issueCount: number
   focus: FormFocus
   onAdd: (type: BlockType) => void
-  onReorder: (activeId: string, overId: string) => void
   actionsFor: (block: Block) => BlockActions
   rosterDate?: string
   imageFolder: string
@@ -98,7 +95,7 @@ export function PanelForm({
   const over = fill > 100
   return (
     <section aria-label={PANEL_LABELS[panel]} className="flex flex-col">
-      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 pt-8 pb-4 lg:-mx-10 lg:px-10">
+      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 pt-8 pb-4 shadow-[0_2px_6px_-2px_rgb(0_0_0_/0.08)] lg:-mx-10 lg:px-10">
         <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
         <span className="text-primary text-base font-bold">
           {PANEL_KEYS.indexOf(panel) + 1}면 · {sideLabel(panel)}
@@ -110,28 +107,26 @@ export function PanelForm({
         )}
       </div>
       <div className="flex flex-col [&>section]:border-b [&>section]:border-neutral-200 [&>section]:py-8">
-        <SortableList ids={visible.map((b) => b.id)} onMove={(from, to) => onReorder(visible[from].id, visible[to].id)}>
-          {visible.map((block) => (
-            <BlockSection
-              key={block.id}
-              block={block}
-              panel={panel}
-              first={flows[0]?.id === block.id}
-              last={flows.at(-1)?.id === block.id}
-              focusAt={focus?.id === block.id ? focus.at : 0}
-              actions={actionsFor(block)}
-              rosterDate={rosterDate}
-              imageFolder={imageFolder}
-            />
-          ))}
-        </SortableList>
+        {visible.map((block) => (
+          <BlockSection
+            key={block.id}
+            block={block}
+            panel={panel}
+            first={flows[0]?.id === block.id}
+            last={flows.at(-1)?.id === block.id}
+            focusAt={focus?.id === block.id ? focus.at : 0}
+            actions={actionsFor(block)}
+            rosterDate={rosterDate}
+            imageFolder={imageFolder}
+          />
+        ))}
       </div>
       <AddBlockMenu
         onPick={onAdd}
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground mt-8 h-11 rounded-lg border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground mt-8 h-11 rounded-[6px] border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -161,10 +156,6 @@ function BlockSection({
   imageFolder: string
 }) {
   const ref = useRef<HTMLElement | null>(null)
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortableItem(
-    block.id,
-    !!block.frame,
-  )
   const fixed = !!block.frame
   const switchable = canSwitchKind(block, panel)
   const title = switchable ? '예배 순서' : (FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type])
@@ -181,16 +172,7 @@ function BlockSection({
   }, [focusAt])
 
   return (
-    <section
-      ref={(node) => {
-        ref.current = node
-        setNodeRef(node)
-      }}
-      style={sortableStyle(transform, transition)}
-      aria-label={title}
-      data-form-block={block.id}
-      className={cn('@container relative scroll-mt-32', isDragging && 'bg-background z-10 rounded-2xl shadow-xl')}
-    >
+    <section ref={ref} aria-label={title} data-form-block={block.id} className="@container relative scroll-mt-32">
       <div className={cn('grid gap-x-8 gap-y-5', !STACKED.has(block.type) && '@xl:grid-cols-[14rem_minmax(0,1fr)]')}>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-h-11 items-center gap-1">
@@ -199,7 +181,7 @@ function BlockSection({
               <div
                 role="tablist"
                 aria-label="입력 방식"
-                className="mr-1 flex overflow-hidden rounded-lg border border-neutral-300"
+                className="mr-1 flex overflow-hidden rounded-[6px] border border-neutral-300"
               >
                 {(
                   [
@@ -228,7 +210,7 @@ function BlockSection({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`${title} 메뉴`}>
-                  <MoreHorizontal />
+                  <MoreVertical />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -277,7 +259,6 @@ function BlockSection({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {!fixed && <DragHandle ref={setActivatorNodeRef} label={title} {...attributes} {...listeners} />}
           </div>
           {FORM_HINTS[block.type] && <p className="text-muted-foreground text-base">{FORM_HINTS[block.type]}</p>}
           {fixed && (

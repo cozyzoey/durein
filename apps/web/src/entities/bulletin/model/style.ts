@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { clearCssRules, type CssRule, cssRuleError, cssRuleSchema, setCssRule } from './custom-css'
+
 import { findBlock, insertBlock, removeBlock, setScale, updateBlock } from './doc'
 import { clampFrame, marginsOf, PANEL_H, PANEL_W, setFont, setFrame, setMargins } from './layout'
 import { DOC_VERSION } from './migrate'
@@ -43,7 +45,16 @@ export const styleOpSchema = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('block_flow'), blockId: z.string() }),
   z.object({ op: z.literal('block_move'), blockId: z.string(), panel, index: z.number().int().nullable() }),
-  z.object({ op: z.literal('block_box'), blockId: z.string(), boxed: z.boolean() }),
+  z.object({
+    op: z.literal('css_set'),
+    target: z.string(),
+    selector: z.string(),
+    props: z
+      .array(z.object({ property: z.string(), value: z.string().nullable() }))
+      .min(1)
+      .max(30),
+  }),
+  z.object({ op: z.literal('css_clear'), target: z.string(), selector: z.string().nullable() }),
   z.object({
     op: z.literal('image'),
     blockId: z.string(),
@@ -64,13 +75,13 @@ type BlockLayout = {
   index: number
   frame?: Frame
   font?: Font
-  boxed?: boolean
   align?: string
   fit?: string
 }
 
 export type StyleSnapshot = {
   margins: Margins | undefined
+  css: CssRule[] | undefined
   scale: BulletinDoc['scale']
   blocks: Record<string, BlockLayout>
 }
@@ -88,16 +99,20 @@ function name(block: Block) {
 function layoutOf(doc: BulletinDoc, id: string): BlockLayout | null {
   const found = findBlock(doc, id)
   if (!found) return null
-  const b = found.block as Block & { boxed?: boolean; align?: string; fit?: string }
+  const b = found.block as Block & { align?: string; fit?: string }
   return {
     panel: found.panel,
     index: found.index,
     frame: b.frame,
     font: b.font,
-    boxed: b.boxed,
     align: b.align,
     fit: b.fit,
   }
+}
+
+function withCss(doc: BulletinDoc, css: CssRule[]): BulletinDoc {
+  const { css: _old, ...rest } = doc
+  return css.length ? { ...rest, css } : rest
 }
 
 function applyOne(doc: BulletinDoc, op: StyleOp): BulletinDoc | string {
@@ -111,6 +126,15 @@ function applyOne(doc: BulletinDoc, op: StyleOp): BulletinDoc | string {
     }
     if (!Object.values(next).every((v) => between(v, 3, 30))) return '여백은 3mm에서 30mm 사이여야 해요.'
     return setMargins(doc, next)
+  }
+  if (op.op === 'css_set' || op.op === 'css_clear') {
+    if (op.target !== 'all' && !findBlock(doc, op.target)) return `블록 ${op.target}을 찾지 못했어요.`
+    if (op.op === 'css_clear') return withCss(doc, clearCssRules(doc.css, op.target, op.selector))
+    const css = setCssRule(doc.css, op.target, op.selector, op.props)
+    const rule = css.find((r) => r.target === op.target && r.selector === op.selector.trim())
+    const error = rule && cssRuleError(rule)
+    if (error) return error
+    return withCss(doc, css)
   }
   if (op.op === 'panel_scale') {
     if (!between(op.scale, 0.6, 1.2)) return '면 글자 배율은 0.6에서 1.2 사이여야 해요.'
@@ -152,9 +176,6 @@ function applyOne(doc: BulletinDoc, op: StyleOp): BulletinDoc | string {
       const index = op.index === null ? flows : Math.max(0, Math.min(op.index, list.length))
       return insertBlock(without, op.panel, index, block)
     }
-    case 'block_box':
-      if (block.type !== 'text') return `${name(block)}에는 테두리를 켤 수 없어요. 자유 텍스트만 돼요.`
-      return updateBlock(doc, { ...block, boxed: op.boxed })
     case 'image':
       if (block.type !== 'image') return `${name(block)}은 이미지 블록이 아니에요.`
       return updateBlock(doc, { ...block, align: op.align ?? block.align, fit: op.fit ?? block.fit })
@@ -166,7 +187,7 @@ function touched(op: StyleOp) {
 }
 
 export function applyStyleOps(doc: BulletinDoc, ops: StyleOp[]): StyleResult {
-  const undo: StyleSnapshot = { margins: doc.margins, scale: doc.scale, blocks: {} }
+  const undo: StyleSnapshot = { margins: doc.margins, css: doc.css, scale: doc.scale, blocks: {} }
   const errors: string[] = []
   let next = doc
   for (const op of ops) {
@@ -183,8 +204,9 @@ export function applyStyleOps(doc: BulletinDoc, ops: StyleOp[]): StyleResult {
 }
 
 export function restoreStyle(doc: BulletinDoc, snapshot: StyleSnapshot): BulletinDoc {
-  let next: BulletinDoc = { ...doc, margins: snapshot.margins, scale: snapshot.scale }
+  let next: BulletinDoc = { ...doc, margins: snapshot.margins, css: snapshot.css, scale: snapshot.scale }
   if (!snapshot.margins) delete next.margins
+  if (!snapshot.css) delete next.css
   const entries = Object.entries(snapshot.blocks).sort(([, a], [, b]) => a.index - b.index)
   for (const [id, layout] of entries) {
     const found = findBlock(next, id)
@@ -192,7 +214,6 @@ export function restoreStyle(doc: BulletinDoc, snapshot: StyleSnapshot): Bulleti
     const restored = { ...found.block, frame: layout.frame, font: layout.font } as Block & Record<string, unknown>
     if (!layout.frame) delete restored.frame
     if (!layout.font) delete restored.font
-    if (layout.boxed !== undefined) restored.boxed = layout.boxed
     if (layout.align !== undefined) restored.align = layout.align
     if (layout.fit !== undefined) restored.fit = layout.fit
     const without = removeBlock(next, id)
@@ -215,7 +236,6 @@ const summaryBlockSchema = z.object({
   placement: z.enum(['flow', 'fixed', 'paper']),
   frame: frameSchema.nullable(),
   font: fontSchema.nullable(),
-  boxed: z.boolean().nullable(),
   image: z.object({ align: z.enum(['left', 'center', 'right']), fit: z.enum(['contain', 'cover']) }).nullable(),
   heightMm: z.number().nullable(),
 })
@@ -233,6 +253,7 @@ export const layoutSummarySchema = z.object({
       }),
     )
     .length(PANEL_KEYS.length),
+  css: z.array(cssRuleSchema).max(300).default([]),
 })
 
 export type LayoutSummary = z.infer<typeof layoutSummarySchema>
@@ -250,6 +271,7 @@ export function blockLabel(block: Block, panel: PanelKey) {
 export function layoutSummary(doc: BulletinDoc, measured?: MeasuredLayout): LayoutSummary {
   return {
     paper: { width: PANEL_W, height: PANEL_H, unit: 'mm', margins: marginsOf(doc) },
+    css: doc.css ?? [],
     panels: PANEL_KEYS.map((key) => ({
       panel: key,
       name: PANEL_LABELS[key],
@@ -263,7 +285,6 @@ export function layoutSummary(doc: BulletinDoc, measured?: MeasuredLayout): Layo
         placement: block.frame ? 'fixed' : block.type === 'reserved' ? 'paper' : 'flow',
         frame: block.frame ?? null,
         font: block.font ?? null,
-        boxed: block.type === 'text' ? block.boxed : null,
         image: block.type === 'image' ? { align: block.align, fit: block.fit } : null,
         heightMm: measured?.heights[block.id] ?? null,
       })),
@@ -280,7 +301,6 @@ export function layoutDoc(summary: LayoutSummary): BulletinDoc {
         type: b.type,
         ...(b.frame ? { frame: b.frame } : {}),
         ...(b.font ? { font: b.font } : {}),
-        ...(b.boxed !== null ? { boxed: b.boxed } : {}),
         ...(b.image ?? {}),
       })),
     ]),
@@ -289,6 +309,7 @@ export function layoutDoc(summary: LayoutSummary): BulletinDoc {
     version: DOC_VERSION,
     panels,
     margins: summary.paper.margins,
+    ...(summary.css.length ? { css: summary.css } : {}),
     scale: Object.fromEntries(summary.panels.map((p) => [p.panel, p.scale])) as BulletinDoc['scale'],
   }
 }

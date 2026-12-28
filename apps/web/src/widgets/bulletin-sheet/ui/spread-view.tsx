@@ -8,7 +8,13 @@ export function SpreadView({ doc, side }: { doc: BulletinDoc; side: SideKey }) {
   return (
     <div className={s.spread}>
       {def.panels.map((panel) => (
-        <PanelView key={panel} blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
+        <PanelView
+          key={panel}
+          blocks={doc.panels[panel]}
+          scale={doc.scale[panel]}
+          margins={doc.margins}
+          css={doc.css}
+        />
       ))}
     </div>
   )

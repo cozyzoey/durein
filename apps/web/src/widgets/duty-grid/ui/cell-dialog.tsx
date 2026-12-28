@@ -30,7 +30,7 @@ export function CellDialog({
   valueAt: (roleId: string, date: string) => string
   onSaved: (changes: { role_id: string; date: string; value: string }[]) => void
 }) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(target?.value ?? '')
   const [swapWith, setSwapWith] = useState('')
   const [busy, setBusy] = useState<'save' | 'clear' | 'swap' | null>(null)
 

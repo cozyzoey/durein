@@ -59,7 +59,7 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
           <Button
             type="button"
             variant="outline"
-            className="h-11 self-start rounded-lg text-base"
+            className="h-11 self-start rounded-[6px] text-base"
             onClick={() => patch(i, { verses: splitVerses(passage.verses) })}
           >
             절 번호로 줄 나누기

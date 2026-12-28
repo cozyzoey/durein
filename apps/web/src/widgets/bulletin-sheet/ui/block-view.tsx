@@ -1,6 +1,6 @@
 import { parseVerseLines } from '@/entities/bulletin/model/verses'
-import type { Block } from '@/entities/bulletin/model/types'
-import { headerLine } from '@/entities/bulletin/model/header'
+import type { Block, HeaderBlock } from '@/entities/bulletin/model/types'
+import { headerLine, headerPeople } from '@/entities/bulletin/model/header'
 import { safeImageSrc } from '@/entities/bulletin/model/rich'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -12,44 +12,106 @@ function newsParts(text: string) {
   return { head, sub: rest.join('\n').trim() }
 }
 
+function spaced(role: string) {
+  return role.length === 2 ? [...role].join(' ') : role
+}
+
+function Person({ role, value }: { role: string; value: string }) {
+  const [name, ...title] = value.split(' ')
+  return (
+    <>
+      {spaced(role)}: <strong>{name}</strong> {title.join(' ')}
+    </>
+  )
+}
+
+function HeaderLines({ block }: { block: HeaderBlock }) {
+  const { leader, speaker, speakerRole, rest } = headerPeople(block)
+  if (!leader && !speaker) return headerLine(block)
+  return (
+    <>
+      <Person role="사회" value={leader} /> · <Person role={speakerRole} value={speaker} />
+      {rest.trim() && `\n${rest.trim()}`}
+    </>
+  )
+}
+
+const WEEKDAY = /^[월화수목금토]요/
+
 export function BlockView({ block }: { block: Block }) {
   switch (block.type) {
     case 'cover':
       if (block.layout === 'date')
-        return <div className={s.coverDate}>{[block.dateLabel, block.issueLabel].filter(Boolean).join(' | ')}</div>
+        return (
+          <div data-part="cover-date" className={s.coverDate}>
+            {[block.dateLabel, block.issueLabel].filter(Boolean).join(' | ')}
+          </div>
+        )
       return (
-        <div className={s.cover}>
-          {block.denomination && <div className={s.denomination}>{block.denomination}</div>}
-          <div className={s.churchName}>{block.churchName}</div>
-          <div className={s.dateBox}>
-            <span className={s.dateLabel}>{block.dateLabel}</span>
+        <div data-part="cover" className={s.cover}>
+          {block.denomination && (
+            <div data-part="denomination" className={s.denomination}>
+              {block.denomination}
+            </div>
+          )}
+          <div data-part="church-name" className={s.churchName}>
+            {block.churchName}
+          </div>
+          <div data-part="date-box" className={s.dateBox}>
+            <span data-part="date-label" className={s.dateLabel}>
+              {block.dateLabel}
+            </span>
             {block.issueLabel && <span>{block.issueLabel}</span>}
           </div>
-          {block.motto && <div className={s.motto}>{block.motto}</div>}
-          {block.footer && <div className={s.coverFooter}>{block.footer}</div>}
+          {block.motto && (
+            <div data-part="motto" className={s.motto}>
+              {block.motto}
+            </div>
+          )}
+          {block.footer && (
+            <div data-part="cover-footer" className={s.coverFooter}>
+              {block.footer}
+            </div>
+          )}
         </div>
       )
     case 'header':
       return (
-        <div className={s.header}>
-          <div className={s.headerTop}>
-            <span className={s.headerTitle}>{block.title}</span>
-            {block.time && <span className={s.headerTime}>{block.time}</span>}
+        <div data-part="header" className={s.header}>
+          <div data-part="header-top" className={s.headerTop}>
+            <span data-part="header-title" className={s.headerTitle}>
+              {block.title}
+            </span>
+            {block.time && (
+              <span data-part="header-time" className={s.headerTime}>
+                {block.time}
+              </span>
+            )}
           </div>
-          {headerLine(block) && <div className={s.headerLines}>{headerLine(block)}</div>}
+          {headerLine(block) && (
+            <div data-part="header-lines" className={s.headerLines}>
+              <HeaderLines block={block} />
+            </div>
+          )}
         </div>
       )
     case 'order':
       return (
-        <div className={s.order}>
+        <div data-part="order" className={cn(s.order, !block.rows.some((row) => row.stand) && s.orderFlat)}>
           {block.rows.map((row) => (
-            <div key={row.id} className={s.orderRow}>
-              <span className={s.stand} aria-label={row.stand ? '일어서서' : undefined}>
+            <div key={row.id} data-part="order-row" className={s.orderRow}>
+              <span data-part="order-stand" className={s.stand} aria-label={row.stand ? '일어서서' : undefined}>
                 {row.stand ? '↑' : ''}
               </span>
-              <span className={s.orderName}>{row.name}</span>
-              <span className={s.orderContent}>{row.content}</span>
-              <span className={s.orderBy}>{row.by}</span>
+              <span data-part="order-name" className={s.orderName}>
+                {row.name}
+              </span>
+              <span data-part="order-content" className={s.orderContent}>
+                {row.content}
+              </span>
+              <span data-part="order-by" className={s.orderBy}>
+                {row.by}
+              </span>
             </div>
           ))}
         </div>
@@ -58,12 +120,18 @@ export function BlockView({ block }: { block: Block }) {
       return (
         <div>
           {block.passages.map((passage) => (
-            <div key={passage.id} className={s.passage}>
-              {passage.label && <div className={s.pill}>{passage.label}</div>}
-              <div className={s.verses}>
+            <div key={passage.id} data-part="passage" className={s.passage}>
+              {passage.label && (
+                <div data-part="label" className={s.pill}>
+                  {passage.label}
+                </div>
+              )}
+              <div data-part="verses" className={s.verses}>
                 {parseVerseLines(passage.verses).map((verse, i) => (
-                  <div key={i} className={s.verse}>
-                    <span className={s.verseNo}>{verse.no}</span>
+                  <div key={i} data-part="verse" className={s.verse}>
+                    <span data-part="verse-no" className={s.verseNo}>
+                      {verse.no}
+                    </span>
                     <span>{verse.text}</span>
                   </div>
                 ))}
@@ -75,22 +143,28 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'text':
       return (
-        <div className={cn(s.text, block.boxed && s.boxed)}>
+        <div data-part="text" className={s.text}>
           <RichText doc={block.content} />
         </div>
       )
     case 'roster':
       return (
-        <div>
-          {block.label && <div className={s.pill}>{block.label}</div>}
-          <table className={s.table}>
+        <div className={cn(s.roster, block.boardId === 'volunteer' && s.volunteer)}>
+          {block.label && (
+            <div data-part="label" className={s.pill}>
+              {block.label}
+            </div>
+          )}
+          <table data-part="table" className={s.table}>
             <tbody>
               {block.rows.map((row) => (
-                <tr key={row.id}>
-                  <td className={s.roleCell}>{row.role}</td>
-                  <td>{row.d1}</td>
+                <tr key={row.id} data-part="row">
+                  <td data-part="first-cell" className={s.roleCell}>
+                    {row.role}
+                  </td>
+                  <td className={s.dateCell}>{row.d1}</td>
                   <td>{row.p1}</td>
-                  <td>{row.d2}</td>
+                  <td className={s.dateCell}>{row.d2}</td>
                   <td>{row.p2}</td>
                 </tr>
               ))}
@@ -108,18 +182,28 @@ export function BlockView({ block }: { block: Block }) {
     case 'news':
       return (
         <div>
-          {block.title && <div className={s.blockTitle}>{block.title}</div>}
-          <ol className={s.news}>
+          {block.title && (
+            <div data-part="title" className={s.blockTitle}>
+              {block.title}
+            </div>
+          )}
+          <ol data-part="news" className={s.news}>
             {block.items
               .filter((item) => item.text.trim())
               .map((item, i) => {
                 const { head, sub } = newsParts(item.text)
                 return (
-                  <li key={item.id} className={s.newsItem}>
-                    <span className={s.newsNo}>{i + 1}.</span>
+                  <li key={item.id} data-part="news-item" className={s.newsItem}>
+                    <span data-part="news-no" className={s.newsNo}>
+                      {i + 1}.
+                    </span>
                     <div>
                       <div>{head}</div>
-                      {sub && <div className={s.newsSub}>{sub}</div>}
+                      {sub && (
+                        <div data-part="news-sub" className={s.newsSub}>
+                          {sub}
+                        </div>
+                      )}
                     </div>
                   </li>
                 )
@@ -129,25 +213,54 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'schedule':
       return (
-        <div>
-          {block.title && <div className={s.pill}>{block.title}</div>}
-          <table className={s.table}>
-            <tbody>
-              {block.rows.map((row) => (
-                <tr key={row.id}>
-                  <td className={s.roleCell}>{row.name}</td>
-                  <td>{row.time}</td>
-                  {block.rows.some((r) => r.place) && <td>{row.place}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={s.schedule}>
+          {block.title && (
+            <div data-part="label" className={s.pill}>
+              {block.title}
+            </div>
+          )}
+          <div className={s.scheduleBox}>
+            <table data-part="table" className={s.table}>
+              <tbody>
+                {block.rows.map((row, i) => (
+                  <tr
+                    key={row.id}
+                    data-part="row"
+                    className={cn(
+                      WEEKDAY.test(row.name) && i > 0 && !WEEKDAY.test(block.rows[i - 1].name) && s.weekday,
+                    )}
+                  >
+                    <td data-part="first-cell" className={s.roleCell}>
+                      {row.name}
+                    </td>
+                    <td>
+                      <span className={s.timeParts}>
+                        {row.time.split(' ').map((part, n) => (
+                          <span key={n}>{part} </span>
+                        ))}
+                      </span>
+                    </td>
+                    {block.rows.some((r) => r.place) && (
+                      <td className={s.placeCell}>
+                        {row.place && (
+                          <span className={s.place}>
+                            <span>{row.place}</span>
+                          </span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )
     case 'image': {
       const src = safeImageSrc(block.src)
       return (
         <figure
+          data-part="image"
           className={cn(
             s.image,
             block.align === 'left' && s.imageLeft,
@@ -155,12 +268,22 @@ export function BlockView({ block }: { block: Block }) {
             block.fit === 'cover' && s.imageCover,
           )}
         >
-          <div className={s.imageBox}>{src && <img src={src} alt={block.caption} />}</div>
-          {block.caption && <figcaption className={s.caption}>{block.caption}</figcaption>}
+          <div data-part="image-box" className={s.imageBox}>
+            {src && <img src={src} alt={block.caption} />}
+          </div>
+          {block.caption && (
+            <figcaption data-part="caption" className={s.caption}>
+              {block.caption}
+            </figcaption>
+          )}
         </figure>
       )
     }
     case 'reserved':
-      return <div className={s.reserved}>{block.label}</div>
+      return (
+        <div data-part="reserved" className={s.reserved}>
+          {block.label}
+        </div>
+      )
   }
 }

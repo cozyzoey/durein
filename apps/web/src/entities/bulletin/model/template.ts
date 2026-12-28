@@ -34,7 +34,7 @@ export function templateDoc(date: string): BulletinDoc {
           id: newId(),
           type: 'schedule',
           title: '예배시간',
-          frame: { x: 10.6, y: 143.8, w: 78, h: 54, align: 'top' },
+          frame: { x: 10.6, y: 145.4, w: 78, h: 54, align: 'top' },
           rows: [
             { id: newId(), name: '주일낮예배', time: '오전 11:30', place: '' },
             { id: newId(), name: '주일오후예배', time: '오후 4:00', place: '' },
@@ -43,7 +43,7 @@ export function templateDoc(date: string): BulletinDoc {
             { id: newId(), name: '금요심야기도', time: '', place: '' },
           ],
         },
-        { id: newId(), type: 'reserved', label: '교회 지도', frame: { x: 92, y: 152, w: 47, h: 42, align: 'top' } },
+        { id: newId(), type: 'reserved', label: '교회 지도', frame: { x: 93.1, y: 156.2, w: 45.1, h: 40, align: 'top' } },
       ],
       cover: [
         {
@@ -130,7 +130,7 @@ export function templateDoc(date: string): BulletinDoc {
           label: '예배섬김',
           boardId: 'serving',
           rows: [],
-          frame: { x: 10.6, y: 142.4, w: 128.5, h: 54.1, align: 'bottom' },
+          frame: { x: 10.6, y: 144, w: 128.5, h: 55.6, align: 'bottom' },
         },
       ],
     },

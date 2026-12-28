@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { cssRuleSchema } from './custom-css'
+
 import { DOC_VERSION } from './migrate'
 import { PANEL_KEYS, type RichNode } from './types'
 
@@ -106,7 +108,6 @@ export const textBlockSchema = z.object({
   frame,
   font,
   content: richDocSchema,
-  boxed: z.boolean().default(false),
 })
 
 export const rosterRowSchema = z.object({
@@ -196,6 +197,7 @@ export const docSchema = z.object({
     pm: z.array(blockSchema),
   }),
   margins: marginsSchema.optional(),
+  css: z.array(cssRuleSchema).max(300).optional(),
   scale: z
     .object({
       notice: z.number(),

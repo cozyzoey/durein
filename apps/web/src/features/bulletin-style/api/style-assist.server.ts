@@ -47,12 +47,28 @@ const SYSTEM_PROMPT = `너는 두레교회 주보 편집 화면의 인쇄 스타
 - block_frame: 블록을 면 위 고정 위치에 둔다. 좌표와 크기는 면 왼쪽 위 기준 mm다. align이 bottom이면 내용이 틀 아래쪽에 붙는다.
 - block_flow: 고정 위치를 풀어 위에서부터 차례로 쌓이는 흐름에 넣는다.
 - block_move: 블록을 다른 면이나 같은 면의 다른 순서로 옮긴다. index는 그 면 목록에서의 위치이고, null이면 흐름 블록 맨 뒤다.
-- block_box: 자유 텍스트 블록의 테두리 상자를 켜고 끈다.
 - image: 이미지 블록의 정렬(left, center, right)과 맞춤(contain 전체 보이기, cover 틀을 꽉 채우기).
+- css_set: 위 도구로 안 되는 모든 모양은 CSS로 바꾼다. 선 모양과 색, 테두리, 배경, 글꼴, 글자 색, 자간, 정렬, 안쪽 여백, 칸 너비, 숨기기 등 무엇이든 된다. target은 블록 id 또는 all(모든 면), selector는 그 블록 안의 요소를 고르는 CSS 선택자(빈 문자열이면 블록 자체), props는 바꿀 속성과 값이다. value가 null이면 그 속성을 지운다. 같은 target과 selector에 다시 보내면 합쳐진다.
+- css_clear: target(과 selector)의 CSS 규칙을 지운다. selector가 null이면 그 대상의 규칙을 모두 지운다.
+
+CSS 규칙
+- 선택자에 쉼표, url, @는 쓸 수 없다. 값에 url(), @, 세미콜론, 중괄호는 쓸 수 없다. 외부 글꼴과 그림은 불러올 수 없으니 로컬 글꼴 이름만 쓴다(예: "Noto Serif KR", serif).
+- 길이는 mm나 pt로 쓴다. 기존 스타일을 이기지 못하면 값 끝에 !important를 붙인다.
+- 각 블록 요소에는 data-part가 붙어 있다. 선택자는 [data-part="order-row"]처럼 쓴다.
+  - 공통: label(구역 이름표 알약), title(소식 제목), table, row(표의 줄), first-cell(표의 첫 칸)
+  - cover: cover-date, cover, denomination, church-name, date-box, date-label, motto, cover-footer
+  - header: header, header-top, header-title, header-time, header-lines
+  - order: order, order-row, order-stand, order-name, order-content, order-by
+  - scripture: passage, verses, verse, verse-no
+  - text: text 안은 p, h1~h3, ul, ol, li, table, td, th, strong 같은 보통 HTML이다
+  - news: news, news-item, news-no, news-sub
+  - image: image, image-box, caption
+- 기본 모양은 아래 "인쇄면 기본 CSS"에 있다. 그것을 보고 정확한 요소를 고른다. 예: order-row는 display: contents라서 줄 구분선은 그 안의 칸에 있다. 순서표 줄 구분선을 실선으로 → target 블록 id, selector는 [data-part="order-row"] > *, props는 border-bottom-style: solid.
+- 지금 들어 있는 CSS 규칙은 배치 정보의 css에 있다. 규칙을 바꿀 때는 그것을 보고 겹치지 않게 한다.
 
 할 수 없는 일
 - 글자, 순서, 이름, 본문 같은 주보 내용은 바꾸지 않는다. 내용을 고치려면 왼쪽 폼에서 고치라고 한 줄로 안내한다.
-- 임의 CSS, 글꼴 종류, 색은 바꿀 수 없다. 자유 텍스트 안의 서식(굵게, 정렬, 표)은 폼의 글 편집 도구로 하라고 안내한다.
+- 선택된 블록이 있으면 먼저 그 블록에 적용한다.
 
 배치 정보
 - 면 크기는 가로 148.5mm, 세로 210mm다. 바깥면은 공지(notice)와 표지(cover), 안쪽면은 낮예배(day)와 오후예배(pm)다.
@@ -81,7 +97,7 @@ function errorMessage(error: unknown) {
   return `AI 응답을 받지 못했어요. (오류 ${error.status ?? '연결'})`
 }
 
-export async function handleStyleAssist(request: Request): Promise<Response> {
+export async function handleStyleAssist(request: Request, sheetCss: string): Promise<Response> {
   const auth = await requireUnreleasedEditor().catch(() => null)
   if (!auth) return Response.json({ message: '편집 권한이 없어요.' }, { status: 403 })
   const { supabase, viewer } = auth
@@ -136,7 +152,12 @@ export async function handleStyleAssist(request: Request): Promise<Response> {
               thinking: { type: 'adaptive' },
               output_config: { effort: 'medium' },
               system: [
-                { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+                { type: 'text', text: SYSTEM_PROMPT },
+                {
+                  type: 'text',
+                  text: `인쇄면 기본 CSS(블록 요소는 data-part 선택자로 적음, em은 글자 크기 기준):\n${sheetCss}`,
+                  cache_control: { type: 'ephemeral' },
+                },
                 { type: 'text', text: `배치 정보(JSON): ${JSON.stringify(layout)}` },
                 ...(target ? [{ type: 'text' as const, text: target }] : []),
               ],

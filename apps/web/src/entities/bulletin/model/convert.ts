@@ -116,7 +116,6 @@ export function toTextBlock(block: Block): TextBlock | null {
     type: 'text',
     ...(block.frame ? { frame: block.frame } : {}),
     ...(block.font ? { font: block.font } : {}),
-    boxed: false,
     content: { type: 'doc', content },
   }
 }

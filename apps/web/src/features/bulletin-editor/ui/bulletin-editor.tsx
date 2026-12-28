@@ -187,7 +187,7 @@ export function BulletinEditor({
 
   return (
     <div className="bg-background flex h-dvh flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-2 lg:px-4">
+      <header className="flex shrink-0 flex-wrap items-center gap-1.5 bg-neutral-50 px-3 py-2 lg:border-b lg:border-neutral-200 lg:px-4">
         <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="목록으로">
           <AppLink href={backHref}>
             <ArrowLeft className="size-6" />
@@ -227,7 +227,7 @@ export function BulletinEditor({
         {toolbar?.({ flush, saveState, doc, replaceDoc })}
       </header>
 
-      <div className="flex shrink-0 gap-2 px-3 pb-2 lg:hidden">
+      <div className="flex shrink-0 gap-2 border-b border-neutral-200 bg-neutral-50 px-3 pb-2 lg:hidden">
         <div role="tablist" aria-label="보기" className="bg-muted flex flex-1 gap-1 rounded-2xl p-1">
           {(['form', 'preview'] as const).map((key) => (
             <button

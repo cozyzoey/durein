@@ -20,10 +20,10 @@ import { insertItem, moveItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
-  'h-11 rounded-md border-neutral-200 bg-white shadow-none hover:border-neutral-300 focus-visible:border-primary px-3 text-base md:text-base'
+  'h-11 rounded-lg border-neutral-300 bg-white shadow-none hover:border-neutral-400 focus-visible:border-primary px-3 text-base md:text-base'
 
 export const AREA =
-  'min-h-11 rounded-md border-neutral-200 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-300 focus-visible:border-primary md:text-base'
+  'min-h-11 rounded-lg border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-400 focus-visible:border-primary md:text-base'
 
 export function TextField({
   label,
@@ -41,7 +41,7 @@ export function TextField({
   const id = useId()
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id} className="text-base font-semibold">
+      <Label htmlFor={id} className="text-base font-semibold text-neutral-700">
         {label}
       </Label>
       <Input
@@ -75,7 +75,7 @@ export function AreaField({
   const id = useId()
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id} className="text-base font-semibold">
+      <Label htmlFor={id} className="text-base font-semibold text-neutral-700">
         {label}
       </Label>
       <Textarea
@@ -228,10 +228,10 @@ function RowCell<T>({
         aria-pressed={on}
         onClick={() => onChange(!on)}
         className={cn(
-          'h-11 w-full rounded-md border text-base font-semibold transition-colors',
+          'h-11 w-full rounded-lg border text-base font-semibold transition-colors',
           on
             ? 'bg-primary text-primary-foreground border-primary'
-            : 'text-muted-foreground border-neutral-200 bg-white hover:border-neutral-300',
+            : 'text-muted-foreground border-neutral-300 bg-white hover:border-neutral-400',
         )}
       >
         {column.label}
@@ -311,8 +311,8 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
   return (
     <Button
       type="button"
-      variant="outline"
-      className="text-muted-foreground h-11 w-full rounded-md border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
+      variant="ghost"
+      className="text-primary hover:text-primary -ml-3 h-11 self-start px-3 text-base font-semibold"
       onClick={onClick}
     >
       <Plus /> {children}

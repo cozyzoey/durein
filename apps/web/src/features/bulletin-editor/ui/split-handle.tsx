@@ -81,3 +81,62 @@ export function SplitHandle({ container }: { container: RefObject<HTMLDivElement
     </div>
   )
 }
+
+const HEIGHT_KEY = 'bulletin-editor-assist-height'
+
+export function HeightHandle({ target }: { target: RefObject<HTMLDivElement | null> }) {
+  const start = useRef<{ y: number; h: number } | null>(null)
+
+  function setHeight(px: number, persist: boolean) {
+    const el = target.current
+    if (!el) return
+    const max = (el.parentElement?.clientHeight ?? 800) - 160
+    const next = Math.round(Math.min(max, Math.max(112, px)))
+    el.style.setProperty('--assist-h', `${next}px`)
+    if (persist) localStorage.setItem(HEIGHT_KEY, String(next))
+  }
+
+  useEffect(() => {
+    const saved = Number(localStorage.getItem(HEIGHT_KEY))
+    if (saved > 0) target.current?.style.setProperty('--assist-h', `${saved}px`)
+  }, [target])
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="스타일 도우미 높이 조정"
+      tabIndex={0}
+      title="끌어서 높이 조정"
+      className="group absolute inset-x-0 -top-2 z-20 flex h-4 cursor-row-resize touch-none items-center justify-center outline-none"
+      onPointerDown={(event) => {
+        event.preventDefault()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        start.current = { y: event.clientY, h: target.current?.offsetHeight ?? 0 }
+      }}
+      onPointerMove={(event) => {
+        if (start.current) setHeight(start.current.h + start.current.y - event.clientY, false)
+      }}
+      onPointerUp={(event) => {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+        if (start.current) setHeight(target.current?.offsetHeight ?? 0, true)
+        start.current = null
+      }}
+      onKeyDown={(event) => {
+        const h = target.current?.offsetHeight ?? 0
+        const step = event.shiftKey ? 80 : 24
+        if (event.key === 'ArrowUp') setHeight(h + step, true)
+        else if (event.key === 'ArrowDown') setHeight(h - step, true)
+        else return
+        event.preventDefault()
+      }}
+    >
+      <span className="bg-primary h-0.5 w-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100" />
+      <span className="bg-background border-primary text-primary absolute flex h-4 w-12 items-center justify-center gap-1 rounded-full border opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100">
+        <span className="size-1 rounded-full bg-current" />
+        <span className="size-1 rounded-full bg-current" />
+        <span className="size-1 rounded-full bg-current" />
+      </span>
+    </div>
+  )
+}

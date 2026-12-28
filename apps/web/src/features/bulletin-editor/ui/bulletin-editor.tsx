@@ -19,9 +19,9 @@ import {
   type BlockType,
   type BulletinDoc,
   PANEL_KEYS,
+  SIDES,
   PANEL_LABELS,
   type PanelKey,
-  SIDES,
 } from '@/entities/bulletin/model/types'
 import { useHistory } from '@/shared/lib/use-history'
 import { cn } from '@durein/ui/lib/utils'
@@ -32,7 +32,7 @@ import { PanelView, SheetRoot, sheetClasses, usePanelFill } from '@/widgets/bull
 import { type SaveDoc, type SaveState, useAutosave } from '../model/use-autosave'
 import { type BlockActions, type FormFocus, PanelForm } from './block-form'
 import { PaperMenu } from './paper-menu'
-import { SplitHandle } from './split-handle'
+import { HeightHandle, SplitHandle } from './split-handle'
 import { PreviewPane } from './preview-pane'
 
 const SAVE_LABELS: Record<SaveState, string> = {
@@ -91,14 +91,12 @@ export function BulletinEditor({
   const { value: doc, set: setDoc, undo, redo } = useHistory(initialDoc)
   const { state: saveState, flush } = useAutosave(doc, save)
   const { fill, issues, rects, register } = usePanelFill(doc)
-  const [sideIndex, setSideIndex] = useState(1)
   const [focus, setFocus] = useState<FormFocus>(null)
+  const [sideIndex, setSideIndex] = useState(1)
   const split = useRef<HTMLDivElement>(null)
+  const assist = useRef<HTMLDivElement>(null)
   const switched = useRef(new Map<string, { from: Block; to: Block }>())
   const [view, setView] = useState<'form' | 'preview'>('form')
-  const side = SIDES[sideIndex]
-  const [previewPick, setPreviewPick] = useState<PanelKey>('day')
-  const previewPanel = (side.panels as readonly PanelKey[]).includes(previewPick) ? previewPick : side.panels[0]
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -137,7 +135,6 @@ export function BulletinEditor({
       shift: (delta) => setDoc((d) => shiftBlock(d, block.id, delta)),
       moveTo: (panel) => {
         setDoc((d) => moveBlock(d, block.id, { panel, index: d.panels[panel].filter((b) => !b.frame).length }))
-        setSideIndex(sideOf(panel))
         toast.success(`${PANEL_LABELS[panel]} 면으로 옮겼어요`)
       },
       addBelow: (type) => {
@@ -172,7 +169,7 @@ export function BulletinEditor({
 
   function locate(id: string) {
     const found = findBlock(doc, id)
-    if (found) setPreviewPick(found.panel)
+    if (found) setSideIndex(sideOf(found.panel))
     setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))
     setView('form')
   }
@@ -183,33 +180,6 @@ export function BulletinEditor({
       PANEL_KEYS.flatMap((panel) => Object.entries(rects[panel]).map(([id, r]) => [id, Math.round(r.h * 10) / 10])),
     ),
   }
-
-  const sideTabs = (
-    <div role="tablist" aria-label="면" className="flex gap-6">
-      {SIDES.map((x, index) => {
-        const warn = x.panels.some((p) => fill[p] > 100 || Object.keys(issues[p]).length > 0)
-        return (
-          <button
-            key={x.key}
-            type="button"
-            role="tab"
-            aria-selected={index === sideIndex}
-            onClick={() => setSideIndex(index)}
-            className={cn(
-              'relative h-12 border-b-2 text-base font-bold whitespace-nowrap transition-colors',
-              index === sideIndex ? 'border-foreground text-foreground' : 'text-muted-foreground border-transparent',
-            )}
-          >
-            {x.label}
-            <span className="ml-1.5 font-medium max-sm:hidden">{x.panels.map((p) => PANEL_LABELS[p]).join('·')}</span>
-            {warn && (
-              <span aria-label="넘침" className="bg-destructive absolute top-2 -right-2.5 size-2 rounded-full" />
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
 
   return (
     <div className="bg-background flex h-dvh flex-col">
@@ -281,9 +251,8 @@ export function BulletinEditor({
           aria-label="입력"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
         >
-          <div className="bg-background/95 sticky top-0 z-30 px-4 backdrop-blur lg:px-10">{sideTabs}</div>
-          <div className="mx-auto flex max-w-3xl flex-col gap-16 px-4 pt-6 lg:px-10">
-            {side.panels.map((panel) => (
+          <div className="mx-auto flex max-w-3xl flex-col gap-20 px-4 pt-8 lg:px-10">
+            {PANEL_KEYS.map((panel) => (
               <PanelForm
                 key={panel}
                 panel={panel}
@@ -315,32 +284,29 @@ export function BulletinEditor({
           <SplitHandle container={split} />
           <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 lg:px-4">
             <div role="tablist" aria-label="미리볼 면" className="mr-auto flex gap-1 max-sm:basis-full">
-              {SIDES.flatMap((x) => x.panels).map((panel) => (
+              {SIDES.map((x, index) => (
                 <button
-                  key={panel}
+                  key={x.key}
                   type="button"
                   role="tab"
-                  aria-selected={panel === previewPanel}
-                  onClick={() => {
-                    setPreviewPick(panel)
-                    setSideIndex(sideOf(panel))
-                  }}
+                  aria-selected={index === sideIndex}
+                  onClick={() => setSideIndex(index)}
                   className={cn(
-                    'relative h-11 rounded-full px-3.5 text-base font-semibold whitespace-nowrap transition-colors max-sm:flex-1 max-sm:px-2',
-                    panel === previewPanel ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted',
+                    'relative h-11 rounded-full px-4 text-base font-semibold whitespace-nowrap transition-colors max-sm:flex-1',
+                    index === sideIndex ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted',
                   )}
                 >
-                  {PANEL_LABELS[panel]}
-                  {(fill[panel] > 100 || Object.keys(issues[panel]).length > 0) && (
+                  {x.label}
+                  {x.panels.some((p) => fill[p] > 100 || Object.keys(issues[p]).length > 0) && (
                     <span
                       aria-label="확인 필요"
-                      className="bg-destructive absolute top-2 right-1.5 size-2 rounded-full"
+                      className="bg-destructive absolute top-2 right-2 size-2 rounded-full"
                     />
                   )}
                 </button>
               ))}
             </div>
-            <PaperMenu doc={doc} panels={side.panels} update={setDoc} />
+            <PaperMenu doc={doc} panels={SIDES[sideIndex].panels} update={setDoc} />
             {printHref && (
               <Button asChild variant="secondary" className="press h-11 rounded-xl px-3.5 text-base">
                 <a href={printHref} target="_blank" rel="noreferrer" onClick={() => void flush()}>
@@ -351,14 +317,18 @@ export function BulletinEditor({
           </div>
           <PreviewPane
             doc={doc}
-            panels={[previewPanel]}
+            panels={SIDES[sideIndex].panels}
             fill={fill}
             issues={issues}
             selectedId={focus?.id ?? null}
             onLocate={locate}
           />
           {assistant && (
-            <div className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t">
+            <div
+              ref={assist}
+              className="relative flex h-[var(--assist-h,16rem)] max-h-[calc(100%-10rem)] min-h-28 shrink-0 flex-col border-t"
+            >
+              <HeightHandle target={assist} />
               {assistant({ doc, measured, setDoc })}
             </div>
           )}

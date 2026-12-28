@@ -50,12 +50,6 @@ function canSwitchKind(block: Block, panel: PanelKey) {
   return block.type === 'order' || (block.type === 'text' && (panel === 'day' || panel === 'pm'))
 }
 
-function blockDetail(block: Block) {
-  if (block.type === 'news' || block.type === 'schedule') return block.title
-  if (block.type === 'roster') return block.label
-  return ''
-}
-
 export type FormFocus = { id: string; at: number } | null
 
 function sideLabel(panel: PanelKey) {
@@ -102,7 +96,7 @@ export function PanelForm({
           </span>
         )}
       </div>
-      <div className="flex flex-col [&>section]:py-10 [&>section+section]:border-t [&>section+section]:border-neutral-200">
+      <div className="flex flex-col [&>section]:py-12 [&>section+section]:border-t [&>section+section]:border-neutral-200">
         <SortableList ids={visible.map((b) => b.id)} onMove={(from, to) => onReorder(visible[from].id, visible[to].id)}>
           {visible.map((block) => (
             <BlockSection
@@ -124,7 +118,7 @@ export function PanelForm({
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground h-12 rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground h-11 rounded-md border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -161,7 +155,6 @@ function BlockSection({
   const fixed = !!block.frame
   const switchable = canSwitchKind(block, panel)
   const title = switchable ? '예배 순서' : (FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type])
-  const detail = blockDetail(block)
 
   useEffect(() => {
     if (!focusAt) return
@@ -185,28 +178,16 @@ function BlockSection({
       data-form-block={block.id}
       className={cn('@container relative scroll-mt-32', isDragging && 'bg-background z-10 rounded-2xl shadow-xl')}
     >
-      <header className="mb-5 flex items-center gap-1">
-        {fixed ? (
-          <span className="text-muted-foreground flex size-11 shrink-0 items-center justify-center" title="고정 위치">
-            <Pin className="size-5" />
+      <header className="mb-6 flex items-center gap-1">
+        <h3 className="min-w-0 flex-1 truncate text-xl font-bold">{title}</h3>
+        {fixed && (
+          <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-base">
+            <Pin className="size-4" /> 고정 위치
           </span>
-        ) : (
-          <DragHandle ref={setActivatorNodeRef} label={title} className="-ml-2" {...attributes} {...listeners} />
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="truncate text-xl font-bold">{title}</h3>
-          {(detail || fixed) && (
-            <span className="text-muted-foreground flex items-center gap-1.5 text-base">
-              {detail}
-              {fixed && (
-                <>
-                  {detail && <span aria-hidden>·</span>}
-                  고정 위치
-                </>
-              )}
-            </span>
-          )}
-        </div>
+        {!fixed && (
+          <DragHandle ref={setActivatorNodeRef} label={title} className="order-last" {...attributes} {...listeners} />
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`${title} 메뉴`}>

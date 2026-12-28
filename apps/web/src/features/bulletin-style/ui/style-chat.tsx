@@ -1,4 +1,4 @@
-import { Sparkles, Undo2 } from 'lucide-react'
+import { MousePointerClick, Sparkles, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -19,6 +19,7 @@ import type { StyleEvent } from '../api/style-assist.server'
 type ChatMessage = {
   role: 'user' | 'assistant'
   text: string
+  target?: string
   style?: { summary: string; ops: StyleOp[]; undo: StyleSnapshot | null; reverted: boolean }
   error?: string
 }
@@ -26,6 +27,7 @@ type ChatMessage = {
 const EXAMPLES = ['낮예배 면이 넘치지 않게 맞춰 줘', '본문 글자를 조금 키워 줘', '섬김표를 면 맨 아래에 붙여 줘']
 
 function historyText(message: ChatMessage) {
+  if (message.target) return `[고른 블록: ${message.target}]\n${message.text}`
   if (!message.style) return message.text
   const state = message.style.reverted ? '사용자가 되돌림' : message.style.undo ? '적용됨' : '적용 못 함'
   return `${message.text}\n\n[스타일 변경: ${message.style.summary} (${state})]`.trim()
@@ -35,10 +37,14 @@ export function StyleChat({
   doc,
   measured,
   setDoc,
+  selected,
+  clearSelected,
 }: {
   doc: BulletinDoc
   measured: MeasuredLayout
   setDoc: (updater: (doc: BulletinDoc) => BulletinDoc) => void
+  selected: { id: string; label: string } | null
+  clearSelected: () => void
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
@@ -83,8 +89,9 @@ export function StyleChat({
   async function send(text: string) {
     const question = text.trim()
     if (!question || streaming) return
-    const history = [...messages.filter((m) => m.text || m.style), { role: 'user' as const, text: question }]
-    setMessages([...messages, { role: 'user', text: question }, { role: 'assistant', text: '' }])
+    const asked: ChatMessage = { role: 'user', text: question, target: selected?.label }
+    const history = [...messages.filter((m) => m.text || m.style), asked]
+    setMessages([...messages, asked, { role: 'assistant', text: '' }])
     setInput('')
     setStreaming(true)
     const controller = new AbortController()
@@ -95,6 +102,7 @@ export function StyleChat({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           layout: layoutSummary(latest.current.doc, latest.current.measured),
+          selected: selected?.id ?? null,
           messages: history.slice(-30).map((m) => ({ role: m.role, text: historyText(m).slice(0, 4000) })),
         }),
         signal: controller.signal,
@@ -159,7 +167,14 @@ export function StyleChat({
                 (message.role === 'assistant' ? (
                   <Markdown>{message.text}</Markdown>
                 ) : (
-                  <p className="whitespace-pre-line">{message.text}</p>
+                  <>
+                    {message.target && (
+                      <span className="flex items-center gap-1.5 text-base opacity-80">
+                        <MousePointerClick className="size-4" /> {message.target}
+                      </span>
+                    )}
+                    <p className="whitespace-pre-line">{message.text}</p>
+                  </>
                 ))}
               {message.role === 'assistant' &&
                 !message.text &&
@@ -211,6 +226,29 @@ export function StyleChat({
         </div>
       )}
 
+      {selected ? (
+        <div className="flex items-center gap-2">
+          <span className="bg-primary/10 text-primary flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-base font-semibold">
+            <MousePointerClick className="size-4 shrink-0" />
+            <span className="truncate">{selected.label}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-primary hover:bg-primary/10 size-11 shrink-0 rounded-full"
+              aria-label="고른 블록 풀기"
+              onClick={clearSelected}
+            >
+              <X />
+            </Button>
+          </span>
+        </div>
+      ) : (
+        <p className="text-muted-foreground text-base max-sm:hidden">
+          미리보기에서 블록을 누르면 그 블록을 두고 말할 수 있어요.
+        </p>
+      )}
+
       <form
         className="flex items-end gap-2"
         onSubmit={(event) => {
@@ -228,7 +266,7 @@ export function StyleChat({
               void send(input)
             }
           }}
-          placeholder="예: 오후예배 순서표 줄 간격을 좁혀 줘"
+          placeholder={selected ? '예: 여기 글자를 조금 키워 줘' : '예: 오후예배 순서표 줄 간격을 좁혀 줘'}
           className="bg-card border-input focus-visible:ring-ring/50 min-h-11 flex-1 resize-none rounded-xl border px-3 py-2.5 text-base outline-none focus-visible:ring-2"
           maxLength={4000}
           aria-label="스타일 도우미에게 보낼 내용"

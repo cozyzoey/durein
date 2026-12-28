@@ -37,16 +37,16 @@ export function ImageEditor({
   return (
     <div className="flex flex-col gap-4">
       {src ? (
-        <img src={src} alt={block.caption} className="bg-muted max-h-64 w-full rounded-xl object-contain" />
+        <img src={src} alt={block.caption} className="bg-muted max-h-64 w-full rounded-md object-contain" />
       ) : (
-        <div className="text-muted-foreground bg-muted flex h-32 items-center justify-center rounded-xl text-base">
+        <div className="text-muted-foreground bg-muted flex h-32 items-center justify-center rounded-md text-base">
           아직 이미지가 없어요
         </div>
       )}
       <Button
         type="button"
         variant="outline"
-        className="h-12 self-start rounded-xl text-base"
+        className="h-11 self-start rounded-md text-base"
         disabled={loading}
         onClick={() => void pick()}
       >

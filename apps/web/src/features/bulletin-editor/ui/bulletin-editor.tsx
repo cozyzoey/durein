@@ -13,7 +13,7 @@ import {
   shiftBlock,
   updateBlock,
 } from '@/entities/bulletin/model/doc'
-import type { MeasuredLayout } from '@/entities/bulletin/model/style'
+import { blockLabel, type MeasuredLayout } from '@/entities/bulletin/model/style'
 import {
   type Block,
   type BlockType,
@@ -54,6 +54,8 @@ export type EditorAssistantContext = {
   doc: BulletinDoc
   measured: MeasuredLayout
   setDoc: (updater: (doc: BulletinDoc) => BulletinDoc) => void
+  selected: { id: string; label: string } | null
+  clearSelected: () => void
 }
 
 function isTyping(target: EventTarget | null) {
@@ -171,8 +173,10 @@ export function BulletinEditor({
     const found = findBlock(doc, id)
     if (found) setSideIndex(sideOf(found.panel))
     setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))
-    setView('form')
   }
+
+  const picked = focus ? findBlock(doc, focus.id) : null
+  const selected = picked ? { id: picked.block.id, label: blockLabel(picked.block, picked.panel) } : null
 
   const measured: MeasuredLayout = {
     fill,
@@ -329,7 +333,7 @@ export function BulletinEditor({
               className="relative flex h-[var(--assist-h,16rem)] max-h-[calc(100%-10rem)] min-h-28 shrink-0 flex-col border-t"
             >
               <HeightHandle target={assist} />
-              {assistant({ doc, measured, setDoc })}
+              {assistant({ doc, measured, setDoc, selected, clearSelected: () => setFocus(null) })}
             </div>
           )}
         </section>

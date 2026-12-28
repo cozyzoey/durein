@@ -20,7 +20,10 @@ import { insertItem, moveItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
-  'h-12 rounded-xl bg-muted/70 border-transparent shadow-none hover:bg-muted focus-visible:bg-background px-3.5 text-base md:text-base'
+  'h-11 rounded-md border-neutral-200 bg-white shadow-none hover:border-neutral-300 focus-visible:border-primary px-3 text-base md:text-base'
+
+export const AREA =
+  'min-h-11 rounded-md border-neutral-200 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-300 focus-visible:border-primary md:text-base'
 
 export function TextField({
   label,
@@ -82,7 +85,7 @@ export function AreaField({
         placeholder={placeholder}
         onPaste={onPaste}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-muted/70 hover:bg-muted focus-visible:bg-background rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
+        className={AREA}
       />
     </div>
   )
@@ -133,14 +136,14 @@ export function RowList<T extends { id: string }>({
   return (
     <div ref={listRef} className="@container flex flex-col gap-3" style={style}>
       <div className="flex gap-1 @max-xl:hidden" aria-hidden>
-        <span className="w-11 shrink-0" />
-        <div className={cn(grid, 'flex-1 px-0.5')}>
+        <div className={cn(grid, 'flex-1')}>
           {columns.map((column) => (
             <span key={column.key} className="text-muted-foreground text-base font-semibold">
               {column.kind === 'toggle' ? '' : column.label}
             </span>
           ))}
         </div>
+        <span className="w-11 shrink-0" />
       </div>
       <SortableList ids={rows.map((row) => row.id)} onMove={(from, to) => onChange(arrayMove(rows, from, to))}>
         {rows.map((row, index) => (
@@ -196,12 +199,12 @@ function SortableRow({
       style={sortableStyle(transform, transition)}
       data-row-index={index}
       className={cn(
-        'relative flex items-start gap-1 rounded-xl @max-xl:border-b @max-xl:border-neutral-200 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
+        'relative flex items-start gap-1 @max-xl:border-b @max-xl:border-neutral-100 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
         isDragging && 'bg-background z-10 shadow-lg',
       )}
     >
-      <DragHandle ref={setActivatorNodeRef} label={label} className="mt-0.5" {...attributes} {...listeners} />
       {children}
+      <DragHandle ref={setActivatorNodeRef} label={label} {...attributes} {...listeners} />
     </div>
   )
 }
@@ -225,10 +228,10 @@ function RowCell<T>({
         aria-pressed={on}
         onClick={() => onChange(!on)}
         className={cn(
-          'h-12 w-full rounded-xl border text-base font-semibold transition-colors',
+          'h-11 w-full rounded-md border text-base font-semibold transition-colors',
           on
             ? 'bg-primary text-primary-foreground border-primary'
-            : 'bg-muted/70 text-muted-foreground border-transparent',
+            : 'text-muted-foreground border-neutral-200 bg-white hover:border-neutral-300',
         )}
       >
         {column.label}
@@ -244,7 +247,7 @@ function RowCell<T>({
         placeholder={column.placeholder ?? column.label}
         aria-label={column.label}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-muted/70 hover:bg-muted focus-visible:bg-background min-h-12 rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
+        className={AREA}
       />
     )
   }
@@ -283,7 +286,7 @@ function RowMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-12" aria-label="줄 메뉴">
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="줄 메뉴">
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
@@ -309,7 +312,7 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
     <Button
       type="button"
       variant="outline"
-      className="text-muted-foreground h-12 w-full rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
+      className="text-muted-foreground h-11 w-full rounded-md border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
       onClick={onClick}
     >
       <Plus /> {children}

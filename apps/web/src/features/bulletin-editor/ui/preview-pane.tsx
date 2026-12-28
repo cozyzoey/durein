@@ -81,10 +81,7 @@ export function PreviewPane({
             )}
             style={{ width, height: PAGE_H * scale }}
           >
-            <div
-              className="origin-top-left"
-              style={{ width: `${PANEL_W}mm`, height: `${PANEL_H}mm`, transform: `scale(${scale})` }}
-            >
+            <div style={{ width: `${PANEL_W}mm`, height: `${PANEL_H}mm`, zoom: scale }}>
               <SheetRoot variant="print">
                 <PanelView blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
               </SheetRoot>

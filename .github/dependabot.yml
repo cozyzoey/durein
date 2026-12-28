@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+      tiptap:
+        patterns: ['@tiptap/*']
+      tanstack:
+        patterns: ['@tanstack/*']
+      tailwind:
+        patterns: [tailwindcss, '@tailwindcss/*']
+      eslint:
+        patterns: [eslint, '@eslint/*']
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    groups:
+      actions:
+        patterns: ['*']

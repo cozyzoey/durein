@@ -95,7 +95,7 @@ export function PanelForm({
   const over = fill > 100
   return (
     <section aria-label={PANEL_LABELS[panel]} className="flex flex-col">
-      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 pt-8 pb-4 lg:-mx-10 lg:px-10">
+      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 pt-8 pb-4 shadow-[0_2px_6px_-2px_rgb(0_0_0_/0.08)] lg:-mx-10 lg:px-10">
         <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
         <span className="text-primary text-base font-bold">
           {PANEL_KEYS.indexOf(panel) + 1}면 · {sideLabel(panel)}

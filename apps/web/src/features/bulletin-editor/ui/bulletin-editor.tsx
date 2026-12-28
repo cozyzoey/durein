@@ -97,6 +97,8 @@ export function BulletinEditor({
   const switched = useRef(new Map<string, { from: Block; to: Block }>())
   const [view, setView] = useState<'form' | 'preview'>('form')
   const side = SIDES[sideIndex]
+  const [previewPick, setPreviewPick] = useState<PanelKey>('day')
+  const previewPanel = (side.panels as readonly PanelKey[]).includes(previewPick) ? previewPick : side.panels[0]
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -169,6 +171,8 @@ export function BulletinEditor({
   }
 
   function locate(id: string) {
+    const found = findBlock(doc, id)
+    if (found) setPreviewPick(found.panel)
     setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))
     setView('form')
   }
@@ -275,10 +279,10 @@ export function BulletinEditor({
       >
         <main
           aria-label="입력"
-          className={cn('bg-card min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
+          className={cn('min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
         >
-          <div className="bg-card/95 sticky top-0 z-30 border-b px-4 backdrop-blur lg:px-8">{sideTabs}</div>
-          <div className="flex flex-col gap-10 px-4 pt-4 lg:px-8">
+          <div className="bg-canvas/95 sticky top-0 z-30 px-4 backdrop-blur lg:px-10">{sideTabs}</div>
+          <div className="mx-auto flex max-w-3xl flex-col gap-16 px-4 pt-6 lg:px-10">
             {side.panels.map((panel) => (
               <PanelForm
                 key={panel}
@@ -310,10 +314,32 @@ export function BulletinEditor({
         >
           <SplitHandle container={split} />
           <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 lg:px-4">
-            <div className="mr-auto min-w-0 lg:hidden">{sideTabs}</div>
-            <span className="text-muted-foreground mr-auto text-base max-lg:hidden">
-              인쇄면 미리보기 · 누르면 입력 칸으로 가요
-            </span>
+            <div role="tablist" aria-label="미리볼 면" className="mr-auto flex gap-1 max-sm:basis-full">
+              {SIDES.flatMap((x) => x.panels).map((panel) => (
+                <button
+                  key={panel}
+                  type="button"
+                  role="tab"
+                  aria-selected={panel === previewPanel}
+                  onClick={() => {
+                    setPreviewPick(panel)
+                    setSideIndex(sideOf(panel))
+                  }}
+                  className={cn(
+                    'relative h-11 rounded-full px-3.5 text-base font-semibold whitespace-nowrap transition-colors max-sm:flex-1 max-sm:px-2',
+                    panel === previewPanel ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted',
+                  )}
+                >
+                  {PANEL_LABELS[panel]}
+                  {(fill[panel] > 100 || Object.keys(issues[panel]).length > 0) && (
+                    <span
+                      aria-label="확인 필요"
+                      className="bg-destructive absolute top-2 right-1.5 size-2 rounded-full"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
             <PaperMenu doc={doc} panels={side.panels} update={setDoc} />
             {printHref && (
               <Button asChild variant="secondary" className="press h-11 rounded-xl px-3.5 text-base">
@@ -325,7 +351,7 @@ export function BulletinEditor({
           </div>
           <PreviewPane
             doc={doc}
-            panels={side.panels}
+            panels={[previewPanel]}
             fill={fill}
             issues={issues}
             selectedId={focus?.id ?? null}

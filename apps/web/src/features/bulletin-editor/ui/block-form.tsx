@@ -84,9 +84,9 @@ export function PanelForm({
   const flows = visible.filter((b) => !b.frame)
   const over = fill > 100
   return (
-    <section aria-label={PANEL_LABELS[panel]} className="flex flex-col">
-      <div className="flex items-baseline justify-between gap-2 pt-2 pb-1">
-        <h2 className="text-2xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
+    <section aria-label={PANEL_LABELS[panel]} className="flex flex-col gap-12">
+      <div className="-mb-4 flex items-baseline justify-between gap-2">
+        <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
         {(over || issueCount > 0) && (
           <span className="text-destructive text-base font-semibold">
             {over ? '인쇄면이 넘쳐요' : `확인할 칸 ${issueCount}개`}
@@ -113,7 +113,7 @@ export function PanelForm({
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground mt-2 h-12 rounded-xl border-dashed bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground h-12 rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -172,10 +172,7 @@ function BlockSection({
       style={sortableStyle(transform, transition)}
       aria-label={title}
       data-form-block={block.id}
-      className={cn(
-        'bg-card @container relative scroll-mt-20 border-t py-7 first-of-type:border-t-0',
-        isDragging && 'z-10 rounded-xl px-3 shadow-xl',
-      )}
+      className={cn('@container relative scroll-mt-20 rounded-2xl', isDragging && 'bg-canvas z-10 shadow-xl')}
     >
       <header className="mb-5 flex items-center gap-1">
         {fixed ? (

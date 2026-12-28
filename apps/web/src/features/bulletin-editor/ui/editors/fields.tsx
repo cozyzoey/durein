@@ -19,7 +19,8 @@ import { arrayMove } from '@dnd-kit/sortable'
 import { insertItem, moveItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
-export const FIELD = 'bg-card h-12 rounded-xl px-3.5 text-base md:text-base'
+export const FIELD =
+  'bg-card h-12 rounded-xl border-transparent px-3.5 text-base shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base'
 
 export function TextField({
   label,
@@ -81,7 +82,7 @@ export function AreaField({
         placeholder={placeholder}
         onPaste={onPaste}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
+        className="bg-card rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base"
       />
     </div>
   )
@@ -195,8 +196,8 @@ function SortableRow({
       style={sortableStyle(transform, transition)}
       data-row-index={index}
       className={cn(
-        'bg-card relative flex items-start gap-1 @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
-        isDragging && 'z-10 rounded-xl shadow-lg',
+        'relative flex items-start gap-1 rounded-xl @max-xl:border-b @max-xl:border-neutral-200 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
+        isDragging && 'bg-canvas z-10 shadow-lg',
       )}
     >
       <DragHandle ref={setActivatorNodeRef} label={label} className="mt-0.5" {...attributes} {...listeners} />
@@ -225,7 +226,7 @@ function RowCell<T>({
         onClick={() => onChange(!on)}
         className={cn(
           'h-12 w-full rounded-xl border text-base font-semibold transition-colors',
-          on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground',
+          on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-transparent',
         )}
       >
         {column.label}
@@ -241,7 +242,7 @@ function RowCell<T>({
         placeholder={column.placeholder ?? column.label}
         aria-label={column.label}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card min-h-12 rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
+        className="bg-card min-h-12 rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base"
       />
     )
   }
@@ -306,7 +307,7 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
     <Button
       type="button"
       variant="outline"
-      className="text-muted-foreground h-12 w-full rounded-xl border-dashed bg-transparent text-base font-semibold shadow-none"
+      className="text-muted-foreground h-12 w-full rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
       onClick={onClick}
     >
       <Plus /> {children}

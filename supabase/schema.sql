@@ -283,6 +283,21 @@ $$;
 ALTER FUNCTION "public"."log_assignment_change"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."prayer_can_access"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select now() < timestamptz '2027-01-04 00:00:00+09'
+    and exists (
+      select 1 from public.prayer_members
+      where id::text = nullif(current_setting('request.headers', true), '')::json ->> 'x-prayer-member'
+    );
+$$;
+
+
+ALTER FUNCTION "public"."prayer_can_access"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1952,30 +1967,14 @@ CREATE POLICY "people_private editors" ON "public"."people_private" TO "authenti
 ALTER TABLE "public"."prayer_members" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "prayer_members insert" ON "public"."prayer_members" FOR INSERT TO "authenticated", "anon" WITH CHECK (true);
-
-
-
-CREATE POLICY "prayer_members readable" ON "public"."prayer_members" FOR SELECT TO "authenticated", "anon" USING (true);
+CREATE POLICY "prayer_members readable" ON "public"."prayer_members" FOR SELECT TO "authenticated", "anon" USING (( SELECT "public"."prayer_can_access"() AS "prayer_can_access"));
 
 
 
 ALTER TABLE "public"."prayer_requests" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "prayer_requests delete" ON "public"."prayer_requests" FOR DELETE TO "authenticated", "anon" USING (true);
-
-
-
-CREATE POLICY "prayer_requests insert" ON "public"."prayer_requests" FOR INSERT TO "authenticated", "anon" WITH CHECK (true);
-
-
-
-CREATE POLICY "prayer_requests readable" ON "public"."prayer_requests" FOR SELECT TO "authenticated", "anon" USING (true);
-
-
-
-CREATE POLICY "prayer_requests update" ON "public"."prayer_requests" FOR UPDATE TO "authenticated", "anon" USING (true) WITH CHECK (true);
+CREATE POLICY "prayer_requests readable" ON "public"."prayer_requests" FOR SELECT TO "authenticated", "anon" USING (( SELECT "public"."prayer_can_access"() AS "prayer_can_access"));
 
 
 
@@ -1985,7 +1984,7 @@ ALTER TABLE "public"."prayer_rollovers" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."prayer_teams" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "prayer_teams readable" ON "public"."prayer_teams" FOR SELECT TO "authenticated", "anon" USING (true);
+CREATE POLICY "prayer_teams readable" ON "public"."prayer_teams" FOR SELECT TO "authenticated", "anon" USING (( SELECT "public"."prayer_can_access"() AS "prayer_can_access"));
 
 
 
@@ -2186,10 +2185,15 @@ GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."prayer_can_access"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."prayer_can_access"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."prayer_can_access"() TO "anon";
+GRANT ALL ON FUNCTION "public"."prayer_can_access"() TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "service_role";
-GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "anon";
-GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "authenticated";
 
 
 
@@ -2364,14 +2368,14 @@ GRANT ALL ON TABLE "public"."people_private" TO "service_role";
 
 
 GRANT ALL ON TABLE "public"."prayer_members" TO "service_role";
-GRANT SELECT,INSERT ON TABLE "public"."prayer_members" TO "anon";
-GRANT SELECT,INSERT ON TABLE "public"."prayer_members" TO "authenticated";
+GRANT SELECT ON TABLE "public"."prayer_members" TO "anon";
+GRANT SELECT ON TABLE "public"."prayer_members" TO "authenticated";
 
 
 
 GRANT ALL ON TABLE "public"."prayer_requests" TO "service_role";
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."prayer_requests" TO "anon";
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."prayer_requests" TO "authenticated";
+GRANT SELECT ON TABLE "public"."prayer_requests" TO "anon";
+GRANT SELECT ON TABLE "public"."prayer_requests" TO "authenticated";
 
 
 

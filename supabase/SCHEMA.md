@@ -351,7 +351,7 @@
 | created_at | timestamp with time zone |  |  |
 | updated_at | timestamp with time zone |  |  |
 
-권한 규칙: prayer_members insert (insert), prayer_members readable (select)
+권한 규칙: prayer_members readable (select)
 
 ### prayer_requests
 
@@ -369,7 +369,7 @@
 | created_at | timestamp with time zone |  |  |
 | updated_at | timestamp with time zone |  |  |
 
-권한 규칙: prayer_requests delete (delete), prayer_requests insert (insert), prayer_requests readable (select), prayer_requests update (update)
+권한 규칙: prayer_requests readable (select)
 
 ### prayer_rollovers
 
@@ -550,6 +550,7 @@
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_editor()` → `boolean`
+- `prayer_can_access()` → `boolean`
 - `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`
 - `revert_assignment_change(p_change_id bigint)` → `uuid`

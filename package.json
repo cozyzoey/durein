@@ -9,13 +9,15 @@
     "lint": "eslint --fix .",
     "format": "prettier --write .",
     "type": "tsc --noEmit && pnpm -r type",
-    "test": "node --test eslint.rules.test.mjs && pnpm -r test",
+    "test": "node --test eslint.rules.test.mjs e2e/stack.test.mjs && pnpm -r test",
+    "test:e2e": "node e2e/run.mjs",
     "db:apply": "node scripts/db/apply.mts",
     "db:check": "node scripts/db/check.mts",
     "db:schema": "node scripts/db/schema.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@supabase/supabase-js": "^2.120.1",
     "@types/node": "catalog:",
     "@typescript/native": "npm:typescript@^7.1.2",

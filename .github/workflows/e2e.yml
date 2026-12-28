@@ -1,0 +1,44 @@
+name: E2E 검사
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: 새면 시험이 실패하는 가짜 환경 값 쓰기
+        run: |
+          cat > apps/web/.env.local <<'EOF'
+          VITE_SUPABASE_URL=https://e2e-blocked.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY=e2e-blocked-key
+          CRON_SECRET=e2e-blocked
+          VITE_E2E_UNKNOWN=e2e-blocked-new
+          EOF
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-trace
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 3

@@ -80,6 +80,22 @@ pnpm dev
 
 다른 DB 변경이 먼저 병합되면 `main`을 병합하고, 내 파일의 번호를 더 크게 바꾼 뒤 3번부터 다시 한다.
 
+## E2E 시험
+
+Docker만 켜고 실행한다. E2E 전용 로컬 DB와 개발 서버를 띄우고, 끝나면 지운다. 개발용 로컬 DB는 바뀌지 않는다.
+
+```bash
+pnpm test:e2e
+pnpm test:e2e read.spec.ts -g '섬김표를 읽는다'
+```
+
+- 시험은 `e2e/*.spec.ts`에 쓰고, `test`와 `expect`는 `e2e/helpers.ts`에서 가져온다. 이 `test`는 앱과 E2E 전용 DB 밖으로 나가는 요청을 막고 시험을 실패시킨다.
+- 한 컴퓨터에서 한 번에 하나만 실행한다. 실행 중에는 소스와 `.env*`를 고치지 않는다.
+- 미공개 화면은 운영처럼 닫혀 있으므로 관리자 계정으로 시험한다.
+- `release`가 `dev`인 메뉴는 관리자 계정으로도 E2E에서 열리지 않는다.
+- 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 `E2E` 검사의 `e2e-trace`를 3일 안에 내려받는다.
+- PR 검사는 결과만 보여 주고 병합을 막지 않는다.
+
 ## 미리보기
 
 PR의 Vercel 미리보기는 운영 DB가 아니라 개발용 DB(Supabase 프로젝트 `durein-dev`)를 쓴다.

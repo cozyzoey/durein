@@ -20,7 +20,22 @@ pnpm dev
 | 주보 PDF        | `CHROME_EXECUTABLE_PATH`                   |
 | 주간 자동 배정  | `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` |
 
-로그인: `http://localhost:3000/login`에 아무 이메일이나 넣고, 같은 브라우저로 `http://127.0.0.1:54324`에서 최근 메일의 링크를 누른다. `/me`에 "첫 관리자로 시작하기"가 보이면 누른다.
+로그인: `http://localhost:3000/login`에 아무 이메일이나 넣고, 같은 브라우저로 `http://127.0.0.1:54324`에서 최근 메일의 링크를 누른다. 관리자가 필요하면 [관리자 직접 지정](#관리자-직접-지정)을 따른다.
+
+## 관리자 직접 지정
+
+관리자가 0명이면 DB에서 직접 지정한다. 관리자가 있으면 `/settings/members`에서 바꾼다.
+
+1. 관리자가 될 사람이 앱에 한 번 로그인한다.
+2. Supabase SQL Editor에서 이메일을 바꿔 실행한다. 로컬은 `http://127.0.0.1:54323`, 운영과 개발용 DB는 Supabase 대시보드에서 연다.
+
+   ```sql
+   update public.profiles set role = 'admin', updated_at = now()
+   where id = (select id from auth.users where email = lower('me@example.com'))
+   returning id, role;
+   ```
+
+3. 결과가 한 줄인지 확인하고 앱을 새로고침한다. 결과가 없으면 이메일과 로그인 여부를 확인한다.
 
 ## 새 메뉴 만들기
 

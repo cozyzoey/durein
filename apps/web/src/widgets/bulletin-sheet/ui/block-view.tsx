@@ -14,15 +14,11 @@ function newsParts(text: string) {
   return { head, sub: rest.join('\n').trim() }
 }
 
-function spaced(role: string) {
-  return role.length === 2 ? [...role].join(' ') : role
-}
-
 function Person({ role, value }: { role: string; value: string }) {
   const [name, ...title] = value.split(' ')
   return (
     <>
-      {spaced(role)}: <strong>{name}</strong> {title.join(' ')}
+      {role}: <strong>{name}</strong> {title.join(' ')}
     </>
   )
 }
@@ -151,7 +147,7 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'roster':
       return (
-        <div className={cn(s.roster, block.boardId === 'volunteer' && s.volunteer)}>
+        <div className={s.roster}>
           {block.label && (
             <div data-part="label" className={s.pill}>
               {block.label}

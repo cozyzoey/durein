@@ -1,6 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 
-import { defaultFontPt, PAPER_MARGINS } from '@/entities/bulletin/model/layout'
+import { DEFAULT_FONT_PT, PAPER_MARGINS } from '@/entities/bulletin/model/layout'
 import { type CssRule, customCssText } from '@/entities/bulletin/model/custom-css'
 import type { Block, Font, Margins } from '@/entities/bulletin/model/types'
 import { cn } from '@durein/ui/lib/utils'
@@ -20,7 +20,7 @@ type PanelViewProps = {
 function fontStyle(block: Block): CSSProperties {
   const font: Font = block.font ?? {}
   return {
-    fontSize: `calc(${font.size ?? defaultFontPt(block)}pt * var(--scale, 1))`,
+    fontSize: `calc(${font.size ?? DEFAULT_FONT_PT}pt * var(--scale, 1))`,
     fontWeight: font.weight,
     marginBottom: font.after ? `${font.after}mm` : undefined,
     ...(font.leading ? { '--leading': font.leading, lineHeight: 1.45 * font.leading } : {}),

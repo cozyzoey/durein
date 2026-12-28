@@ -114,9 +114,8 @@ function layoutOf(doc: BulletinDoc, id: string): BlockLayout | null {
 }
 
 function withCss(doc: BulletinDoc, css: CssRule[]): BulletinDoc {
-  const next = { ...doc, css }
-  if (!css.length) delete next.css
-  return next
+  const { css: _old, ...rest } = doc
+  return css.length ? { ...rest, css } : rest
 }
 
 function applyOne(doc: BulletinDoc, op: StyleOp): BulletinDoc | string {

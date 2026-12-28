@@ -108,7 +108,6 @@ export const textBlockSchema = z.object({
   frame,
   font,
   content: richDocSchema,
-  boxed: z.boolean().default(false),
 })
 
 export const rosterRowSchema = z.object({

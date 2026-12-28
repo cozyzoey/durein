@@ -32,7 +32,7 @@ export function createBlock(type: BlockType): Block {
     case 'scripture':
       return { id, type, passages: [{ id: newId(), label: '', verses: '' }] }
     case 'text':
-      return { id, type, content: richParagraphs(['여기에 입력하세요.']), boxed: true }
+      return { id, type, content: richParagraphs(['여기에 입력하세요.']) }
     case 'roster':
       return { id, type, label: '예배섬김', boardId: 'serving', rows: [] }
     case 'news':

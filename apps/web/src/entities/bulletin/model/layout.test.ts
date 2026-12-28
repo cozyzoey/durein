@@ -78,7 +78,7 @@ describe('applyTemplate', () => {
     const header = template.panels.day[0]
     const styled = setFont(template, header.id, { size: 12 })
     const content = templateDoc('2026-12-13')
-    content.panels.day.push({ id: 'extra', type: 'text', boxed: false, content: { type: 'doc' } })
+    content.panels.day.push({ id: 'extra', type: 'text', content: { type: 'doc' } })
     const result = applyTemplate(styled, content, '2026-12-20')
     expect(result.panels.day.map((b) => b.id)).toContain('extra')
     expect(result.panels.day.find((b) => b.type === 'header')!.font).toEqual({ size: 12 })

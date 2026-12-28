@@ -45,7 +45,6 @@ export const styleOpSchema = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('block_flow'), blockId: z.string() }),
   z.object({ op: z.literal('block_move'), blockId: z.string(), panel, index: z.number().int().nullable() }),
-  z.object({ op: z.literal('block_box'), blockId: z.string(), boxed: z.boolean() }),
   z.object({
     op: z.literal('css_set'),
     target: z.string(),
@@ -76,7 +75,6 @@ type BlockLayout = {
   index: number
   frame?: Frame
   font?: Font
-  boxed?: boolean
   align?: string
   fit?: string
 }
@@ -101,13 +99,12 @@ function name(block: Block) {
 function layoutOf(doc: BulletinDoc, id: string): BlockLayout | null {
   const found = findBlock(doc, id)
   if (!found) return null
-  const b = found.block as Block & { boxed?: boolean; align?: string; fit?: string }
+  const b = found.block as Block & { align?: string; fit?: string }
   return {
     panel: found.panel,
     index: found.index,
     frame: b.frame,
     font: b.font,
-    boxed: b.boxed,
     align: b.align,
     fit: b.fit,
   }
@@ -179,9 +176,6 @@ function applyOne(doc: BulletinDoc, op: StyleOp): BulletinDoc | string {
       const index = op.index === null ? flows : Math.max(0, Math.min(op.index, list.length))
       return insertBlock(without, op.panel, index, block)
     }
-    case 'block_box':
-      if (block.type !== 'text') return `${name(block)}에는 테두리를 켤 수 없어요. 자유 텍스트만 돼요.`
-      return updateBlock(doc, { ...block, boxed: op.boxed })
     case 'image':
       if (block.type !== 'image') return `${name(block)}은 이미지 블록이 아니에요.`
       return updateBlock(doc, { ...block, align: op.align ?? block.align, fit: op.fit ?? block.fit })
@@ -220,7 +214,6 @@ export function restoreStyle(doc: BulletinDoc, snapshot: StyleSnapshot): Bulleti
     const restored = { ...found.block, frame: layout.frame, font: layout.font } as Block & Record<string, unknown>
     if (!layout.frame) delete restored.frame
     if (!layout.font) delete restored.font
-    if (layout.boxed !== undefined) restored.boxed = layout.boxed
     if (layout.align !== undefined) restored.align = layout.align
     if (layout.fit !== undefined) restored.fit = layout.fit
     const without = removeBlock(next, id)
@@ -243,7 +236,6 @@ const summaryBlockSchema = z.object({
   placement: z.enum(['flow', 'fixed', 'paper']),
   frame: frameSchema.nullable(),
   font: fontSchema.nullable(),
-  boxed: z.boolean().nullable(),
   image: z.object({ align: z.enum(['left', 'center', 'right']), fit: z.enum(['contain', 'cover']) }).nullable(),
   heightMm: z.number().nullable(),
 })
@@ -293,7 +285,6 @@ export function layoutSummary(doc: BulletinDoc, measured?: MeasuredLayout): Layo
         placement: block.frame ? 'fixed' : block.type === 'reserved' ? 'paper' : 'flow',
         frame: block.frame ?? null,
         font: block.font ?? null,
-        boxed: block.type === 'text' ? block.boxed : null,
         image: block.type === 'image' ? { align: block.align, fit: block.fit } : null,
         heightMm: measured?.heights[block.id] ?? null,
       })),
@@ -310,7 +301,6 @@ export function layoutDoc(summary: LayoutSummary): BulletinDoc {
         type: b.type,
         ...(b.frame ? { frame: b.frame } : {}),
         ...(b.font ? { font: b.font } : {}),
-        ...(b.boxed !== null ? { boxed: b.boxed } : {}),
         ...(b.image ?? {}),
       })),
     ]),

@@ -20,7 +20,3 @@ export const updateDisplayName = createServerFn({ method: 'POST' })
     if (error) return { ok: false, message: '저장하지 못했어요.' }
     return { ok: true, message: '저장했어요.' }
   })
-
-export const claimFirstAdmin = createServerFn({ method: 'POST' }).handler(async () => {
-  await createClient().rpc('claim_first_admin')
-})

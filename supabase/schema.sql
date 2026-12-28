@@ -2148,7 +2148,6 @@ GRANT ALL ON FUNCTION "public"."check_unit_parent"() TO "service_role";
 
 
 REVOKE ALL ON FUNCTION "public"."claim_first_admin"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."claim_first_admin"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."claim_first_admin"() TO "service_role";
 
 

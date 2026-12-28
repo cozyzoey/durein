@@ -107,9 +107,6 @@ importers:
       '@floating-ui/dom':
         specifier: ^1.8.1
         version: 1.8.1
-      '@fontsource/nanum-gothic':
-        specifier: ^6.0.0
-        version: 6.0.0
       '@sparticuz/chromium':
         specifier: ^158.0.1
         version: 158.0.1
@@ -492,9 +489,6 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
-
-  '@fontsource/nanum-gothic@6.0.0':
-    resolution: {integrity: sha512-gqjIAAZ2Wqxd4mGJhYn11pWcqjcNz2yyd7v6m4wXz2acM3b5gYbULZOCHa4FQBCFIBFdqgNsHzdW8+tUR0MRCA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3784,8 +3778,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
-
-  '@fontsource/nanum-gothic@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

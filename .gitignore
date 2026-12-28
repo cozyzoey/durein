@@ -48,3 +48,7 @@ supabase/.branches
 
 # private seed data (real names)
 /seed-private
+
+# local work records (plans, designs, progress)
+docs/work/
+docs/superpowers/

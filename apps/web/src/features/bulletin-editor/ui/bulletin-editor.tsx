@@ -30,7 +30,7 @@ import { Button } from '@durein/ui/button'
 import { PanelView, SheetRoot, sheetClasses, usePanelFill } from '@/widgets/bulletin-sheet'
 
 import { type SaveDoc, type SaveState, useAutosave } from '../model/use-autosave'
-import { type BlockActions, PanelForm } from './block-form'
+import { type BlockActions, type FormFocus, PanelForm } from './block-form'
 import { PaperMenu } from './paper-menu'
 import { PreviewPane } from './preview-pane'
 
@@ -91,7 +91,7 @@ export function BulletinEditor({
   const { state: saveState, flush } = useAutosave(doc, save)
   const { fill, issues, rects, register } = usePanelFill(doc)
   const [sideIndex, setSideIndex] = useState(1)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [focus, setFocus] = useState<FormFocus>(null)
   const [view, setView] = useState<'form' | 'preview'>('form')
   const side = SIDES[sideIndex]
 
@@ -117,13 +117,13 @@ export function BulletinEditor({
 
   function replaceDoc(next: BulletinDoc) {
     setDoc(() => next)
-    setOpenId(null)
+    setFocus(null)
   }
 
   function addBlock(panel: PanelKey, index: number, type: BlockType) {
     const block = createBlock(type)
     setDoc((d) => insertBlock(d, panel, index, block))
-    setOpenId(block.id)
+    setFocus((f) => ({ id: block.id, at: (f?.at ?? 0) + 1 }))
   }
 
   function actionsFor(block: Block): BlockActions {
@@ -154,7 +154,7 @@ export function BulletinEditor({
   }
 
   function locate(id: string) {
-    setOpenId(id)
+    setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))
     setView('form')
   }
 
@@ -254,10 +254,10 @@ export function BulletinEditor({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(400px,540px)_1fr]">
+      <div className="flex min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(440px,1fr)_minmax(420px,1fr)]">
         <main
           aria-label="입력"
-          className={cn('min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:px-4', view !== 'form' && 'max-lg:hidden')}
+          className={cn('min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:px-6', view !== 'form' && 'max-lg:hidden')}
         >
           <div className="bg-canvas sticky top-0 z-10 pb-3">{sideTabs}</div>
           <div className="flex flex-col gap-8">
@@ -268,8 +268,7 @@ export function BulletinEditor({
                 blocks={doc.panels[panel]}
                 fill={fill[panel]}
                 issueCount={Object.keys(issues[panel]).length}
-                openId={openId}
-                onToggle={(id) => setOpenId(openId === id ? null : id)}
+                focus={focus}
                 onAdd={(type) => addBlock(panel, doc.panels[panel].filter((b) => !b.frame).length, type)}
                 actionsFor={actionsFor}
                 rosterDate={rosterDate}
@@ -289,7 +288,7 @@ export function BulletinEditor({
           <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 lg:px-4">
             <div className="mr-auto min-w-0 lg:hidden">{sideTabs}</div>
             <span className="text-muted-foreground mr-auto text-base max-lg:hidden">
-              인쇄면 미리보기 · 눌러서 입력 칸 열기
+              인쇄면 미리보기 · 누르면 입력 칸으로 가요
             </span>
             <PaperMenu doc={doc} panels={side.panels} update={setDoc} />
             {printHref && (
@@ -305,7 +304,7 @@ export function BulletinEditor({
             panels={side.panels}
             fill={fill}
             issues={issues}
-            selectedId={openId}
+            selectedId={focus?.id ?? null}
             onLocate={locate}
           />
           {assistant && (

@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 
 import { newId } from '@/entities/bulletin/model/ids'
 import type { Passage, ScriptureBlock } from '@/entities/bulletin/model/types'
@@ -6,7 +6,7 @@ import { splitVerses } from '@/entities/bulletin/model/verses'
 import { Button } from '@durein/ui/button'
 
 import { removeItem, replaceItem } from '../../model/list'
-import { AreaField, TextField } from './fields'
+import { AddButton, AreaField, TextField } from './fields'
 
 export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; onChange: (b: ScriptureBlock) => void }) {
   const passages = block.passages
@@ -16,12 +16,12 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <p className="text-muted-foreground text-base">
         본문을 붙여넣으면 절 번호마다 줄을 나눠요. 저작권 허락 전이라 자동 채우기는 꺼 두었어요.
       </p>
       {passages.map((passage, i) => (
-        <div key={passage.id} className="flex flex-col gap-3 rounded-md border p-3">
+        <div key={passage.id} className="flex flex-col gap-4 border-t pt-6 first:border-t-0 first:pt-0">
           <div className="flex items-end gap-2">
             <TextField
               className="flex-1"
@@ -34,7 +34,7 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
               type="button"
               variant="ghost"
               size="icon"
-              className="text-destructive size-11"
+              className="text-destructive size-12"
               aria-label="본문 삭제"
               onClick={() => onChange({ ...block, passages: removeItem(passages, i) })}
             >
@@ -59,21 +59,18 @@ export function ScriptureEditor({ block, onChange }: { block: ScriptureBlock; on
           <Button
             type="button"
             variant="outline"
-            className="h-11 self-start text-base"
+            className="h-12 self-start rounded-xl text-base"
             onClick={() => patch(i, { verses: splitVerses(passage.verses) })}
           >
             절 번호로 줄 나누기
           </Button>
         </div>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 self-start text-base"
+      <AddButton
         onClick={() => onChange({ ...block, passages: [...passages, { id: newId(), label: '', verses: '' }] })}
       >
-        <Plus /> 본문 추가
-      </Button>
+        본문 추가
+      </AddButton>
     </div>
   )
 }

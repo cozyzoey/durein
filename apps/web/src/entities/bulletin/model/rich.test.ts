@@ -85,7 +85,6 @@ describe('converting a free block to an order', () => {
     const order = toOrderBlock({
       id: 't',
       type: 'text',
-      boxed: false,
       content: {
         type: 'doc',
         content: [

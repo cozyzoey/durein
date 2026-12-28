@@ -25,7 +25,7 @@ describe('style ops', () => {
     const { doc: next, errors } = applyStyleOps(doc, [
       { op: 'panel_scale', panel: 'day', scale: 3 },
       { op: 'block_flow', blockId: 'nope' },
-      { op: 'block_box', blockId: header.id, boxed: true },
+      { op: 'css_set', target: 'nope', selector: '', props: [{ property: 'color', value: 'red' }] },
     ])
     expect(errors).toHaveLength(3)
     expect(next).toBe(doc)
@@ -47,6 +47,5 @@ describe('style ops', () => {
   it('validates against the layout summary sent to the server', () => {
     const base = layoutDoc(layoutSummary(doc))
     expect(applyStyleOps(base, [{ op: 'block_flow', blockId: order.id }]).errors).toEqual([])
-    expect(applyStyleOps(base, [{ op: 'block_box', blockId: order.id, boxed: true }]).errors).toHaveLength(1)
   })
 })

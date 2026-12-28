@@ -237,12 +237,6 @@
   list-style: decimal;
 }
 
-.boxed {
-  border: 0.1em solid var(--ink);
-  border-radius: 0.3em;
-  padding: 0.8em 0.9em;
-}
-
 .table {
   width: 100%;
   border-collapse: collapse;

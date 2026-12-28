@@ -12,6 +12,8 @@ node_modules
 
 # testing
 coverage
+/test-results
+/e2e/.stack
 
 # build output
 .output/

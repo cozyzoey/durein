@@ -39,6 +39,7 @@ export default defineConfig([
     '**/.tanstack/**',
     'apps/web/src/app/route-tree.gen.ts',
     'seed-private/**',
+    'test-results/**',
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,

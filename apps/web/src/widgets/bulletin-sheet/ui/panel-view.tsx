@@ -1,6 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 
-import { PAPER_MARGINS } from '@/entities/bulletin/model/layout'
+import { defaultFontPt, PAPER_MARGINS } from '@/entities/bulletin/model/layout'
 import { type CssRule, customCssText } from '@/entities/bulletin/model/custom-css'
 import type { Block, Font, Margins } from '@/entities/bulletin/model/types'
 import { cn } from '@durein/ui/lib/utils'
@@ -17,10 +17,10 @@ type PanelViewProps = {
   css?: CssRule[]
 }
 
-function fontStyle(font: Font | undefined): CSSProperties | undefined {
-  if (!font) return undefined
+function fontStyle(block: Block): CSSProperties {
+  const font: Font = block.font ?? {}
   return {
-    fontSize: font.size ? `calc(${font.size}pt * var(--scale, 1))` : undefined,
+    fontSize: `calc(${font.size ?? defaultFontPt(block)}pt * var(--scale, 1))`,
     fontWeight: font.weight,
     marginBottom: font.after ? `${font.after}mm` : undefined,
     ...(font.leading ? { '--leading': font.leading, lineHeight: 1.45 * font.leading } : {}),
@@ -49,7 +49,7 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
         {blocks
           .filter((block) => !block.frame)
           .map((block) => (
-            <div key={block.id} data-block={block.id} className={s.block} style={fontStyle(block.font)}>
+            <div key={block.id} data-block={block.id} className={s.block} style={fontStyle(block)}>
               <BlockView block={block} />
             </div>
           ))}
@@ -67,7 +67,7 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
                 top: `${block.frame.y}mm`,
                 width: `${block.frame.w}mm`,
                 height: `${block.frame.h}mm`,
-                ...fontStyle(block.font),
+                ...fontStyle(block),
               }}
             >
               <div className={s.frameContent}>

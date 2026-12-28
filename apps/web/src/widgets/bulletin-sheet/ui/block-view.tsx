@@ -1,6 +1,6 @@
 import { parseVerseLines } from '@/entities/bulletin/model/verses'
-import type { Block } from '@/entities/bulletin/model/types'
-import { headerLine } from '@/entities/bulletin/model/header'
+import type { Block, HeaderBlock } from '@/entities/bulletin/model/types'
+import { headerLine, headerPeople } from '@/entities/bulletin/model/header'
 import { safeImageSrc } from '@/entities/bulletin/model/rich'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -11,6 +11,32 @@ function newsParts(text: string) {
   const [head, ...rest] = text.split('\n')
   return { head, sub: rest.join('\n').trim() }
 }
+
+function spaced(role: string) {
+  return role.length === 2 ? [...role].join(' ') : role
+}
+
+function Person({ role, value }: { role: string; value: string }) {
+  const [name, ...title] = value.split(' ')
+  return (
+    <>
+      {spaced(role)}: <strong>{name}</strong> {title.join(' ')}
+    </>
+  )
+}
+
+function HeaderLines({ block }: { block: HeaderBlock }) {
+  const { leader, speaker, speakerRole, rest } = headerPeople(block)
+  if (!leader && !speaker) return headerLine(block)
+  return (
+    <>
+      <Person role="사회" value={leader} /> · <Person role={speakerRole} value={speaker} />
+      {rest.trim() && `\n${rest.trim()}`}
+    </>
+  )
+}
+
+const WEEKDAY = /^[월화수목금토]요/
 
 export function BlockView({ block }: { block: Block }) {
   switch (block.type) {
@@ -64,14 +90,14 @@ export function BlockView({ block }: { block: Block }) {
           </div>
           {headerLine(block) && (
             <div data-part="header-lines" className={s.headerLines}>
-              {headerLine(block)}
+              <HeaderLines block={block} />
             </div>
           )}
         </div>
       )
     case 'order':
       return (
-        <div data-part="order" className={s.order}>
+        <div data-part="order" className={cn(s.order, !block.rows.some((row) => row.stand) && s.orderFlat)}>
           {block.rows.map((row) => (
             <div key={row.id} data-part="order-row" className={s.orderRow}>
               <span data-part="order-stand" className={s.stand} aria-label={row.stand ? '일어서서' : undefined}>
@@ -123,7 +149,7 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'roster':
       return (
-        <div>
+        <div className={cn(s.roster, block.boardId === 'volunteer' && s.volunteer)}>
           {block.label && (
             <div data-part="label" className={s.pill}>
               {block.label}
@@ -136,9 +162,9 @@ export function BlockView({ block }: { block: Block }) {
                   <td data-part="first-cell" className={s.roleCell}>
                     {row.role}
                   </td>
-                  <td>{row.d1}</td>
+                  <td className={s.dateCell}>{row.d1}</td>
                   <td>{row.p1}</td>
-                  <td>{row.d2}</td>
+                  <td className={s.dateCell}>{row.d2}</td>
                   <td>{row.p2}</td>
                 </tr>
               ))}
@@ -187,25 +213,47 @@ export function BlockView({ block }: { block: Block }) {
       )
     case 'schedule':
       return (
-        <div>
+        <div className={s.schedule}>
           {block.title && (
             <div data-part="label" className={s.pill}>
               {block.title}
             </div>
           )}
-          <table data-part="table" className={s.table}>
-            <tbody>
-              {block.rows.map((row) => (
-                <tr key={row.id} data-part="row">
-                  <td data-part="first-cell" className={s.roleCell}>
-                    {row.name}
-                  </td>
-                  <td>{row.time}</td>
-                  {block.rows.some((r) => r.place) && <td>{row.place}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className={s.scheduleBox}>
+            <table data-part="table" className={s.table}>
+              <tbody>
+                {block.rows.map((row, i) => (
+                  <tr
+                    key={row.id}
+                    data-part="row"
+                    className={cn(
+                      WEEKDAY.test(row.name) && i > 0 && !WEEKDAY.test(block.rows[i - 1].name) && s.weekday,
+                    )}
+                  >
+                    <td data-part="first-cell" className={s.roleCell}>
+                      {row.name}
+                    </td>
+                    <td>
+                      <span className={s.timeParts}>
+                        {row.time.split(' ').map((part, n) => (
+                          <span key={n}>{part} </span>
+                        ))}
+                      </span>
+                    </td>
+                    {block.rows.some((r) => r.place) && (
+                      <td className={s.placeCell}>
+                        {row.place && (
+                          <span className={s.place}>
+                            <span>{row.place}</span>
+                          </span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )
     case 'image': {

@@ -160,7 +160,7 @@ export function RowList<T extends { id: string }>({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-destructive size-11"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10 size-11"
                   aria-label={`${index + 1}번째 줄 지우기`}
                   onClick={() => onChange(removeItem(rows, index))}
                 >

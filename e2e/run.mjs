@@ -45,6 +45,14 @@ function assertNotInterrupted() {
   if (interruptedBy) throw new StepError('중단했어요.', 128 + constants.signals[interruptedBy])
 }
 
+function terminalClosed() {
+  return interruptedBy === 'SIGHUP'
+}
+
+function log(message) {
+  if (!terminalClosed()) console.log(`[e2e] ${message}`)
+}
+
 function spawnStep(command, args, options) {
   const step = spawn(command, args, { env, stdio: 'inherit', detached: true, ...options })
   const exit = once(step, 'exit').then(
@@ -56,7 +64,7 @@ function spawnStep(command, args, options) {
 
 async function run(name, command, args, options) {
   assertNotInterrupted()
-  console.log(`[e2e] ${name}`)
+  log(name)
   const { step, exit } = spawnStep(command, args, options)
   child = step
   const code = await exit
@@ -112,8 +120,9 @@ function prepareStack() {
 }
 
 async function removeStack() {
-  console.log('[e2e] E2E 스택 지우기')
-  const code = await spawnStep(join(BIN, 'supabase'), stopArgs(), { cwd: STACK }).exit
+  log('E2E 스택 지우기')
+  const stdio = terminalClosed() ? 'ignore' : 'inherit'
+  const code = await spawnStep(join(BIN, 'supabase'), stopArgs(), { cwd: STACK, stdio }).exit
   if (code !== 0) throw new StepError('E2E 스택을 지우지 못했어요.', code)
 }
 
@@ -127,7 +136,7 @@ async function test() {
 }
 
 function report(error) {
-  console.error(`[e2e] ${error instanceof Error ? error.message : error}`)
+  if (!terminalClosed()) console.error(`[e2e] ${error instanceof Error ? error.message : error}`)
 }
 
 async function main() {
@@ -150,8 +159,7 @@ async function main() {
   }
 }
 
-process.on('SIGINT', interrupt)
-process.on('SIGTERM', interrupt)
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, interrupt)
 
 try {
   await main()

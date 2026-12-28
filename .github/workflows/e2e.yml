@@ -26,6 +26,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: 새면 시험이 실패하는 가짜 환경 값 쓰기
+        run: |
+          cat > apps/web/.env.local <<'EOF'
+          VITE_SUPABASE_URL=https://e2e-blocked.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY=e2e-blocked-key
+          CRON_SECRET=e2e-blocked
+          VITE_E2E_UNKNOWN=e2e-blocked-new
+          EOF
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

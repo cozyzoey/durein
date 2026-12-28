@@ -12,7 +12,7 @@ pnpm exec supabase start
 pnpm dev
 ```
 
-`pnpm dev`는 비어 있는 로컬 DB에 연결된다. 아래 기능을 쓸 때만 `apps/web/.env`에 값을 넣는다.
+`pnpm dev`는 가짜 예시(`supabase/seed.sql`)가 든 로컬 DB에 연결된다. 아래 기능을 쓸 때만 `apps/web/.env`에 값을 넣는다.
 
 | 기능            | 변수                                       |
 | --------------- | ------------------------------------------ |
@@ -61,9 +61,18 @@ pnpm dev
    ```
 
 5. PR 설명에 해당하는 `영향받는 메뉴:`와 `삭제 이유:`를 채운다.
-6. 관리자는 검사가 통과한 PR만 병합한다. GitHub은 실패한 PR의 병합을 막지 않는다. 병합하면 CI가 운영 DB를 백업하고 적용한다.
+6. 관리자는 검사가 통과한 PR만 병합한다. GitHub은 실패한 PR의 병합을 막지 않는다. 병합하면 CI가 운영 DB를 백업하고 적용하며, 개발용 DB에도 적용한다.
 
 다른 DB 변경이 먼저 병합되면 `main`을 병합하고, 내 파일의 번호를 더 크게 바꾼 뒤 3번부터 다시 한다.
+
+## 미리보기
+
+PR의 Vercel 미리보기는 운영 DB가 아니라 개발용 DB(Supabase 프로젝트 `durein-dev`)를 쓴다.
+
+- 병합 전의 표 변경은 개발용 DB에 없다. 표를 바꾸는 PR은 로컬에서 확인한다.
+- 자료는 `supabase/seed.sql`의 가짜 예시다. 실명과 운영 자료를 넣지 않는다.
+- 로그인 메일은 Supabase 조직 멤버의 이메일로만 온다.
+- 일주일쯤 쓰지 않으면 멈춘다. Supabase 대시보드에서 `durein-dev`의 Resume project를 누른다.
 
 ## 운영 설정
 
@@ -78,10 +87,12 @@ pnpm dev
 | Vercel                   | `VERCEL_AUTOMATION_BYPASS_SECRET` | Deployment Protection을 켰을 때 PDF 생성용 |
 | GitHub Actions Secrets   | `SUPABASE_DB_URL`                 | Session pooler 주소(비밀번호 포함)         |
 | GitHub Actions Secrets   | `SUPABASE_SERVICE_ROLE_KEY`       | 백업 업로드용                              |
+| GitHub Actions Secrets   | `DEV_SUPABASE_DB_URL`             | 개발용 DB의 Session pooler 주소            |
 | GitHub Actions Variables | `SUPABASE_URL`                    | Supabase 주소                              |
 | GitHub Actions Variables | `DB_APPLY`                        | `on`일 때만 운영 DB에 적용한다             |
 
+- Vercel의 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`는 Production에 운영 값, Preview에 `durein-dev` 값을 넣는다. `SUPABASE_SERVICE_ROLE_KEY`는 Production에만 넣는다.
 - DB 백업은 비공개 Storage 버킷 `db-backups`에 있다. 실명이 있으므로 GitHub에 올리지 않는다.
-- Supabase Auth의 Site URL은 배포 주소, Redirect URL은 `https://<배포 주소>/auth/callback`이다.
+- Supabase Auth의 Site URL은 배포 주소, Redirect URL은 `https://<배포 주소>/auth/callback`이다. `durein-dev`의 Redirect URL은 `https://durein-*-zoey-kims-projects.vercel.app/**`이다.
 - Supabase Magic Link 메일 본문에는 `{{ .Token }}`과 `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/me` 링크를 넣는다.
 - 첫 데이터는 `people` 표가 비어 있을 때만 넣는다. `node scripts/build-seed.mts <섬김표-csv-폴더> <봉사표-csv-폴더> seed-private/seed.sql`로 만든 SQL을 실행한다.

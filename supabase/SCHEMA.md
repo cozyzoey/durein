@@ -22,6 +22,10 @@
 - [module_members](#module_members): [공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다
 - [people](#people): [공용] 교인. 이름과 직분
 - [people_private](#people_private): [공용] 교인 연락처와 메모. 편집자만 읽는다
+- [prayer_members](#prayer_members): [기도제목] 기도제목을 올리는 청년부 사람. people과 연결하지 않는다
+- [prayer_requests](#prayer_requests): [기도제목] 주차별 기도제목. week_start는 일요일이고, 다음 주로 넘어온 글은 series_id가 같다
+- [prayer_rollovers](#prayer_rollovers): [기도제목] 지난주 글을 이번 주로 가져온 기록. prayer_ensure_member_week만 쓴다
+- [prayer_teams](#prayer_teams): [기도제목] 청년부 팀. SQL로만 바꾼다
 - [profiles](#profiles): [공용] 로그인 계정과 권한. people과 연결된다
 - [roster_cron_runs](#roster_cron_runs): [섬김표·봉사표] 매주 자동 배정의 실행 기록
 - [rule_assist_calls](#rule_assist_calls): [섬김표·봉사표] 배정 규칙 도우미의 사용량
@@ -334,6 +338,64 @@
 
 권한 규칙: people_private editors (all)
 
+### prayer_members
+
+[기도제목] 기도제목을 올리는 청년부 사람. people과 연결하지 않는다
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| id | uuid | 필수 |  |
+| name | character varying(50) | 필수 |  |
+| position | prayer_position |  |  |
+| team_id | uuid |  | prayer_teams |
+| created_at | timestamp with time zone |  |  |
+| updated_at | timestamp with time zone |  |  |
+
+권한 규칙: prayer_members insert (insert), prayer_members readable (select)
+
+### prayer_requests
+
+[기도제목] 주차별 기도제목. week_start는 일요일이고, 다음 주로 넘어온 글은 series_id가 같다
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| id | uuid | 필수 |  |
+| member_id | uuid | 필수 | prayer_members |
+| content | text | 필수 |  |
+| display_order | integer | 필수 |  |
+| week_start | date | 필수 |  |
+| answered_at | timestamp with time zone |  |  |
+| series_id | uuid | 필수 |  |
+| created_at | timestamp with time zone |  |  |
+| updated_at | timestamp with time zone |  |  |
+
+권한 규칙: prayer_requests delete (delete), prayer_requests insert (insert), prayer_requests readable (select), prayer_requests update (update)
+
+### prayer_rollovers
+
+[기도제목] 지난주 글을 이번 주로 가져온 기록. prayer_ensure_member_week만 쓴다
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| week_start | date | 필수 |  |
+| member_id | uuid | 필수 | prayer_members |
+| created_at | timestamp with time zone |  |  |
+
+권한 규칙: 없음
+
+### prayer_teams
+
+[기도제목] 청년부 팀. SQL로만 바꾼다
+
+| 칸 | 형식 | 필수 | 참조 |
+| --- | --- | --- | --- |
+| id | uuid | 필수 |  |
+| name | character varying(50) | 필수 |  |
+| display_order | integer | 필수 |  |
+| created_at | timestamp with time zone |  |  |
+
+권한 규칙: prayer_teams readable (select)
+
 ### profiles
 
 [공용] 로그인 계정과 권한. people과 연결된다
@@ -488,6 +550,7 @@
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_editor()` → `boolean`
+- `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`
 - `revert_assignment_change(p_change_id bigint)` → `uuid`
 - `save_bulletin_draft(p_bulletin_id uuid, p_doc jsonb, p_base_revision integer)` → `integer`

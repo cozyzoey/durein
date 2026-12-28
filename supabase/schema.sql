@@ -33,6 +33,16 @@ CREATE TYPE "public"."app_role" AS ENUM (
 ALTER TYPE "public"."app_role" OWNER TO "postgres";
 
 
+CREATE TYPE "public"."prayer_position" AS ENUM (
+    'director',
+    'team_leader',
+    'team_member'
+);
+
+
+ALTER TYPE "public"."prayer_position" OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -271,6 +281,52 @@ $$;
 
 
 ALTER FUNCTION "public"."log_assignment_change"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_claimed integer;
+begin
+  if p_week_start is null or extract(dow from p_week_start) <> 0 then
+    raise exception '주차 시작일은 일요일이어야 합니다: %', p_week_start
+      using errcode = 'invalid_parameter_value';
+  end if;
+
+  if p_member_id is null then
+    return;
+  end if;
+
+  insert into public.prayer_rollovers (week_start, member_id)
+  values (p_week_start, p_member_id)
+  on conflict (week_start, member_id) do nothing;
+
+  get diagnostics v_claimed = row_count;
+  if v_claimed = 0 then
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.prayer_requests
+    where member_id = p_member_id and week_start = p_week_start
+  ) then
+    return;
+  end if;
+
+  insert into public.prayer_requests (member_id, content, display_order, series_id, week_start)
+  select member_id, content, display_order, series_id, p_week_start
+  from public.prayer_requests
+  where week_start = p_week_start - 7
+    and member_id = p_member_id
+    and answered_at is null
+  on conflict (series_id, week_start) do nothing;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") RETURNS "uuid"
@@ -885,6 +941,72 @@ COMMENT ON TABLE "public"."people_private" IS '[공용] 교인 연락처와 메�
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."prayer_members" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "name" character varying(50) NOT NULL,
+    "position" "public"."prayer_position" DEFAULT 'team_member'::"public"."prayer_position",
+    "team_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."prayer_members" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."prayer_members" IS '[기도제목] 기도제목을 올리는 청년부 사람. people과 연결하지 않는다';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."prayer_requests" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "member_id" "uuid" NOT NULL,
+    "content" "text" NOT NULL,
+    "display_order" integer DEFAULT 0 NOT NULL,
+    "week_start" "date" NOT NULL,
+    "answered_at" timestamp with time zone,
+    "series_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."prayer_requests" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."prayer_requests" IS '[기도제목] 주차별 기도제목. week_start는 일요일이고, 다음 주로 넘어온 글은 series_id가 같다';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."prayer_rollovers" (
+    "week_start" "date" NOT NULL,
+    "member_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."prayer_rollovers" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."prayer_rollovers" IS '[기도제목] 지난주 글을 이번 주로 가져온 기록. prayer_ensure_member_week만 쓴다';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."prayer_teams" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "name" character varying(50) NOT NULL,
+    "display_order" integer DEFAULT 0 NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"()
+);
+
+
+ALTER TABLE "public"."prayer_teams" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."prayer_teams" IS '[기도제목] 청년부 팀. SQL로만 바꾼다';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "id" "uuid" NOT NULL,
     "display_name" "text" DEFAULT ''::"text" NOT NULL,
@@ -1157,6 +1279,31 @@ ALTER TABLE ONLY "public"."people_private"
 
 
 
+ALTER TABLE ONLY "public"."prayer_members"
+    ADD CONSTRAINT "prayer_members_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."prayer_requests"
+    ADD CONSTRAINT "prayer_requests_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."prayer_rollovers"
+    ADD CONSTRAINT "prayer_rollovers_pkey" PRIMARY KEY ("week_start", "member_id");
+
+
+
+ALTER TABLE ONLY "public"."prayer_teams"
+    ADD CONSTRAINT "prayer_teams_name_key" UNIQUE ("name");
+
+
+
+ALTER TABLE ONLY "public"."prayer_teams"
+    ADD CONSTRAINT "prayer_teams_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_pkey" PRIMARY KEY ("id");
 
@@ -1322,6 +1469,30 @@ CREATE INDEX "module_members_created_by_idx" ON "public"."module_members" USING 
 
 
 CREATE INDEX "people_name_idx" ON "public"."people" USING "btree" ("name");
+
+
+
+CREATE INDEX "prayer_members_name_idx" ON "public"."prayer_members" USING "btree" ("name");
+
+
+
+CREATE INDEX "prayer_members_team_id_idx" ON "public"."prayer_members" USING "btree" ("team_id");
+
+
+
+CREATE INDEX "prayer_requests_member_id_idx" ON "public"."prayer_requests" USING "btree" ("member_id");
+
+
+
+CREATE UNIQUE INDEX "prayer_requests_series_week_idx" ON "public"."prayer_requests" USING "btree" ("series_id", "week_start");
+
+
+
+CREATE INDEX "prayer_requests_week_start_idx" ON "public"."prayer_requests" USING "btree" ("week_start");
+
+
+
+CREATE INDEX "prayer_rollovers_member_id_idx" ON "public"."prayer_rollovers" USING "btree" ("member_id");
 
 
 
@@ -1508,6 +1679,21 @@ ALTER TABLE ONLY "public"."module_members"
 
 ALTER TABLE ONLY "public"."people_private"
     ADD CONSTRAINT "people_private_person_id_fkey" FOREIGN KEY ("person_id") REFERENCES "public"."people"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."prayer_members"
+    ADD CONSTRAINT "prayer_members_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."prayer_teams"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."prayer_requests"
+    ADD CONSTRAINT "prayer_requests_member_id_fkey" FOREIGN KEY ("member_id") REFERENCES "public"."prayer_members"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."prayer_rollovers"
+    ADD CONSTRAINT "prayer_rollovers_member_id_fkey" FOREIGN KEY ("member_id") REFERENCES "public"."prayer_members"("id") ON DELETE CASCADE;
 
 
 
@@ -1763,6 +1949,46 @@ CREATE POLICY "people_private editors" ON "public"."people_private" TO "authenti
 
 
 
+ALTER TABLE "public"."prayer_members" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "prayer_members insert" ON "public"."prayer_members" FOR INSERT TO "authenticated", "anon" WITH CHECK (true);
+
+
+
+CREATE POLICY "prayer_members readable" ON "public"."prayer_members" FOR SELECT TO "authenticated", "anon" USING (true);
+
+
+
+ALTER TABLE "public"."prayer_requests" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "prayer_requests delete" ON "public"."prayer_requests" FOR DELETE TO "authenticated", "anon" USING (true);
+
+
+
+CREATE POLICY "prayer_requests insert" ON "public"."prayer_requests" FOR INSERT TO "authenticated", "anon" WITH CHECK (true);
+
+
+
+CREATE POLICY "prayer_requests readable" ON "public"."prayer_requests" FOR SELECT TO "authenticated", "anon" USING (true);
+
+
+
+CREATE POLICY "prayer_requests update" ON "public"."prayer_requests" FOR UPDATE TO "authenticated", "anon" USING (true) WITH CHECK (true);
+
+
+
+ALTER TABLE "public"."prayer_rollovers" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."prayer_teams" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "prayer_teams readable" ON "public"."prayer_teams" FOR SELECT TO "authenticated", "anon" USING (true);
+
+
+
 ALTER TABLE "public"."profiles" ENABLE ROW LEVEL SECURITY;
 
 
@@ -1961,6 +2187,13 @@ GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "service_role";
+GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") TO "service_role";
@@ -2128,6 +2361,28 @@ GRANT ALL ON TABLE "public"."people" TO "service_role";
 GRANT ALL ON TABLE "public"."people_private" TO "anon";
 GRANT ALL ON TABLE "public"."people_private" TO "authenticated";
 GRANT ALL ON TABLE "public"."people_private" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."prayer_members" TO "service_role";
+GRANT SELECT,INSERT ON TABLE "public"."prayer_members" TO "anon";
+GRANT SELECT,INSERT ON TABLE "public"."prayer_members" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."prayer_requests" TO "service_role";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."prayer_requests" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."prayer_requests" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."prayer_rollovers" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."prayer_teams" TO "service_role";
+GRANT SELECT ON TABLE "public"."prayer_teams" TO "anon";
+GRANT SELECT ON TABLE "public"."prayer_teams" TO "authenticated";
 
 
 

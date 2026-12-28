@@ -60,9 +60,16 @@
 
 .block {
   break-inside: avoid;
+  border-style: none;
+}
+
+.textBlock {
+  margin-right: 1mm;
+  margin-left: 1mm;
 }
 
 .frame {
+  border-style: none;
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -231,7 +238,6 @@
 }
 
 .print .text {
-  margin: 0 1mm;
   line-height: calc(1.6 * var(--leading, 1));
 }
 
@@ -353,11 +359,11 @@
 }
 
 .print .roster .roleCell {
-  width: 35.4%;
+  width: min(14.1em, calc(var(--role-chars) * 1.2em + 1.2em));
 }
 
 .print .volunteer .roleCell {
-  width: 26.3%;
+  width: min(9.4em, calc(var(--role-chars) * 1.2em + 1.2em));
 }
 
 .print .volunteer .dateCell {
@@ -393,8 +399,9 @@
 
 .print .schedule .table .roleCell {
   width: 7em;
-  padding: 0 0.54em 0 0.28em;
-  border-right: 0.2mm dotted var(--ink);
+  padding-right: 0.54em;
+  padding-left: 0.28em;
+  border-right: 0.2mm dotted #a3a3a3;
 }
 
 .print .schedule tr:first-child td {
@@ -411,7 +418,7 @@
 
 .print .schedule .weekday td {
   padding-top: 0.36em;
-  border-top: var(--rule);
+  border-top: 0.2mm dotted #a3a3a3;
 }
 
 .print .timeParts {

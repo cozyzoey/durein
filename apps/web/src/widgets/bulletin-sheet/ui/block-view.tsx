@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { parseVerseLines } from '@/entities/bulletin/model/verses'
 import type { Block, HeaderBlock } from '@/entities/bulletin/model/types'
 import { headerLine, headerPeople } from '@/entities/bulletin/model/header'
@@ -155,7 +157,11 @@ export function BlockView({ block }: { block: Block }) {
               {block.label}
             </div>
           )}
-          <table data-part="table" className={s.table}>
+          <table
+            data-part="table"
+            className={s.table}
+            style={{ '--role-chars': Math.max(3, ...block.rows.map((row) => row.role.length)) } as CSSProperties}
+          >
             <tbody>
               {block.rows.map((row) => (
                 <tr key={row.id} data-part="row">

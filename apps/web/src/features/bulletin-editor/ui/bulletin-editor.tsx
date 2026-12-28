@@ -255,7 +255,7 @@ export function BulletinEditor({
           aria-label="입력"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
         >
-          <div className="mx-auto flex max-w-3xl flex-col gap-20 px-4 pt-8 lg:px-10">
+          <div className="mx-auto flex max-w-3xl flex-col gap-12 px-4 lg:px-10">
             {PANEL_KEYS.map((panel) => (
               <PanelForm
                 key={panel}

@@ -65,6 +65,10 @@ function canSwitchKind(block: Block, panel: PanelKey) {
 
 export type FormFocus = { id: string; at: number } | null
 
+function sideOfPanel(panel: PanelKey) {
+  return SIDES.find((x) => (x.panels as readonly PanelKey[]).includes(panel))?.key
+}
+
 function sideLabel(panel: PanelKey) {
   const side = SIDES.find((x) => (x.panels as readonly PanelKey[]).includes(panel))
   return side?.label ?? ''
@@ -98,9 +102,21 @@ export function PanelForm({
   const over = fill > 100
   return (
     <section aria-label={PANEL_LABELS[panel]} className="flex flex-col">
-      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-neutral-900 px-4 pt-8 pb-4 lg:-mx-10 lg:px-10">
+      <div
+        className={cn(
+          'sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-5 lg:-mx-10 lg:px-10',
+          sideOfPanel(panel) === 'outside' ? 'bg-amber-50' : 'bg-sky-50',
+        )}
+      >
         <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
-        <span className="text-muted-foreground text-base">{sideLabel(panel)}</span>
+        <span
+          className={cn(
+            'rounded-md px-2 py-0.5 text-base font-semibold',
+            sideOfPanel(panel) === 'outside' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900',
+          )}
+        >
+          {sideLabel(panel)}
+        </span>
         {(over || issueCount > 0) && (
           <span className="text-destructive ml-auto text-base font-semibold">
             {over ? '인쇄면이 넘쳐요' : `확인할 칸 ${issueCount}개`}

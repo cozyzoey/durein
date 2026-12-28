@@ -25,6 +25,7 @@ import {
 } from '@durein/ui/dropdown-menu'
 
 import { AddBlockMenu } from './add-block-menu'
+import { DragHandle, SortableList, sortableStyle, useSortableItem } from './sortable'
 import { BlockEditor } from './editors/block-editor'
 
 export type BlockActions = {
@@ -63,6 +64,7 @@ export function PanelForm({
   issueCount,
   focus,
   onAdd,
+  onReorder,
   actionsFor,
   rosterDate,
   imageFolder,
@@ -73,6 +75,7 @@ export function PanelForm({
   issueCount: number
   focus: FormFocus
   onAdd: (type: BlockType) => void
+  onReorder: (activeId: string, overId: string) => void
   actionsFor: (block: Block) => BlockActions
   rosterDate?: string
   imageFolder: string
@@ -81,34 +84,36 @@ export function PanelForm({
   const flows = visible.filter((b) => !b.frame)
   const over = fill > 100
   return (
-    <section aria-label={PANEL_LABELS[panel]} className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-2 px-1">
-        <h2 className="text-xl font-bold">{PANEL_LABELS[panel]}</h2>
-        <span
-          className={cn('text-base', over || issueCount ? 'text-destructive font-semibold' : 'text-muted-foreground')}
-        >
-          {over ? '인쇄면이 넘쳐요' : issueCount ? `확인할 칸 ${issueCount}개` : `인쇄면 ${fill}% 사용`}
-        </span>
+    <section aria-label={PANEL_LABELS[panel]} className="flex flex-col gap-12">
+      <div className="-mb-4 flex items-baseline justify-between gap-2">
+        <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
+        {(over || issueCount > 0) && (
+          <span className="text-destructive text-base font-semibold">
+            {over ? '인쇄면이 넘쳐요' : `확인할 칸 ${issueCount}개`}
+          </span>
+        )}
       </div>
-      {visible.map((block) => (
-        <BlockSection
-          key={block.id}
-          block={block}
-          panel={panel}
-          first={flows[0]?.id === block.id}
-          last={flows.at(-1)?.id === block.id}
-          focusAt={focus?.id === block.id ? focus.at : 0}
-          actions={actionsFor(block)}
-          rosterDate={rosterDate}
-          imageFolder={imageFolder}
-        />
-      ))}
+      <SortableList ids={visible.map((b) => b.id)} onMove={(from, to) => onReorder(visible[from].id, visible[to].id)}>
+        {visible.map((block) => (
+          <BlockSection
+            key={block.id}
+            block={block}
+            panel={panel}
+            first={flows[0]?.id === block.id}
+            last={flows.at(-1)?.id === block.id}
+            focusAt={focus?.id === block.id ? focus.at : 0}
+            actions={actionsFor(block)}
+            rosterDate={rosterDate}
+            imageFolder={imageFolder}
+          />
+        ))}
+      </SortableList>
       <AddBlockMenu
         onPick={onAdd}
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground h-12 rounded-2xl border-2 border-dashed bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground h-12 rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -137,7 +142,11 @@ function BlockSection({
   rosterDate?: string
   imageFolder: string
 }) {
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLElement | null>(null)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortableItem(
+    block.id,
+    !!block.frame,
+  )
   const fixed = !!block.frame
   const switchable = canSwitchKind(block, panel)
   const title = switchable ? '예배 순서' : (FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type])
@@ -156,21 +165,32 @@ function BlockSection({
 
   return (
     <section
-      ref={ref}
+      ref={(node) => {
+        ref.current = node
+        setNodeRef(node)
+      }}
+      style={sortableStyle(transform, transition)}
       aria-label={title}
       data-form-block={block.id}
-      className="card @container scroll-mt-20 p-4 sm:p-5"
+      className={cn('@container relative scroll-mt-20 rounded-2xl', isDragging && 'bg-background z-10 shadow-xl')}
     >
-      <header className="mb-4 flex items-center gap-2">
+      <header className="mb-5 flex items-center gap-1">
+        {fixed ? (
+          <span className="text-muted-foreground flex size-11 shrink-0 items-center justify-center" title="고정 위치">
+            <Pin className="size-5" />
+          </span>
+        ) : (
+          <DragHandle ref={setActivatorNodeRef} label={title} className="-ml-2" {...attributes} {...listeners} />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="truncate text-lg font-bold">{title}</h3>
+          <h3 className="truncate text-xl font-bold">{title}</h3>
           {(detail || fixed) && (
             <span className="text-muted-foreground flex items-center gap-1.5 text-base">
               {detail}
               {fixed && (
                 <>
                   {detail && <span aria-hidden>·</span>}
-                  <Pin className="size-4" /> 고정 위치
+                  고정 위치
                 </>
               )}
             </span>

@@ -56,7 +56,10 @@ export function RosterEditor({
           onChange={(v) => onChange({ ...block, label: v })}
         />
         <Select value={boardId} onValueChange={(v) => onChange({ ...block, boardId: v as BoardId })}>
-          <SelectTrigger className="bg-card w-32 rounded-xl text-base data-[size=default]:h-12" aria-label="불러올 표">
+          <SelectTrigger
+            className="bg-muted/70 w-32 rounded-xl border-transparent text-base shadow-none data-[size=default]:h-12"
+            aria-label="불러올 표"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

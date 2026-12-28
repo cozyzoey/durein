@@ -1,5 +1,6 @@
 import { parseVerseLines } from '@/entities/bulletin/model/verses'
 import type { Block } from '@/entities/bulletin/model/types'
+import { headerLine } from '@/entities/bulletin/model/header'
 import { safeImageSrc } from '@/entities/bulletin/model/rich'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -35,7 +36,7 @@ export function BlockView({ block }: { block: Block }) {
             <span className={s.headerTitle}>{block.title}</span>
             {block.time && <span className={s.headerTime}>{block.time}</span>}
           </div>
-          {block.lines.trim() && <div className={s.headerLines}>{block.lines}</div>}
+          {headerLine(block) && <div className={s.headerLines}>{headerLine(block)}</div>}
         </div>
       )
     case 'order':

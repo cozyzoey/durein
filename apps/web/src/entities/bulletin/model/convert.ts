@@ -1,5 +1,6 @@
 import type { JsonValue } from '@/shared/lib/json'
 
+import { headerLine } from './header'
 import { newId } from './ids'
 import type { Block, OrderBlock, OrderRow, RichNode, TextBlock } from './types'
 
@@ -51,7 +52,7 @@ function contentOf(block: Block): RichNode[] | null {
           [300, 200],
           { lines: 'none', box: 'none' },
         ),
-        ...(block.lines.trim() ? lines(block.lines, undefined, MUTED) : []),
+        ...(headerLine(block) ? lines(headerLine(block), undefined, MUTED) : []),
         { type: 'horizontalRule' },
       ]
     case 'order':

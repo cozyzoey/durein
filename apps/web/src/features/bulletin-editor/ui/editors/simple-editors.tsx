@@ -8,6 +8,7 @@ import type {
   ScheduleBlock,
   ScheduleRow,
 } from '@/entities/bulletin/model/types'
+import { type HeaderPeople, headerPeople, withHeaderPeople } from '@/entities/bulletin/model/header'
 import { ChoiceTabs } from '@durein/ui/choice-tabs'
 
 import { AreaField, type RowColumn, RowList, TextField } from './fields'
@@ -77,19 +78,46 @@ export function ReservedEditor({ block, onChange }: { block: ReservedBlock; onCh
 }
 
 export function HeaderEditor({ block, onChange }: { block: HeaderBlock; onChange: (b: HeaderBlock) => void }) {
+  const people = headerPeople(block)
+
+  function setPeople(patch: Partial<HeaderPeople>) {
+    onChange(withHeaderPeople(block, { ...people, ...patch }))
+  }
+
   return (
     <div className="grid gap-5 @lg:grid-cols-2">
       <TextField label="제목" value={block.title} onChange={(v) => onChange({ ...block, title: v })} />
       <TextField label="시간" value={block.time} onChange={(v) => onChange({ ...block, time: v })} />
-      <div className="@lg:col-span-2">
-        <AreaField
-          label="사회·설교 줄"
-          value={block.lines}
-          onChange={(v) => onChange({ ...block, lines: v })}
-          rows={2}
-          placeholder="사회 홍길동 집사 · 설교 김목사 목사"
+      <TextField
+        label="사회자"
+        value={people.leader}
+        placeholder="○○○ 집사"
+        onChange={(v) => setPeople({ leader: v })}
+      />
+      <div className="flex gap-2">
+        <TextField
+          className="w-24 shrink-0"
+          label="구분"
+          value={people.speakerRole}
+          placeholder="설교"
+          onChange={(v) => setPeople({ speakerRole: v })}
+        />
+        <TextField
+          className="min-w-0 flex-1"
+          label={`${people.speakerRole || '설교'}자`}
+          value={people.speaker}
+          placeholder="○○○ 목사"
+          onChange={(v) => setPeople({ speaker: v })}
         />
       </div>
+      <AreaField
+        className="@lg:col-span-2"
+        label="추가 줄 (선택)"
+        value={people.rest}
+        onChange={(v) => setPeople({ rest: v })}
+        rows={2}
+        placeholder="찬양 인도, 기도 등 더 적을 내용"
+      />
     </div>
   )
 }

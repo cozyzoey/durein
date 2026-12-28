@@ -14,9 +14,13 @@ import { Input } from '@durein/ui/input'
 import { Label } from '@durein/ui/label'
 import { Textarea } from '@durein/ui/textarea'
 
-import { insertItem, moveItem, removeItem } from '../../model/list'
+import { arrayMove } from '@dnd-kit/sortable'
 
-export const FIELD = 'bg-card h-12 rounded-xl px-3.5 text-base md:text-base'
+import { insertItem, moveItem, removeItem } from '../../model/list'
+import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
+
+export const FIELD =
+  'h-12 rounded-xl bg-muted/70 border-transparent shadow-none hover:bg-muted focus-visible:bg-background px-3.5 text-base md:text-base'
 
 export function TextField({
   label,
@@ -78,7 +82,7 @@ export function AreaField({
         placeholder={placeholder}
         onPaste={onPaste}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
+        className="bg-muted/70 hover:bg-muted focus-visible:bg-background rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
       />
     </div>
   )
@@ -128,42 +132,76 @@ export function RowList<T extends { id: string }>({
 
   return (
     <div ref={listRef} className="@container flex flex-col gap-3" style={style}>
-      <div className={cn(grid, 'px-0.5 @max-xl:hidden')} aria-hidden>
-        {columns.map((column) => (
-          <span key={column.key} className="text-muted-foreground text-base font-semibold">
-            {column.kind === 'toggle' ? '' : column.label}
-          </span>
-        ))}
-      </div>
-      {rows.map((row, index) => (
-        <div
-          key={row.id}
-          data-row-index={index}
-          className={cn(grid, 'items-start @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0')}
-        >
+      <div className="flex gap-1 @max-xl:hidden" aria-hidden>
+        <span className="w-11 shrink-0" />
+        <div className={cn(grid, 'flex-1 px-0.5')}>
           {columns.map((column) => (
-            <div key={column.key} className={cn(column.narrow, WIDE_RESET)}>
-              <RowCell
-                column={column}
-                value={row[column.key]}
-                onChange={(value) => onChange(rows.map((r, i) => (i === index ? { ...r, [column.key]: value } : r)))}
-                onEnter={() => add(index + 1)}
-              />
-            </div>
+            <span key={column.key} className="text-muted-foreground text-base font-semibold">
+              {column.kind === 'toggle' ? '' : column.label}
+            </span>
           ))}
-          <div className={cn('col-start-3 row-start-1', WIDE_RESET)}>
-            <RowMenu
-              canUp={index > 0}
-              canDown={index < rows.length - 1}
-              onUp={() => onChange(moveItem(rows, index, -1))}
-              onDown={() => onChange(moveItem(rows, index, 1))}
-              onInsert={() => add(index + 1)}
-              onRemove={() => onChange(removeItem(rows, index))}
-            />
-          </div>
         </div>
-      ))}
+      </div>
+      <SortableList ids={rows.map((row) => row.id)} onMove={(from, to) => onChange(arrayMove(rows, from, to))}>
+        {rows.map((row, index) => (
+          <SortableRow key={row.id} id={row.id} index={index} label={`${index + 1}번째 줄`}>
+            <div className={cn(grid, 'min-w-0 flex-1 items-start')}>
+              {columns.map((column) => (
+                <div key={column.key} className={cn(column.narrow, WIDE_RESET)}>
+                  <RowCell
+                    column={column}
+                    value={row[column.key]}
+                    onChange={(value) =>
+                      onChange(rows.map((r, i) => (i === index ? { ...r, [column.key]: value } : r)))
+                    }
+                    onEnter={() => add(index + 1)}
+                  />
+                </div>
+              ))}
+              <div className={cn('col-start-3 row-start-1', WIDE_RESET)}>
+                <RowMenu
+                  canUp={index > 0}
+                  canDown={index < rows.length - 1}
+                  onUp={() => onChange(moveItem(rows, index, -1))}
+                  onDown={() => onChange(moveItem(rows, index, 1))}
+                  onInsert={() => add(index + 1)}
+                  onRemove={() => onChange(removeItem(rows, index))}
+                />
+              </div>
+            </div>
+          </SortableRow>
+        ))}
+      </SortableList>
       <AddButton onClick={() => add(rows.length)}>{addLabel}</AddButton>
+    </div>
+  )
+}
+
+function SortableRow({
+  id,
+  index,
+  label,
+  children,
+}: {
+  id: string
+  index: number
+  label: string
+  children: ReactNode
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortableItem(id)
+  return (
+    <div
+      ref={setNodeRef}
+      style={sortableStyle(transform, transition)}
+      data-row-index={index}
+      className={cn(
+        'relative flex items-start gap-1 rounded-xl @max-xl:border-b @max-xl:border-neutral-200 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
+        isDragging && 'bg-background z-10 shadow-lg',
+      )}
+    >
+      <DragHandle ref={setActivatorNodeRef} label={label} className="mt-0.5" {...attributes} {...listeners} />
+      {children}
     </div>
   )
 }
@@ -188,7 +226,9 @@ function RowCell<T>({
         onClick={() => onChange(!on)}
         className={cn(
           'h-12 w-full rounded-xl border text-base font-semibold transition-colors',
-          on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground',
+          on
+            ? 'bg-primary text-primary-foreground border-primary'
+            : 'bg-muted/70 text-muted-foreground border-transparent',
         )}
       >
         {column.label}
@@ -204,7 +244,7 @@ function RowCell<T>({
         placeholder={column.placeholder ?? column.label}
         aria-label={column.label}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card min-h-12 rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
+        className="bg-muted/70 hover:bg-muted focus-visible:bg-background min-h-12 rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
       />
     )
   }
@@ -269,7 +309,7 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
     <Button
       type="button"
       variant="outline"
-      className="text-muted-foreground h-12 w-full rounded-xl border-dashed bg-transparent text-base font-semibold shadow-none"
+      className="text-muted-foreground h-12 w-full rounded-xl border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
       onClick={onClick}
     >
       <Plus /> {children}

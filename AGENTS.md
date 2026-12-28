@@ -1,6 +1,6 @@
 # 두레인 개발 규칙
 
-두레교회 주보 편집기, 섬김표, 봉사표 웹앱. 지침은 이 파일과 `.agents/skills/`에서만 고친다. `CLAUDE.md`는 이 파일을 불러오기만 한다.
+두레교회 주보 편집기, 섬김표, 봉사표 웹앱. `CLAUDE.md`는 이 파일을 불러오기만 하므로 고치지 않는다.
 
 - 최신 베스트 프랙티스를 우선한다.
 - 모바일 화면을 먼저 만들고, 데스크톱에서도 모든 기능이 되게 한다.
@@ -20,7 +20,6 @@
 | `apps/web`의 로더, 서버 함수, API 라우트, 폼, 로그인 상태 | [web-server](.agents/skills/web-server/SKILL.md)   |
 | 주보 문서 스키마, 읽기, 화면, 인쇄면                      | [bulletin](.agents/skills/bulletin/SKILL.md)       |
 | 표와 칸 확인                                              | [SCHEMA.md](supabase/SCHEMA.md)                    |
-| DB 스키마 변경                                            | [README DB 변경](README.md#db-변경)                |
 
 ## 구조
 
@@ -31,7 +30,7 @@
 
 패키지에서 쓰는 라이브러리는 그 패키지의 `package.json`에 적는다(`pnpm --filter <패키지> add <이름>`). 여러 패키지가 함께 쓰는 버전은 `pnpm-workspace.yaml`의 `catalog`에 있고 `catalog:`로 적는다. 다른 패키지는 상대 경로가 아니라 패키지 이름으로 가져온다.
 
-`apps/web/src`는 FSD(Feature-Sliced Design)를 따른다. 위 계층부터 적는다.
+`apps/web/src`는 FSD(Feature-Sliced Design)를 따른다. 아래 목록은 위 계층부터 아래 계층 순서다.
 
 - `app/`: 파일 기반 라우트(`routes/`)와 앱 설정
 - `widgets/`: 큰 UI 블록

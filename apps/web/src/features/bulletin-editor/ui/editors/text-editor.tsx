@@ -163,7 +163,7 @@ export function TextEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-lg border border-neutral-200">
+      <div className="overflow-hidden rounded-[6px] border border-neutral-200">
         {editor && (
           <div
             role="toolbar"

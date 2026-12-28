@@ -255,7 +255,7 @@ export function BulletinEditor({
           aria-label="입력"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-24', view !== 'form' && 'max-lg:hidden')}
         >
-          <div className="mx-auto flex max-w-3xl flex-col gap-12 px-4 lg:px-10">
+          <div className="flex flex-col gap-12 px-4 lg:px-10">
             {PANEL_KEYS.map((panel) => (
               <PanelForm
                 key={panel}
@@ -265,11 +265,6 @@ export function BulletinEditor({
                 issueCount={Object.keys(issues[panel]).length}
                 focus={focus}
                 onAdd={(type) => addBlock(panel, doc.panels[panel].filter((b) => !b.frame).length, type)}
-                onReorder={(activeId, overId) =>
-                  setDoc((d) =>
-                    moveBlock(d, activeId, { panel, index: d.panels[panel].findIndex((b) => b.id === overId) }),
-                  )
-                }
                 actionsFor={actionsFor}
                 rosterDate={rosterDate}
                 imageFolder={imageFolder}
@@ -349,6 +344,7 @@ export function BulletinEditor({
                 blocks={doc.panels[panel]}
                 scale={doc.scale[panel]}
                 margins={doc.margins}
+                css={doc.css}
               />
             ))}
           </div>

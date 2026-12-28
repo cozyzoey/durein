@@ -18,7 +18,7 @@ export function CoverEditor({ block, onChange }: { block: CoverBlock; onChange: 
   return (
     <div className="grid gap-5 @sm:grid-cols-2">
       <ChoiceTabs
-        className="@sm:col-span-2"
+        className="rounded-[8px] @sm:col-span-2 [&>button]:rounded-[6px]"
         items={[
           { key: 'date', label: '날짜 한 줄' },
           { key: 'full', label: '표지 전체' },

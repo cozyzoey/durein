@@ -83,7 +83,7 @@ export function PreviewPane({
           >
             <div style={{ width: `${PANEL_W}mm`, height: `${PANEL_H}mm`, zoom: scale }}>
               <SheetRoot variant="print">
-                <PanelView blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} />
+                <PanelView blocks={doc.panels[panel]} scale={doc.scale[panel]} margins={doc.margins} css={doc.css} />
               </SheetRoot>
             </div>
             {fill[panel] > 100 && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-red-500/80" />}

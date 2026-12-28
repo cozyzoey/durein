@@ -6,6 +6,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+import { noComments, noEmoji } from './eslint.rules.mjs'
+
 const MODULES = resolve(import.meta.dirname, 'modules')
 
 const ownFilesOnly = {
@@ -43,7 +45,12 @@ export default defineConfig([
   reactHooks.configs.flat['recommended-latest'],
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    plugins: {
+      durein: { rules: { 'no-comments': noComments, 'no-emoji': noEmoji, 'own-files-only': ownFilesOnly } },
+    },
     rules: {
+      'durein/no-comments': 'error',
+      'durein/no-emoji': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
@@ -55,7 +62,6 @@ export default defineConfig([
   },
   {
     files: ['modules/**'],
-    plugins: { durein: { rules: { 'own-files-only': ownFilesOnly } } },
     rules: {
       'durein/own-files-only': 'error',
       'no-restricted-imports': [

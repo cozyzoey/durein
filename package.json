@@ -9,7 +9,7 @@
     "lint": "eslint --fix .",
     "format": "prettier --write .",
     "type": "tsc --noEmit && pnpm -r type",
-    "test": "pnpm -r test",
+    "test": "node --test eslint.rules.test.mjs && pnpm -r test",
     "db:apply": "node scripts/db/apply.mts",
     "db:check": "node scripts/db/check.mts",
     "db:schema": "node scripts/db/schema.mts"

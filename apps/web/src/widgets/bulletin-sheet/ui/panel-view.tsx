@@ -1,6 +1,7 @@
 import type { CSSProperties, Ref } from 'react'
 
 import { PAPER_MARGINS } from '@/entities/bulletin/model/layout'
+import { type CssRule, customCssText } from '@/entities/bulletin/model/custom-css'
 import type { Block, Font, Margins } from '@/entities/bulletin/model/types'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -13,6 +14,7 @@ type PanelViewProps = {
   innerRef?: Ref<HTMLDivElement>
   panelRef?: Ref<HTMLDivElement>
   margins?: Margins
+  css?: CssRule[]
 }
 
 function fontStyle(font: Font | undefined): CSSProperties | undefined {
@@ -25,7 +27,12 @@ function fontStyle(font: Font | undefined): CSSProperties | undefined {
   } as CSSProperties
 }
 
-export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAPER_MARGINS }: PanelViewProps) {
+export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAPER_MARGINS, css }: PanelViewProps) {
+  const custom = customCssText(
+    css,
+    blocks.map((b) => b.id),
+    `.${s.panel}`,
+  )
   return (
     <div
       ref={panelRef}
@@ -37,6 +44,7 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
         } as CSSProperties
       }
     >
+      {custom && <style>{custom}</style>}
       <div ref={innerRef} className={s.panelInner}>
         {blocks
           .filter((block) => !block.frame)

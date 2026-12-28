@@ -172,7 +172,7 @@ function BlockSection({
       style={sortableStyle(transform, transition)}
       aria-label={title}
       data-form-block={block.id}
-      className={cn('@container relative scroll-mt-20 rounded-2xl', isDragging && 'bg-canvas z-10 shadow-xl')}
+      className={cn('@container relative scroll-mt-20 rounded-2xl', isDragging && 'bg-background z-10 shadow-xl')}
     >
       <header className="mb-5 flex items-center gap-1">
         {fixed ? (

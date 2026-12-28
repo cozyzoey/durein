@@ -64,7 +64,7 @@ export function PreviewPane({
             <div
               key={panel}
               className={cn(
-                'relative bg-white shadow-[0_2px_6px_rgb(25_31_40/0.08),0_12px_40px_rgb(25_31_40/0.1)]',
+                'relative bg-white shadow-[0_2px_6px_rgb(25_31_40/0.08),0_12px_40px_rgb(25_31_40/0.1)] ring-1 ring-neutral-200',
                 i === 1 && 'border-l border-dashed border-neutral-300',
               )}
               style={{ width: `${PANEL_W}mm`, height: `${PANEL_H}mm` }}

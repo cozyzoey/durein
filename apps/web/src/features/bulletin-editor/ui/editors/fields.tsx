@@ -20,7 +20,7 @@ import { insertItem, moveItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
-  'bg-card h-12 rounded-xl border-transparent px-3.5 text-base shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base'
+  'h-12 rounded-xl bg-muted/70 border-transparent shadow-none hover:bg-muted focus-visible:bg-background px-3.5 text-base md:text-base'
 
 export function TextField({
   label,
@@ -82,7 +82,7 @@ export function AreaField({
         placeholder={placeholder}
         onPaste={onPaste}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base"
+        className="bg-muted/70 hover:bg-muted focus-visible:bg-background rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
       />
     </div>
   )
@@ -197,7 +197,7 @@ function SortableRow({
       data-row-index={index}
       className={cn(
         'relative flex items-start gap-1 rounded-xl @max-xl:border-b @max-xl:border-neutral-200 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
-        isDragging && 'bg-canvas z-10 shadow-lg',
+        isDragging && 'bg-background z-10 shadow-lg',
       )}
     >
       <DragHandle ref={setActivatorNodeRef} label={label} className="mt-0.5" {...attributes} {...listeners} />
@@ -226,7 +226,9 @@ function RowCell<T>({
         onClick={() => onChange(!on)}
         className={cn(
           'h-12 w-full rounded-xl border text-base font-semibold transition-colors',
-          on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-transparent',
+          on
+            ? 'bg-primary text-primary-foreground border-primary'
+            : 'bg-muted/70 text-muted-foreground border-transparent',
         )}
       >
         {column.label}
@@ -242,7 +244,7 @@ function RowCell<T>({
         placeholder={column.placeholder ?? column.label}
         aria-label={column.label}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-card min-h-12 rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-[0_1px_2px_rgb(25_31_40/0.06)] md:text-base"
+        className="bg-muted/70 hover:bg-muted focus-visible:bg-background min-h-12 rounded-xl border-transparent px-3.5 py-3 text-base leading-relaxed shadow-none md:text-base"
       />
     )
   }

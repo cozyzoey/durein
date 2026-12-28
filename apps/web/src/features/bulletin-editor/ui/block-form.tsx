@@ -36,11 +36,16 @@ export type BlockActions = {
   remove: () => void
 }
 
-function blockTitle(block: Block) {
-  if (block.type === 'header' && block.title) return block.title
-  if ((block.type === 'news' || block.type === 'schedule') && block.title) return block.title
-  if (block.type === 'roster' && block.label) return block.label
-  return BLOCK_TYPE_LABELS[block.type]
+const FORM_TITLES: Partial<Record<BlockType, string>> = {
+  header: '예배 제목과 시간',
+  order: '예배 순서',
+  text: '자유 서식 (순서, 안내 등)',
+}
+
+function blockDetail(block: Block) {
+  if (block.type === 'news' || block.type === 'schedule') return block.title
+  if (block.type === 'roster') return block.label
+  return ''
 }
 
 export type FormFocus = { id: string; at: number } | null
@@ -128,8 +133,8 @@ function BlockSection({
 }) {
   const ref = useRef<HTMLElement>(null)
   const fixed = !!block.frame
-  const title = blockTitle(block)
-  const typeLabel = BLOCK_TYPE_LABELS[block.type]
+  const title = FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type]
+  const detail = blockDetail(block)
 
   useEffect(() => {
     if (!focusAt) return
@@ -152,12 +157,12 @@ function BlockSection({
       <header className="mb-4 flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="truncate text-lg font-bold">{title}</h3>
-          {(title !== typeLabel || fixed) && (
+          {(detail || fixed) && (
             <span className="text-muted-foreground flex items-center gap-1.5 text-base">
-              {title !== typeLabel && typeLabel}
+              {detail}
               {fixed && (
                 <>
-                  {title !== typeLabel && <span aria-hidden>·</span>}
+                  {detail && <span aria-hidden>·</span>}
                   <Pin className="size-4" /> 고정 위치
                 </>
               )}

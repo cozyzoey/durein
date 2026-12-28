@@ -1110,6 +1110,7 @@ CREATE TABLE IF NOT EXISTS "public"."sample_notes" (
     "body" "text" DEFAULT ''::"text" NOT NULL,
     "created_by" "uuid" DEFAULT "auth"."uid"() NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "pinned" boolean DEFAULT false NOT NULL,
     CONSTRAINT "sample_notes_title_check" CHECK ((("char_length"("title") >= 1) AND ("char_length"("title") <= 100)))
 );
 

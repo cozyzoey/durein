@@ -492,6 +492,7 @@
 | body | text | 필수 |  |
 | created_by | uuid | 필수 | profiles |
 | created_at | timestamp with time zone | 필수 |  |
+| pinned | boolean | 필수 |  |
 
 권한 규칙: sample_notes insert (insert), sample_notes manager delete (delete), sample_notes read (select)
 

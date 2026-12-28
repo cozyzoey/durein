@@ -541,14 +541,14 @@ isOneToOne: false
                   ]
                 },"sample_notes": {
                   Row: {
-                    "body": string,"created_at": string,"created_by": string,"id": string,"title": string
+                    "body": string,"created_at": string,"created_by": string,"id": string,"pinned": boolean,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"title": string
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"pinned"?: boolean,"title": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"title"?: string
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"pinned"?: boolean,"title"?: string
                   }
                   Relationships: [
                     {

@@ -365,6 +365,80 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"prayer_members": {
+                  Row: {
+                    "created_at": string | null,"id": string,"name": string,"position": Database["public"]['Enums']["prayer_position"] | null,"team_id": string | null,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string | null,"id"?: string,"name": string,"position"?: Database["public"]['Enums']["prayer_position"] | null,"team_id"?: string | null,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string | null,"id"?: string,"name"?: string,"position"?: Database["public"]['Enums']["prayer_position"] | null,"team_id"?: string | null,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prayer_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "prayer_teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prayer_requests": {
+                  Row: {
+                    "answered_at": string | null,"content": string,"created_at": string | null,"display_order": number,"id": string,"member_id": string,"series_id": string,"updated_at": string | null,"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"content": string,"created_at"?: string | null,"display_order"?: number,"id"?: string,"member_id": string,"series_id": string,"updated_at"?: string | null,"week_start": string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"content"?: string,"created_at"?: string | null,"display_order"?: number,"id"?: string,"member_id"?: string,"series_id"?: string,"updated_at"?: string | null,"week_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prayer_requests_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "prayer_members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prayer_rollovers": {
+                  Row: {
+                    "created_at": string | null,"member_id": string,"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string | null,"member_id": string,"week_start": string
+                  }
+                  Update: {
+                    "created_at"?: string | null,"member_id"?: string,"week_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prayer_rollovers_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "prayer_members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prayer_teams": {
+                  Row: {
+                    "created_at": string | null,"display_order": number,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string | null,"display_order"?: number,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string | null,"display_order"?: number,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"person_id": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
@@ -589,6 +663,9 @@ isOneToOne: false
 "is_editor":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"prayer_ensure_member_week":
+{ Args: { "p_member_id": string,"p_week_start": string }; Returns: undefined
+                           },
 "publish_bulletin":
 { Args: { "p_bulletin_id": string }; Returns: string
                            },
@@ -617,7 +694,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "pending"|"editor"|"admin"
+            "app_role": "pending"|"editor"|"admin","prayer_position": "director"|"team_leader"|"team_member"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -733,7 +810,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["pending", "editor", "admin"]
+            "app_role": ["pending", "editor", "admin"],"prayer_position": ["director", "team_leader", "team_member"]
           }
         }
 } as const

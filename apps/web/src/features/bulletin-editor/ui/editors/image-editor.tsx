@@ -35,7 +35,7 @@ export function ImageEditor({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {src ? (
         <img src={src} alt={block.caption} className="bg-muted max-h-64 w-full rounded-xl object-contain" />
       ) : (
@@ -43,7 +43,13 @@ export function ImageEditor({
           아직 이미지가 없어요
         </div>
       )}
-      <Button type="button" variant="outline" className="h-11 text-base" disabled={loading} onClick={() => void pick()}>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-12 self-start rounded-xl text-base"
+        disabled={loading}
+        onClick={() => void pick()}
+      >
         <ImagePlus /> {loading ? '올리는 중' : src ? '이미지 바꾸기' : '이미지 고르기'}
       </Button>
       <TextField

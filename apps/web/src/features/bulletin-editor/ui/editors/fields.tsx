@@ -1,11 +1,22 @@
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
-import { useId } from 'react'
+import { MoreHorizontal, Plus } from 'lucide-react'
+import { type CSSProperties, type ReactNode, useId, useRef } from 'react'
 
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@durein/ui/dropdown-menu'
 import { Input } from '@durein/ui/input'
 import { Label } from '@durein/ui/label'
 import { Textarea } from '@durein/ui/textarea'
+
+import { insertItem, moveItem, removeItem } from '../../model/list'
+
+export const FIELD = 'bg-card h-12 rounded-xl px-3.5 text-base md:text-base'
 
 export function TextField({
   label,
@@ -22,8 +33,8 @@ export function TextField({
 }) {
   const id = useId()
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <Label htmlFor={id} className="text-muted-foreground text-base">
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id} className="text-base font-semibold">
         {label}
       </Label>
       <Input
@@ -31,7 +42,7 @@ export function TextField({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 text-base"
+        className={FIELD}
       />
     </div>
   )
@@ -44,6 +55,7 @@ export function AreaField({
   rows = 3,
   placeholder,
   onPaste,
+  className,
 }: {
   label: string
   value: string
@@ -51,11 +63,12 @@ export function AreaField({
   rows?: number
   placeholder?: string
   onPaste?: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
+  className?: string
 }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-muted-foreground text-base">
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id} className="text-base font-semibold">
         {label}
       </Label>
       <Textarea
@@ -65,59 +78,201 @@ export function AreaField({
         placeholder={placeholder}
         onPaste={onPaste}
         onChange={(e) => onChange(e.target.value)}
-        className="text-base"
+        className="bg-card rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
       />
     </div>
   )
 }
 
-export function RowTools({
-  onUp,
-  onDown,
-  onRemove,
+export type RowColumn<T> = {
+  key: keyof T & string
+  label: string
+  track: string
+  narrow: string
+  placeholder?: string
+  kind?: 'text' | 'area' | 'toggle'
+  strong?: boolean
+}
+
+const WIDE_RESET = '@xl:[grid-column:auto] @xl:[grid-row:auto]'
+
+export function RowList<T extends { id: string }>({
+  rows,
+  onChange,
+  columns,
+  make,
+  addLabel,
+  narrowTracks = 'minmax(0,1fr) minmax(0,1fr) 2.75rem',
+}: {
+  rows: T[]
+  onChange: (rows: T[]) => void
+  columns: RowColumn<T>[]
+  make: () => T
+  addLabel: string
+  narrowTracks?: string
+}) {
+  const style = {
+    '--wide': [...columns.map((c) => c.track), '2.75rem'].join(' '),
+    '--narrow': narrowTracks,
+  } as CSSProperties
+  const grid = 'grid gap-x-2 gap-y-2 [grid-template-columns:var(--narrow)] @xl:[grid-template-columns:var(--wide)]'
+
+  const listRef = useRef<HTMLDivElement>(null)
+
+  function add(index: number) {
+    onChange(insertItem(rows, index, make()))
+    requestAnimationFrame(() => {
+      listRef.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] :is(input, textarea)`)?.focus()
+    })
+  }
+
+  return (
+    <div ref={listRef} className="@container flex flex-col gap-3" style={style}>
+      <div className={cn(grid, 'px-0.5 @max-xl:hidden')} aria-hidden>
+        {columns.map((column) => (
+          <span key={column.key} className="text-muted-foreground text-base font-semibold">
+            {column.kind === 'toggle' ? '' : column.label}
+          </span>
+        ))}
+      </div>
+      {rows.map((row, index) => (
+        <div
+          key={row.id}
+          data-row-index={index}
+          className={cn(grid, 'items-start @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0')}
+        >
+          {columns.map((column) => (
+            <div key={column.key} className={cn(column.narrow, WIDE_RESET)}>
+              <RowCell
+                column={column}
+                value={row[column.key]}
+                onChange={(value) => onChange(rows.map((r, i) => (i === index ? { ...r, [column.key]: value } : r)))}
+                onEnter={() => add(index + 1)}
+              />
+            </div>
+          ))}
+          <div className={cn('col-start-3 row-start-1', WIDE_RESET)}>
+            <RowMenu
+              canUp={index > 0}
+              canDown={index < rows.length - 1}
+              onUp={() => onChange(moveItem(rows, index, -1))}
+              onDown={() => onChange(moveItem(rows, index, 1))}
+              onInsert={() => add(index + 1)}
+              onRemove={() => onChange(removeItem(rows, index))}
+            />
+          </div>
+        </div>
+      ))}
+      <AddButton onClick={() => add(rows.length)}>{addLabel}</AddButton>
+    </div>
+  )
+}
+
+function RowCell<T>({
+  column,
+  value,
+  onChange,
+  onEnter,
+}: {
+  column: RowColumn<T>
+  value: unknown
+  onChange: (value: string | boolean) => void
+  onEnter: () => void
+}) {
+  if (column.kind === 'toggle') {
+    const on = value === true
+    return (
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={() => onChange(!on)}
+        className={cn(
+          'h-12 w-full rounded-xl border text-base font-semibold transition-colors',
+          on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground',
+        )}
+      >
+        {column.label}
+      </button>
+    )
+  }
+  if (column.kind === 'area') {
+    const text = String(value ?? '')
+    return (
+      <Textarea
+        value={text}
+        rows={Math.max(1, text.split('\n').length)}
+        placeholder={column.placeholder ?? column.label}
+        aria-label={column.label}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-card min-h-12 rounded-xl px-3.5 py-3 text-base leading-relaxed md:text-base"
+      />
+    )
+  }
+  return (
+    <Input
+      value={String(value ?? '')}
+      placeholder={column.placeholder ?? column.label}
+      aria-label={column.label}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+          e.preventDefault()
+          onEnter()
+        }
+      }}
+      className={cn(FIELD, column.strong && 'font-semibold')}
+    />
+  )
+}
+
+function RowMenu({
   canUp,
   canDown,
+  onUp,
+  onDown,
+  onInsert,
+  onRemove,
 }: {
-  onUp: () => void
-  onDown: () => void
-  onRemove: () => void
   canUp: boolean
   canDown: boolean
+  onUp: () => void
+  onDown: () => void
+  onInsert: () => void
+  onRemove: () => void
 }) {
   return (
-    <div className="flex shrink-0 gap-0.5">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-11"
-        onClick={onUp}
-        disabled={!canUp}
-        aria-label="위로"
-      >
-        <ArrowUp />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-11"
-        onClick={onDown}
-        disabled={!canDown}
-        aria-label="아래로"
-      >
-        <ArrowDown />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="text-destructive size-11"
-        onClick={onRemove}
-        aria-label="삭제"
-      >
-        <Trash2 />
-      </Button>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-12" aria-label="줄 메뉴">
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
+        <DropdownMenuItem disabled={!canUp} onSelect={onUp}>
+          위로 옮기기
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={!canDown} onSelect={onDown}>
+          아래로 옮기기
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onInsert}>아래에 줄 넣기</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+          줄 지우기
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="text-muted-foreground h-12 w-full rounded-xl border-dashed bg-transparent text-base font-semibold shadow-none"
+      onClick={onClick}
+    >
+      <Plus /> {children}
+    </Button>
   )
 }

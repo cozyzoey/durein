@@ -1,7 +1,7 @@
 import type { JsonValue } from '@/shared/lib/json'
 
 import { newId } from './ids'
-import type { Block, RichNode, TextBlock } from './types'
+import type { Block, OrderBlock, OrderRow, RichNode, TextBlock } from './types'
 
 type Cell = { text: string; marks?: RichNode['marks']; attrs?: Record<string, JsonValue> }
 
@@ -117,5 +117,37 @@ export function toTextBlock(block: Block): TextBlock | null {
     ...(block.font ? { font: block.font } : {}),
     boxed: false,
     content: { type: 'doc', content },
+  }
+}
+
+function textOf(node: RichNode): string {
+  if (node.type === 'text') return node.text ?? ''
+  if (node.type === 'hardBreak') return ' '
+  return (node.content ?? []).map(textOf).join('')
+}
+
+function rowsOf(node: RichNode): OrderRow[] {
+  if (node.type === 'table') {
+    return (node.content ?? []).map((row) => {
+      const cells = (row.content ?? []).map((cell) => textOf(cell).trim())
+      const stand = cells.length >= 4 && cells[0] === '↑'
+      const [name = '', content = '', by = ''] = cells.length >= 4 ? cells.slice(1) : cells
+      return { id: newId(), stand, name, content, by }
+    })
+  }
+  if (node.type === 'paragraph' || node.type === 'heading') {
+    const text = textOf(node).trim()
+    return text ? [{ id: newId(), stand: false, name: '', content: text, by: '' }] : []
+  }
+  return (node.content ?? []).flatMap(rowsOf)
+}
+
+export function toOrderBlock(block: TextBlock): OrderBlock {
+  return {
+    id: newId(),
+    type: 'order',
+    ...(block.frame ? { frame: block.frame } : {}),
+    ...(block.font ? { font: block.font } : {}),
+    rows: (block.content.content ?? []).flatMap(rowsOf),
   }
 }

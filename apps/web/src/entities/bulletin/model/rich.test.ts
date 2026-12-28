@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toTextBlock } from './convert'
+import { toOrderBlock, toTextBlock } from './convert'
 import { createBlock } from './doc'
 import { columnPercents, imageStyle, paragraphStyle, safeImageSrc, textStyle } from './rich'
 import { docSchema } from './schema'
@@ -67,5 +67,40 @@ describe('converting to a free block', () => {
   it('leaves automatic blocks structured', () => {
     expect(toTextBlock(createBlock('roster'))).toBeNull()
     expect(toTextBlock(createBlock('scripture'))).toBeNull()
+  })
+})
+
+describe('converting a free block to an order', () => {
+  it('round-trips an order converted to free text', () => {
+    const rows = [
+      { id: 'a', stand: true, name: '찬송', content: '1장', by: '다같이' },
+      { id: 'b', stand: false, name: '기도', content: '', by: '○○○' },
+    ]
+    const text = toTextBlock({ id: 'o', type: 'order', rows })
+    if (!text) throw new Error('no text')
+    expect(toOrderBlock(text).rows.map(({ id: _id, ...row }) => row)).toEqual(rows.map(({ id: _id, ...row }) => row))
+  })
+
+  it('turns each non-empty paragraph into a row', () => {
+    const order = toOrderBlock({
+      id: 't',
+      type: 'text',
+      boxed: false,
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: ' 첫 줄 ' }] },
+          { type: 'paragraph' },
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: '둘째', marks: [{ type: 'bold' }] },
+              { type: 'text', text: ' 줄' },
+            ],
+          },
+        ],
+      },
+    })
+    expect(order.rows.map((row) => row.content)).toEqual(['첫 줄', '둘째 줄'])
   })
 })

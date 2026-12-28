@@ -1,8 +1,8 @@
 import { ArrowLeft, FileDown, Redo2, Undo2 } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { toTextBlock } from '@/entities/bulletin/model/convert'
+import { toOrderBlock, toTextBlock } from '@/entities/bulletin/model/convert'
 import {
   createBlock,
   duplicateBlock,
@@ -92,6 +92,7 @@ export function BulletinEditor({
   const { fill, issues, rects, register } = usePanelFill(doc)
   const [sideIndex, setSideIndex] = useState(1)
   const [focus, setFocus] = useState<FormFocus>(null)
+  const switched = useRef(new Map<string, { from: Block; to: Block }>())
   const [view, setView] = useState<'form' | 'preview'>('form')
   const side = SIDES[sideIndex]
 
@@ -145,6 +146,18 @@ export function BulletinEditor({
         if (!next) return
         setDoc((d) => updateBlock(d, { ...next, id: block.id }))
         toast.success('자유 텍스트로 바꿨어요. 휴대폰 주보에서는 인쇄면처럼 보여요.')
+      },
+      switchOrderKind: () => {
+        const memo = switched.current.get(block.id)
+        const restored = memo && memo.to === block ? memo.from : null
+        const converted =
+          block.type === 'order' ? toTextBlock(block) : block.type === 'text' ? toOrderBlock(block) : null
+        const next = restored ?? (converted && { ...converted, id: block.id })
+        if (!next) return
+        switched.current.set(block.id, { from: block, to: next })
+        setDoc((d) => updateBlock(d, next))
+        if (!restored && block.type === 'text')
+          toast('글자 서식은 순서표로 옮기지 않아요. 자유 서식을 다시 고르면 원래대로 돌아와요.')
       },
       remove: () => {
         setDoc((d) => removeBlock(d, block.id))

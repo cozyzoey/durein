@@ -10,6 +10,7 @@ import {
   PANEL_LABELS,
   type PanelKey,
 } from '@/entities/bulletin/model/types'
+import { ChoiceTabs } from '@durein/ui/choice-tabs'
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'
 import {
@@ -33,13 +34,18 @@ export type BlockActions = {
   addBelow: (type: BlockType) => void
   duplicate: () => void
   convert: () => void
+  switchOrderKind: () => void
   remove: () => void
 }
 
 const FORM_TITLES: Partial<Record<BlockType, string>> = {
   header: '예배 제목과 시간',
   order: '예배 순서',
-  text: '자유 서식 (순서, 안내 등)',
+  text: '자유 서식',
+}
+
+function canSwitchKind(block: Block, panel: PanelKey) {
+  return block.type === 'order' || (block.type === 'text' && (panel === 'day' || panel === 'pm'))
 }
 
 function blockDetail(block: Block) {
@@ -133,7 +139,8 @@ function BlockSection({
 }) {
   const ref = useRef<HTMLElement>(null)
   const fixed = !!block.frame
-  const title = FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type]
+  const switchable = canSwitchKind(block, panel)
+  const title = switchable ? '예배 순서' : (FORM_TITLES[block.type] ?? BLOCK_TYPE_LABELS[block.type])
   const detail = blockDetail(block)
 
   useEffect(() => {
@@ -209,7 +216,7 @@ function BlockSection({
               </DropdownMenuSubContent>
             </DropdownMenuSub>
             <DropdownMenuItem onSelect={actions.duplicate}>복제</DropdownMenuItem>
-            {canConvertToText(block) && (
+            {canConvertToText(block) && block.type !== 'order' && (
               <DropdownMenuItem onSelect={actions.convert}>자유 텍스트로 바꾸기</DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -219,6 +226,17 @@ function BlockSection({
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
+      {switchable && (
+        <ChoiceTabs
+          className="mb-5"
+          items={[
+            { key: 'order', label: '순서표' },
+            { key: 'text', label: '자유 서식' },
+          ]}
+          value={block.type === 'order' ? 'order' : 'text'}
+          onChange={(key) => key !== block.type && actions.switchOrderKind()}
+        />
+      )}
       <BlockEditor block={block} onChange={actions.change} rosterDate={rosterDate} imageFolder={imageFolder} />
     </section>
   )

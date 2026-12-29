@@ -71,6 +71,15 @@
   margin-left: 1mm;
 }
 
+.pinned {
+  margin-top: auto;
+}
+
+:where(.print .boxed) .text {
+  padding: 1em 1.2em;
+  border-color: var(--ink);
+}
+
 .frame {
   border-style: none;
   position: absolute;
@@ -175,7 +184,7 @@
 .orderRow > * {
   align-content: end;
   padding: 0.25em 0 0.15em;
-  border-bottom: var(--dots);
+  border-bottom: 0.2mm solid #8d939e;
 }
 
 .stand {

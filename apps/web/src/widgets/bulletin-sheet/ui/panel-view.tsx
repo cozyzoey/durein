@@ -1,7 +1,7 @@
 import type { CSSProperties, Ref } from 'react'
 
 import { DEFAULT_FONT_PT, PAPER_MARGINS } from '@/entities/bulletin/model/layout'
-import { type CssRule, customCssText } from '@/entities/bulletin/model/custom-css'
+import { type CssRule, customCssText, hasTextBorder } from '@/entities/bulletin/model/custom-css'
 import type { Block, Font, Margins } from '@/entities/bulletin/model/types'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -49,7 +49,17 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
         {blocks
           .filter((block) => !block.frame)
           .map((block) => (
-            <div key={block.id} data-block={block.id} className={cn(s.block, block.type === 'text' && s.textBlock)} style={fontStyle(block)}>
+            <div
+              key={block.id}
+              data-block={block.id}
+              className={cn(
+                s.block,
+                block.type === 'text' && s.textBlock,
+                hasTextBorder(css, block.id) && s.boxed,
+                block.type === 'roster' && block.boardId === 'serving' && s.pinned,
+              )}
+              style={fontStyle(block)}
+            >
               <BlockView block={block} />
             </div>
           ))}
@@ -61,7 +71,11 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
               key={block.id}
               data-block={block.id}
               data-frame=""
-              className={cn(s.frame, block.frame.align === 'bottom' && s.frameBottom)}
+              className={cn(
+                s.frame,
+                block.frame.align === 'bottom' && s.frameBottom,
+                hasTextBorder(css, block.id) && s.boxed,
+              )}
               style={{
                 left: `${block.frame.x}mm`,
                 top: `${block.frame.y}mm`,

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 
 export const E2E_SUPABASE_URL = 'http://127.0.0.1:55321'
-const E2E_PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
+const E2E_DB = { url: E2E_SUPABASE_URL, key: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' }
 const PROJECT_ID = 'durein-e2e'
 
 export const MAGIC_LINK_TEMPLATE = `<p>로그인 코드: {{ .Token }}</p>
@@ -74,15 +74,15 @@ export function childEnv(shell) {
   return Object.fromEntries(ALLOWED_ENV.filter((name) => shell[name] !== undefined).map((name) => [name, shell[name]]))
 }
 
-export function appEnv(shell, dir) {
+export function appEnv(shell, dir, { url, key } = E2E_DB) {
   const names = readdirSync(dir)
     .filter((file) => file.startsWith('.env'))
     .flatMap((file) => Object.keys(parseEnv(readFileSync(join(dir, file), 'utf8'))))
   return {
     ...Object.fromEntries(names.map((name) => [name, ''])),
     ...childEnv(shell),
-    VITE_SUPABASE_URL: E2E_SUPABASE_URL,
-    VITE_SUPABASE_PUBLISHABLE_KEY: E2E_PUBLISHABLE_KEY,
+    VITE_SUPABASE_URL: url,
+    VITE_SUPABASE_PUBLISHABLE_KEY: key,
   }
 }
 

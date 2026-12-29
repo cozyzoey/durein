@@ -20,6 +20,7 @@
 | `apps/web`의 로더, 서버 함수, API 라우트, 폼, 로그인 상태 | [web-server](.agents/skills/web-server/SKILL.md)   |
 | 주보 문서 스키마, 읽기, 화면, 인쇄면                      | [bulletin](.agents/skills/bulletin/SKILL.md)       |
 | E2E 시험 실행과 작성                                      | [README E2E 시험](README.md#e2e-시험)              |
+| 리뷰용 앱 띄우기                                          | [README 리뷰용 앱](README.md#리뷰용-앱)            |
 | 표와 칸 확인                                              | [SCHEMA.md](supabase/SCHEMA.md)                    |
 
 ## 구조

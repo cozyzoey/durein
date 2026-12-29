@@ -8,6 +8,7 @@ import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { Button } from '@durein/ui/button'
 
 import { setMemberRole } from '../api/actions'
+import { ROLE_UNCONFIRMED } from '../model/member-role'
 
 export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole; isSelf: boolean }) {
   const save = useFormAction(setMemberRole)
@@ -27,7 +28,7 @@ export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole
         const result = await save(toFormData({ id, role: picked }))
         void notify(result.ok ? 'success' : 'error', result.message)
       } catch {
-        void notify('error', '권한을 바꾸지 못했어요.')
+        void notify('error', ROLE_UNCONFIRMED)
       }
     })
   }

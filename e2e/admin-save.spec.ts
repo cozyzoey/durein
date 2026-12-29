@@ -168,8 +168,23 @@ test('그사이 지워진 계정의 권한을 바꾸면 오류 알림만 나온�
   runSql(`delete from auth.users where email = :'email';`, { email })
   await role.selectOption('editor')
   await save.click()
-  await expect(errorToast(page)).toBeVisible()
+  await expect(errorToast(page)).toContainText('지워진 계정')
   await expect(successToast(page)).toHaveCount(0)
+})
+
+test('권한은 저장됐는데 응답이 끊기면 저장에 실패했다고 하지 않는다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { role, save } = await openMember(page, email)
+  await page.route('**/*', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await route.fetch()
+    await route.abort()
+  })
+  await role.selectOption('editor')
+  await save.click()
+  await expect(errorToast(page)).toContainText('바뀌었는지 확인하지 못했어요')
+  await expect(successToast(page)).toHaveCount(0)
+  expect(savedRole(email)).toBe('editor')
 })
 
 test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된다', async ({ page }) => {

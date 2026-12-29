@@ -11,10 +11,11 @@ export type SaveState = { cell: '권한' | '이름' | '역할'; step: 'saving' |
 export type Change = {
   key: string
   cell: SaveState['cell']
-  save: () => Promise<{ ok: boolean; message: string }>
+  save: (undoing?: string) => Promise<{ ok: boolean; message: string; savedAt?: string }>
   done: string
   unsure: string
   undo?: Change
+  voids?: string
 }
 
 export type SaveChange = (change: Change) => Promise<boolean>
@@ -29,19 +30,27 @@ export function useMemberSaves(viewerId: string | null) {
     const { cell, undo } = change
     const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
     const noticeKey = `${id}:${change.key}`
-    const oldNotice = undoNotices.current.get(noticeKey)
-    if (oldNotice !== undefined) void dismissNotice(oldNotice)
-    undoNotices.current.delete(noticeKey)
+    for (const key of [noticeKey, ...(change.voids ? [`${id}:${change.voids}`] : [])]) {
+      const oldNotice = undoNotices.current.get(key)
+      if (oldNotice !== undefined) void dismissNotice(oldNotice)
+      undoNotices.current.delete(key)
+    }
     mark('saving')
     try {
-      const { ok, message } = await change.save()
+      const { ok, message, savedAt } = await change.save()
       await router.invalidate({ sync: true })
       if (id === viewerId) await refreshViewer()
       startTransition(() => mark(ok ? 'saved' : message === ROLE_UNCONFIRMED ? 'unsure' : 'failed'))
       const notice = await notify(
         ok ? 'success' : 'error',
         ok ? change.done : message,
-        ok && undo ? { label: '되돌리기', onClick: () => void save(id, undo), keepFocus: true } : undefined,
+        ok && undo
+          ? {
+              label: '되돌리기',
+              onClick: () => void save(id, { ...undo, save: () => undo.save(savedAt) }),
+              keepFocus: true,
+            }
+          : undefined,
       )
       if (ok && undo) undoNotices.current.set(noticeKey, notice)
       return ok

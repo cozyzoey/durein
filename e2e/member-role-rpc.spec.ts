@@ -43,9 +43,9 @@ function addTarget(role: Role) {
   return { id }
 }
 
-async function callRpc(name: string, token: string | null, values: Record<string, string>) {
+async function requestRpc(name: string, token: string | null, values: Record<string, string>) {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: key,
@@ -54,6 +54,10 @@ async function callRpc(name: string, token: string | null, values: Record<string
     },
     body: JSON.stringify(values),
   })
+}
+
+async function callRpc(...request: Parameters<typeof requestRpc>) {
+  const response = await requestRpc(...request)
   return response.ok ? 'ok' : ((await response.json()) as { code: string }).code
 }
 
@@ -109,6 +113,22 @@ test('이전 권한을 받지 않는 함수도 관리자만 쓰고 자기 관리
     expect(await overwriteRole(admin.token, target, role)).toBe('ok')
     expect(savedRole(target)).toBe(role)
   }
+})
+
+test('저장한 시각을 함께 보내면 그 뒤 바뀌지 않은 계정만 되돌린다', async ({ page }) => {
+  const admin = await addAccount(page, 'admin')
+  const target = addTarget('admin')
+  const demote = { p_user_id: target.id, p_from: 'admin', p_to: 'editor' }
+  const promote = { p_user_id: target.id, p_from: 'editor', p_to: 'admin' }
+  const first = await (await requestRpc('admin_change_member_role', admin.token, demote)).json()
+  expect(await callRpc('admin_change_member_role', admin.token, { ...promote, p_saved_at: first })).toBe('ok')
+  expect(savedRole(target)).toBe('admin')
+
+  const second = await (await requestRpc('admin_change_member_role', admin.token, demote)).json()
+  expect(await changeRole(admin.token, target, 'editor', 'pending')).toBe('ok')
+  expect(await overwriteRole(admin.token, target, 'editor')).toBe('ok')
+  expect(await callRpc('admin_change_member_role', admin.token, { ...promote, p_saved_at: second })).toBe('PT409')
+  expect(savedRole(target)).toBe('editor')
 })
 
 const demoteByChange = (token: string, target: Account) => changeRole(token, target, 'admin', 'editor')

@@ -41,7 +41,8 @@ export function MemberRole({
     return {
       key: 'role',
       cell: '권한',
-      save: () => setMemberRole({ data: toFormData({ id: member.id, role, seen }) }),
+      save: (undoing) =>
+        setMemberRole({ data: toFormData({ id: member.id, role, seen, ...(undoing && { undoing }) }) }),
       done: `${label} 계정을 ${ROLE_LABELS[role]}로 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }

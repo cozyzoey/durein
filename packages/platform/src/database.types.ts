@@ -638,7 +638,7 @@ isOneToOne: false
           }
           Functions: {
             "admin_change_member_role":
-{ Args: { "p_from": Database["public"]['Enums']["app_role"],"p_to": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: undefined
+{ Args: { "p_from": Database["public"]['Enums']["app_role"],"p_saved_at"?: string,"p_to": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: string
                            },
 "admin_list_members":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -5,7 +5,8 @@ import { saveMemberRole } from './save-member-role'
 
 type Reply = { status: number; body: unknown } | 'offline'
 
-const SAVED: Reply = { status: 200, body: null }
+const SAVED_AT = '2026-12-29T12:00:00.123456+00:00'
+const SAVED: Reply = { status: 200, body: SAVED_AT }
 const FORBIDDEN: Reply = { status: 403, body: { code: '42501', message: 'forbidden' } }
 const FAILED = '권한을 바꾸지 못했어요.'
 const UNCONFIRMED = '바뀌었는지 확인하지 못했어요. 새로고침해 권한을 확인해 주세요.'
@@ -17,7 +18,7 @@ function rows(...body: { role: string }[]): Reply {
 const STALE: Reply = { status: 409, body: { code: 'PT409', message: 'member role changed' } }
 const CHANGED = '그사이 권한이 바뀌어 저장하지 않았어요. 지금 권한을 확인해 주세요.'
 
-function save(write: Reply, read: Reply) {
+function save(write: Reply, read: Reply, undoing: string | null = null) {
   async function reply(input: RequestInfo | URL) {
     const url = input instanceof Request ? input.url : String(input)
     const answer = url.includes('/rpc/admin_change_member_role') ? write : read
@@ -28,12 +29,12 @@ function save(write: Reply, read: Reply) {
     })
   }
   const supabase = createClient('http://localhost:1', 'test-key', { global: { fetch: reply }, db: { retry: false } })
-  return saveMemberRole(supabase, 'member', 'admin', 'pending')
+  return saveMemberRole(supabase, 'member', 'admin', 'pending', undoing)
 }
 
 describe('계정 권한 저장 결과', () => {
   it('저장한 권한이 확인되면 성공이다', async () => {
-    expect((await save(SAVED, rows({ role: 'admin' }))).ok).toBe(true)
+    expect(await save(SAVED, rows({ role: 'admin' }))).toMatchObject({ ok: true, savedAt: SAVED_AT })
   })
 
   it.each([
@@ -61,6 +62,13 @@ describe('계정 권한 저장 결과', () => {
 })
 
 describe('화면에서 본 권한과 지금 권한이 다를 때', () => {
+  it('되돌리기는 되돌리지 않았다고 알린다', async () => {
+    expect(await save(STALE, rows({ role: 'pending' }), SAVED_AT)).toEqual({
+      ok: false,
+      message: '그사이 계정이 바뀌어 되돌리지 않았어요. 지금 권한을 확인해 주세요.',
+    })
+  })
+
   it.each([
     ['다른 권한이면', rows({ role: 'editor' }), CHANGED],
     ['이미 고른 권한이어도', rows({ role: 'admin' }), CHANGED],

@@ -300,9 +300,49 @@ test('그사이 다른 관리자가 권한을 바꿨으면 되돌리기가 덮�
     email,
   })
   await undo(page, `${email} 계정을 편집자로 바꿨어요`)
-  await expect(errorToast(page)).toContainText('그사이 권한이 바뀌어 저장하지 않았어요')
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
   await expect(role('관리자')).toBeChecked()
   expect(savedRole(email)).toBe('admin')
+})
+
+test('그사이 권한이 두 번 바뀌어 같은 값으로 돌아왔어도 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { approve, role, promote, status } = await openMember(page, email)
+  await approve.click()
+  await expect(role('관리자')).toBeEnabled()
+  await role('관리자').click()
+  await promote.click()
+  await expect(page.getByText(`${email} 계정을 관리자로 바꿨어요`)).toBeVisible()
+  await role('편집자').click()
+  await expect(page.getByText(`${email} 계정을 편집자로 바꿨어요`)).toBeVisible()
+  await expect(status).toHaveText('권한 저장됨')
+  for (const other of ['pending', 'editor']) {
+    runSql(
+      `update public.profiles set role = :'other', updated_at = now()
+        where id = (select id from auth.users where email = :'email');`,
+      { email, other },
+    )
+  }
+  await undo(page, `${email} 계정을 편집자로 바꿨어요`)
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
+  await expect(role('편집자')).toBeChecked()
+  expect(savedRole(email)).toBe('editor')
+})
+
+test('승인한 뒤 이름을 저장하면 쓸 수 없게 된 권한 되돌리기가 사라진다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { row, approve, status } = await openMember(page, email)
+  await approve.click()
+  const undoButton = page.getByRole('button', { name: '되돌리기', exact: true })
+  await expect(undoButton).toBeVisible()
+  await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 1')
+  await row
+    .getByRole('button', { name: /^교인 1( |$)/ })
+    .first()
+    .click()
+  await expect(status).toHaveText('이름 저장됨')
+  await expect(undoButton).toHaveCount(0)
+  expect(savedRole(email)).toBe('editor')
 })
 
 test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권한을 보여 준다', async ({ page }) => {

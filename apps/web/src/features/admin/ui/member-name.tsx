@@ -38,6 +38,7 @@ export function MemberName({
   async function pick(person: PickerOption) {
     const ok = await onSave({
       key: 'name',
+      voids: 'role',
       cell: '이름',
       save: () => setMemberPerson({ data: toFormData({ id, person_id: person.key }) }),
       done: `${email} 계정의 이름을 저장했어요: ${person.name}`,

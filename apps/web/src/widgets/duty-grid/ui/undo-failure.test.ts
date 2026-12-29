@@ -4,6 +4,7 @@ import {
   button,
   cell,
   chooseFromDateMenu,
+  dialog,
   expectOnlyErrorAfter,
   failSaves,
   FIRST_WEEK,
@@ -66,6 +67,20 @@ describe('날짜를 바꾸다 저장에 실패하면 오류 알림만 나온다'
     expect(hiddenDatesButton()).toBeDefined()
   })
 
+  it('모두 공개를 되돌리다 실패하면 공개된 채로 보인다', async () => {
+    setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
+    await openBoard()
+    await pressButton('배정한 주 모두 공개 (1주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    await pressButton(/공개/, dialog())
+    await waitUntil(() => expect(undoButton(), '공개한 뒤 알림의 되돌리기').toBeDefined())
+    failSaves()
+    await expectOnlyErrorAfter(() => press(undoButton()))
+    expect(savedWeek(FIRST_WEEK).status).toBe('published')
+    expect(header(FIRST_WEEK)).not.toBeNull()
+    expect(header(FIRST_WEEK)?.textContent).not.toContain('공개 전')
+  })
+
   it('숨긴 날짜에서 되살리다 실패하면 목록에 남고, 다시 누르면 되살아난다', async () => {
     setWeek(FIRST_WEEK, { label: LABEL, usher: '김하나', skip: true })
     await openBoard()
@@ -75,7 +90,7 @@ describe('날짜를 바꾸다 저장에 실패하면 오류 알림만 나온다'
     expect(savedWeek(FIRST_WEEK).skip).toBe(true)
     expect(header(FIRST_WEEK)).toBeNull()
 
-    failSaves(false)
+    failSaves(null)
     await openHiddenDates()
     await press(hiddenDateItem())
     await waitUntil(() => expect(header(FIRST_WEEK)?.textContent).toContain(LABEL))

@@ -16,7 +16,7 @@ export function OrderEditor({ block, onChange }: { block: OrderBlock; onChange: 
       rows={block.rows}
       onChange={(rows) => onChange({ ...block, rows })}
       columns={COLUMNS}
-      narrowTracks="minmax(0,1fr) minmax(0,1fr) 5.5rem"
+      narrowTracks="minmax(0,1fr) minmax(0,1fr) 4rem"
       make={() => ({ id: newId(), stand: false, name: '', content: '', by: '' })}
       addLabel="순서 추가"
     />

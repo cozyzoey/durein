@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  button,
+  cell,
+  dialog,
+  expectOnlyErrorAfter,
+  failSaves,
+  FIRST_WEEK,
+  openBoard,
+  press,
+  pressButton,
+  savedDates,
+  savedWeek,
+  SECOND_WEEK,
+  sentWrites,
+  setupDutyBoard,
+  setWeek,
+  THIRD_WEEK,
+  type,
+  undoButton,
+  waitUntil,
+} from './duty-board.test.helper'
+
+setupDutyBoard()
+
+function publishButton(weeks: number) {
+  return button(`배정한 주 모두 공개 (${weeks}주)`)
+}
+
+describe('배정한 주 모두 공개', () => {
+  it('표에 보이는 배정이 있는 주만 세어 날짜를 보여 주고, 취소하면 저장하지 않는다', async () => {
+    setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
+    setWeek(SECOND_WEEK, { status: 'draft', unlisted: '나영희' })
+    setWeek(THIRD_WEEK, { status: 'draft', usher: '박두리' })
+    await openBoard()
+    const before = savedDates()
+
+    await pressButton('배정한 주 모두 공개 (2주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    const text = dialog()?.textContent
+    expect(text).toContain('12/13')
+    expect(text).toContain('12/27')
+    expect(text).not.toContain('12/20')
+    expect(text).toContain('배정이 없는 1주는 공개하지 않아요')
+
+    await pressButton('취소', dialog())
+    await waitUntil(() => expect(dialog()).toBeNull())
+    expect(sentWrites()).toEqual([])
+    expect(savedDates()).toEqual(before)
+  })
+
+  it('공개 전 주가 모두 비면 단추가 0주로 꺼지고, 칸을 채우면 새로고침 없이 1주로 켜진다', async () => {
+    for (const date of [FIRST_WEEK, SECOND_WEEK]) setWeek(date, { status: 'draft' })
+    await openBoard()
+    expect(publishButton(0)?.disabled).toBe(true)
+
+    await press(cell(FIRST_WEEK))
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    await type(dialog()?.querySelector('input#cell-value'), '김하나')
+    await pressButton('저장', dialog())
+    await waitUntil(() => expect(publishButton(1)?.disabled).toBe(false))
+  })
+
+  it('저장에 실패하면 오류 알림만 나오고 되돌리기가 없으며 공개 전으로 남는다', async () => {
+    setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
+    await openBoard()
+    await pressButton('배정한 주 모두 공개 (1주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    failSaves()
+    await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
+    expect(undoButton()).toBeUndefined()
+    expect(sentWrites()).toHaveLength(1)
+    expect(savedWeek(FIRST_WEEK).status).toBe('draft')
+    expect(publishButton(1)).toBeDefined()
+  })
+})

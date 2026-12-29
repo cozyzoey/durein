@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 
-import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { test as base, type Cookie, expect, type Locator, type Page } from '@playwright/test'
 
 export { expect }
 
@@ -111,4 +111,188 @@ export function makeEditor(email: string) {
     },
   )
   expect(role.trim(), `${email}의 역할`).toBe('editor')
+}
+
+export const PHONE = { viewport: { width: 390, height: 844 } }
+export const DESKTOP = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false }
+export const SIZES = [
+  { name: '휴대폰 390x844', use: PHONE },
+  { name: '컴퓨터 1440x900', use: DESKTOP },
+]
+
+export function runSql(query: string, values: Record<string, string> = {}) {
+  const variables = Object.entries(values).flatMap(([name, value]) => ['-v', `${name}=${value}`])
+  return execFileSync(
+    'docker',
+    ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1', ...variables],
+    { encoding: 'utf8', input: query },
+  ).trim()
+}
+
+export function readJson<T>(query: string, values: Record<string, string> = {}) {
+  return JSON.parse(runSql(`select coalesce(json_agg(found), '[]') from (${query}) found;`, values)) as T[]
+}
+
+type Role = 'pending' | 'editor' | 'admin'
+type Account = { role: Role; displayName?: string }
+
+const sessions = new Map<string, { email: string; cookies: Cookie[] }>()
+let accounts = 0
+
+export function newEmail(name: string) {
+  return `${name}-${Date.now()}-${accounts++}@example.com`
+}
+
+export async function logInAs(page: Page, { role, displayName = '' }: Account) {
+  const key = `${role}|${displayName}`
+  const saved = sessions.get(key)
+  if (saved) {
+    await page.context().addCookies(saved.cookies)
+    return saved.email
+  }
+  const email = newEmail(role)
+  await logIn(page, email)
+  runSql(
+    `update public.profiles set role = :'role', display_name = :'name'
+      where id = (select id from auth.users where email = :'email');`,
+    { role, name: displayName, email },
+  )
+  sessions.set(key, { email, cookies: await page.context().cookies() })
+  return email
+}
+
+export function week(offset: number) {
+  const today = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())}T00:00:00Z`)
+  today.setUTCDate(today.getUTCDate() - today.getUTCDay() + offset * 7)
+  return today.toISOString().slice(0, 10)
+}
+
+export function shortDate(date: string) {
+  const [, month, day] = date.split('-').map(Number)
+  return `${month}/${day}`
+}
+
+const EXTRA_ROLE = '시험 역할'
+
+export function resetBoards() {
+  runSql(
+    `delete from public.duty_assignments where date >= :'from';
+    delete from public.duty_dates where date >= :'from';
+    delete from public.duty_roles where name like :'role' || ' %';`,
+    { from: week(13), role: EXTRA_ROLE },
+  )
+}
+
+export function addRoles(count: number) {
+  runSql(
+    `insert into public.duty_roles (board_id, name, group_name, sort)
+      select board, :'role' || ' ' || n, '추가', 1000 + n
+      from unnest(array['serving', 'volunteer']) board cross join generate_series(1, :count) n;`,
+    { role: EXTRA_ROLE, count: String(count) },
+  )
+  return `${EXTRA_ROLE} ${count}`
+}
+
+type Week = { date: string; status: 'draft' | 'published'; label?: string; person?: string }
+
+export function addWeeks(weeks: Week[]) {
+  runSql(
+    `create temporary table added as
+      select * from json_to_recordset(:'weeks') as w (date date, status text, label text, person text);
+    insert into public.duty_dates (board_id, date, status, label, published_at)
+      select board, date, status, label, case when status = 'published' then now() end
+      from added cross join unnest(array['serving', 'volunteer']) board
+      on conflict (board_id, date) do update set status = excluded.status, label = excluded.label;
+    insert into public.duty_assignments (role_id, date, value)
+      select r.id, added.date, added.person from added
+      join lateral (
+        select distinct on (board_id) id from public.duty_roles where scheduled order by board_id, sort
+      ) r on true
+      where added.person is not null;`,
+    { weeks: JSON.stringify(weeks) },
+  )
+}
+
+export type SavedDate = { date: string; status: string; label: string | null; skip: boolean; published: boolean }
+
+export function savedDates() {
+  return readJson<SavedDate>(
+    `select date, status, label, skip, published_at is not null as published
+      from public.duty_dates where board_id = 'serving' order by date`,
+  )
+}
+
+export function successToast(page: Page) {
+  return page.locator('[data-sonner-toast][data-type="success"]')
+}
+
+export function errorToast(page: Page) {
+  return page.locator('[data-sonner-toast][data-type="error"]')
+}
+
+export function dateHeader(page: Page, date: string) {
+  return page.locator(`th[data-date="${date}"]`)
+}
+
+export async function shownDates(page: Page) {
+  return page.locator('th[data-date]').evaluateAll((heads) => heads.map((head) => head.getAttribute('data-date')))
+}
+
+export async function firstRoleCell(page: Page, date: string) {
+  const index = (await shownDates(page)).indexOf(date)
+  expect(index, `${date} 열의 자리`).toBeGreaterThanOrEqual(0)
+  const row = page
+    .getByRole('row')
+    .filter({ has: page.getByRole('button', { name: '사회', exact: true }) })
+    .first()
+  return row.getByRole('cell').nth(index)
+}
+
+export async function expectEasyToTap(target: Locator) {
+  const size = await target.evaluate((element) => ({
+    height: (element as HTMLElement).offsetHeight,
+    font: parseFloat(getComputedStyle(element).fontSize),
+  }))
+  expect(size.height, '누르는 곳의 높이').toBeGreaterThanOrEqual(44)
+  expect(size.font, '글자 크기').toBeGreaterThanOrEqual(16)
+}
+
+export function addMyDutyThisWeek(person: string) {
+  const today = readJson<{ date: string }>(
+    `select d + (7 - extract(dow from d)::int) % 7 as date from (select (now() at time zone 'Asia/Seoul')::date as d) t`,
+  )[0].date
+  const role = addRoles(1)
+  runSql(
+    `insert into public.duty_assignments (role_id, date, value)
+      select id, :'date', :'person' from public.duty_roles where name = :'role' and board_id = 'serving';`,
+    { date: today, person, role },
+  )
+  return role
+}
+
+export function myDates(board: 'serving' | 'volunteer', person: string) {
+  return readJson<{ date: string }>(
+    `select distinct a.date from public.duty_assignments a
+      join public.duty_roles r on r.id = a.role_id
+      join public.duty_dates d on d.board_id = r.board_id and d.date = a.date
+      where r.board_id = :'board' and d.status = 'published' and not d.skip
+        and a.date >= (now() at time zone 'Asia/Seoul')::date
+          - (select max(day_offset) from public.duty_roles where board_id = :'board')
+        and (a.value = :'person' or a.unit_id in (
+          select m.unit_id from public.unit_members m join public.people p on p.id = m.person_id where p.name = :'person'
+        ))
+      order by a.date`,
+    { board, person },
+  ).map(({ date }) => date)
+}
+
+export async function showOnlyMine(page: Page, name?: string) {
+  const button = page.getByRole('button', { name: '내 것만', exact: true })
+  await waitForReact(button)
+  await button.click()
+  if (name) {
+    await page.getByRole('textbox', { name: '이름' }).fill(name)
+    await page.getByRole('button', { name: '확인', exact: true }).click()
+  }
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
 }

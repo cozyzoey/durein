@@ -40,10 +40,12 @@ function Toaster(props: ToasterProps) {
       icons={icons}
       toastOptions={{
         classNames: {
-          toast: 'gap-3! px-4! py-3.5! text-base! shadow-[0_1px_2px_rgb(25_31_40/0.06),0_8px_24px_rgb(25_31_40/0.12)]!',
-          title: 'font-semibold!',
+          toast:
+            'max-[20rem]:flex-wrap! gap-3! px-4! py-3.5! text-base! shadow-[0_1px_2px_rgb(25_31_40/0.06),0_8px_24px_rgb(25_31_40/0.12)]!',
+          content: 'max-[20rem]:max-h-40 max-[20rem]:flex-1! max-[20rem]:basis-1/2! max-[20rem]:overflow-y-auto',
+          title: 'font-semibold! [overflow-wrap:anywhere]',
           icon: 'm-0! size-6!',
-          actionButton: 'h-11! px-4! text-base!',
+          actionButton: 'h-11! px-4! text-base! max-[20rem]:mx-0! max-[20rem]:w-full! max-[20rem]:justify-center!',
         },
       }}
       style={

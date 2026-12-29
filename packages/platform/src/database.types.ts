@@ -637,7 +637,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_list_members":
+            "admin_change_member_role":
+{ Args: { "p_from": Database["public"]['Enums']["app_role"],"p_saved_at"?: string,"p_to": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: string
+                           },
+"admin_list_members":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"display_name": string,"email": string,"id": string,"last_sign_in_at": string,"person_id": string,"role": Database["public"]['Enums']["app_role"]
             }[]

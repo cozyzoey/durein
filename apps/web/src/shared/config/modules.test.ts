@@ -3,13 +3,26 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { MODULES } from './modules'
+import { grantableModules, MODULES } from './modules'
 
 const root = (path: string) => fileURLToPath(new URL(`../../../../../${path}`, import.meta.url))
 const folders = readdirSync(root('modules'), { withFileTypes: true }).filter((entry) => entry.isDirectory())
 const appPaths = readdirSync(root('apps/web/src/app/routes')).map(
   (file) => file.replace(/^_app\./, '').split(/[._[]/)[0],
 )
+
+describe('grantableModules', () => {
+  const modules = (['dev', 'admin', 'open'] as const).map((release) => ({ ...MODULES[0], id: release, release }))
+  const ids = (isDev: boolean) => grantableModules(modules, isDev).map((module) => module.id)
+
+  it('운영에서는 관리자가 열 수 있는 메뉴의 역할만 줄 수 있다', () => {
+    expect(ids(false)).toEqual(['admin', 'open'])
+  })
+
+  it('개발 중에는 모든 메뉴의 역할을 줄 수 있다', () => {
+    expect(ids(true)).toEqual(['dev', 'admin', 'open'])
+  })
+})
 
 describe('MODULES', () => {
   it('modules 폴더마다 이름이 같은 메뉴가 하나씩 있다', () => {

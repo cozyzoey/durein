@@ -557,6 +557,7 @@
 - `save_bulletin_draft(p_bulletin_id uuid, p_doc jsonb, p_base_revision integer)` → `integer`
 - `set_assignments(p_items jsonb, p_source text, p_reason text)` → `uuid`
 - `set_duty_dates_status(p_board_id text, p_dates date[], p_status text)` → `void`
+- `set_my_name(p_name text)` → `void`
 - `submit_feedback(p_content text, p_page_url text, p_user_agent text, p_app_version text)` → `void`
 - `unit_memberships_for_name(p_name text)` → `TABLE(unit_id uuid, valid_from date, valid_to date)`
 - `unit_name_at(p_unit_id uuid, p_date date)` → `text`

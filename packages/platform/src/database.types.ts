@@ -684,6 +684,9 @@ isOneToOne: false
 "set_duty_dates_status":
 { Args: { "p_board_id": string,"p_dates": (string)[],"p_status": string }; Returns: undefined
                            },
+"set_my_name":
+{ Args: { "p_name": string }; Returns: undefined
+                           },
 "submit_feedback":
 { Args: { "p_app_version"?: string,"p_content": string,"p_page_url"?: string,"p_user_agent"?: string }; Returns: undefined
                            },

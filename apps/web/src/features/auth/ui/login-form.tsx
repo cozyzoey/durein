@@ -2,11 +2,14 @@ import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { welcomePath } from '@/shared/lib/welcome-path'
 import { refreshViewer } from '@durein/platform/use-viewer'
 import { createClient } from '@durein/platform/supabase/client'
 import { Button } from '@durein/ui/button'
 import { Input } from '@durein/ui/input'
 import { Label } from '@durein/ui/label'
+
+import { LastLoginBadge } from './last-login-badge'
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter()
@@ -20,6 +23,7 @@ export function LoginForm({ next }: { next: string }) {
     setBusy(true)
     const redirect = new URL('/auth/callback', window.location.origin)
     redirect.searchParams.set('next', next)
+    redirect.searchParams.set('method', 'email')
     const { error } = await createClient().auth.signInWithOtp({
       email: email.trim(),
       options: { emailRedirectTo: redirect.toString() },
@@ -42,7 +46,7 @@ export function LoginForm({ next }: { next: string }) {
       return
     }
     await refreshViewer()
-    await router.navigate({ href: next, replace: true })
+    await router.navigate({ href: welcomePath(next, 'email'), replace: true })
   }
 
   if (sent) {
@@ -92,8 +96,9 @@ export function LoginForm({ next }: { next: string }) {
           placeholder="name@example.com"
         />
       </div>
-      <Button type="submit" size="lg" className="h-12 text-base" pending={busy}>
+      <Button type="submit" size="lg" className="relative h-12 text-base" pending={busy}>
         {busy ? '보내는 중' : '로그인 메일 받기'}
+        <LastLoginBadge method="email" />
       </Button>
       <p className="text-muted-foreground text-base">
         처음이면 자동으로 계정이 만들어져요. 수정 권한은 관리자가 승인한 뒤에 생겨요.

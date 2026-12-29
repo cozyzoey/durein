@@ -1,11 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { requireAdmin } from '@durein/platform/viewer.server'
-import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
+import type { AppRole } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
 
 import { MAX_NOTE, MAX_TAGS, STATUS_LABELS } from '../model/feedback-status'
+import { saveMemberRole } from './save-member-role'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 
@@ -15,12 +16,7 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const { supabase } = await requireAdmin()
     const role = String(data.get('role')) as AppRole
     if (!ROLES.includes(role)) return { ok: false, message: '없는 권한이에요.' }
-    const id = String(data.get('id'))
-    const { error } = await supabase.rpc('admin_set_member_role', { p_user_id: id, p_role: role })
-    const { data: saved } = await supabase.from('profiles').select('role').eq('id', id).maybeSingle()
-    return error || saved?.role !== role
-      ? { ok: false, message: '권한을 바꾸지 못했어요.' }
-      : { ok: true, message: `${ROLE_LABELS[role]}로 바꿨어요` }
+    return saveMemberRole(supabase, String(data.get('id')), role)
   })
 
 export const setModuleRole = createServerFn({ method: 'POST' })

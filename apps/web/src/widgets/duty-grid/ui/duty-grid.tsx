@@ -44,6 +44,7 @@ function mutations() {
 const NO_UNITS: UnitMembership[] = []
 const UNSTICK = '@max-xs:left-auto'
 const NO_DATES: HiddenDate[] = []
+const DOUBLE_TAP_MS = 500
 
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
@@ -112,7 +113,14 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
   const [sending, setSending] = useState(false)
   const [publishing, setPublishing] = useState<PublishTarget | null>(null)
+  const [blockingTaps, setBlockingTaps] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!blockingTaps) return
+    const timer = setTimeout(() => setBlockingTaps(false), DOUBLE_TAP_MS)
+    return () => clearTimeout(timer)
+  }, [blockingTaps])
 
   const [source, setSource] = useState(props.assignments)
   if (source !== props.assignments) {
@@ -238,6 +246,11 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     refresh()
   }
 
+  function closePublishing() {
+    setPublishing(null)
+    setBlockingTaps(true)
+  }
+
   async function undoPublish(dates: string[], publishedAt: string) {
     try {
       const undone = await (await mutations()).undoPublish(boardId, dates, publishedAt)
@@ -335,7 +348,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           <span className="text-muted-foreground text-base">
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="ml-auto flex flex-wrap gap-2 max-md:[&_button]:scroll-mb-28">
             <RuleAssistantSheet
               board={boardId}
               trigger={
@@ -555,6 +568,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         </div>
       )}
 
+      {blockingTaps && <div aria-hidden className="fixed inset-0 z-50" />}
       <Suspense>
         {cell && (
           <CellDialog
@@ -571,7 +585,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         {publishing && (
           <PublishDialog
             target={publishing}
-            onClose={() => setPublishing(null)}
+            onClose={closePublishing}
             onPublish={() => void publishFilled(publishing.dates)}
           />
         )}

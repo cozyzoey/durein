@@ -35,11 +35,12 @@ export function MemberRole({
     adminItem.current?.focus()
   }, [asking])
 
-  function change(role: AppRole, done: string): Change {
+  function change(role: AppRole, done: string, undoFrom?: AppRole): Change {
     return {
       key: 'role',
       cell: '권한',
-      save: () => setMemberRole({ data: toFormData({ id: member.id, role }) }),
+      save: () =>
+        setMemberRole({ data: toFormData({ id: member.id, role, ...(undoFrom && { undo_from: undoFrom }) }) }),
       done: `${label} 계정을 ${ROLE_LABELS[role]}로 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }
@@ -48,7 +49,7 @@ export function MemberRole({
   async function choose(role: AppRole) {
     setAsking(false)
     setPicked(role)
-    await onSave({ ...change(role, '바꿨어요'), undo: change(member.role, '되돌렸어요') })
+    await onSave({ ...change(role, '바꿨어요'), undo: change(member.role, '되돌렸어요', role) })
     startTransition(() => setPicked(null))
   }
 
@@ -105,7 +106,7 @@ export function MemberRole({
       type="single"
       variant="outline"
       aria-label={`${label} 권한`}
-      className="grid w-full grid-cols-3"
+      className="grid w-full grid-cols-3 max-[20rem]:grid-cols-[4fr_3fr_3fr]"
       value={picked ?? member.role}
       onValueChange={press}
       disabled={disabled}

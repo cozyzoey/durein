@@ -24,7 +24,7 @@ export function MemberList({
   people: PickerOption[]
 }) {
   const ready = useHydrated()
-  const { saves, save } = useMemberSaves()
+  const { saves, save } = useMemberSaves(viewerId)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Set<string> | null>(null)
   const [order, setOrder] = useState(() => firstOrder(members))
@@ -32,11 +32,18 @@ export function MemberList({
   if (kept !== order) setOrder(kept)
 
   const byId = new Map(members.map((member) => [member.id, member]))
-  const waitingCount = members.filter((member) => member.role === 'pending').length
   const sections = [
-    { title: '승인 대기', waiting: true, ids: kept.waiting, count: waitingCount },
-    { title: '계정', waiting: false, ids: kept.accounts, count: members.length - waitingCount },
-  ].map((section) => ({ ...section, ids: section.ids.filter((id) => !found || found.has(id)) }))
+    { title: '승인 대기', waiting: true, ids: kept.waiting, moved: '승인함' },
+    { title: '계정', waiting: false, ids: kept.accounts, moved: '승인 대기로 바꿈' },
+  ].map((section) => {
+    const count = section.ids.filter((id) => (byId.get(id)?.role === 'pending') === section.waiting).length
+    return {
+      ...section,
+      ids: section.ids.filter((id) => !found || found.has(id)),
+      count,
+      movedCount: section.ids.length - count,
+    }
+  })
 
   return (
     <main className="w-full pb-10">
@@ -66,11 +73,12 @@ export function MemberList({
       />
       <PageBody className="flex flex-col gap-8">
         {sections.map(
-          ({ title, waiting, ids, count }) =>
+          ({ title, waiting, ids, count, moved, movedCount }) =>
             ids.length > 0 && (
               <section key={title} aria-label={title}>
                 <h2 className="border-b pb-2 text-lg font-bold">
-                  {title} {count}명{found && ` · 찾은 계정 ${ids.length}개`}
+                  {title} {count}명{movedCount > 0 && ` · ${moved} ${movedCount}명`}
+                  {found && ` · 찾은 계정 ${ids.length}개`}
                 </h2>
                 <ul>
                   {ids.map((id) => (

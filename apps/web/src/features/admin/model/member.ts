@@ -9,5 +9,5 @@ export type Member = {
 }
 
 export function memberLabel({ display_name, email }: Pick<Member, 'display_name' | 'email'>) {
-  return display_name || email
+  return display_name ? `${display_name} (${email})` : email
 }

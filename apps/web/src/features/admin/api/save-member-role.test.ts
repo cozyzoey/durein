@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 
-import { saveMemberRole } from './save-member-role'
+import { saveMemberRole, undoMemberRole } from './save-member-role'
 
 type Reply = { status: number; body: unknown } | 'offline'
 
@@ -14,10 +14,13 @@ function rows(...body: { role: string }[]): Reply {
   return { status: 200, body }
 }
 
-function save(write: Reply, read: Reply) {
+function connect(write: Reply, read: Reply) {
+  const writes: string[] = []
   async function reply(input: RequestInfo | URL) {
     const url = input instanceof Request ? input.url : String(input)
-    const answer = url.includes('/rpc/admin_set_member_role') ? write : read
+    const writing = url.includes('/rpc/admin_set_member_role')
+    if (writing) writes.push(url)
+    const answer = writing ? write : read
     if (answer === 'offline') throw new TypeError('fetch failed')
     return new Response(JSON.stringify(answer.body), {
       status: answer.status,
@@ -25,7 +28,11 @@ function save(write: Reply, read: Reply) {
     })
   }
   const supabase = createClient('http://localhost:1', 'test-key', { global: { fetch: reply }, db: { retry: false } })
-  return saveMemberRole(supabase, 'member', 'admin')
+  return { supabase, writes }
+}
+
+function save(write: Reply, read: Reply) {
+  return saveMemberRole(connect(write, read).supabase, 'member', 'admin')
 }
 
 describe('계정 권한 저장 결과', () => {
@@ -53,5 +60,23 @@ describe('계정 권한 저장 결과', () => {
 
   it('지워진 계정은 계정이 없다고 알린다', async () => {
     expect(await save(SAVED, rows())).toEqual({ ok: false, message: '지워진 계정이라 권한을 바꾸지 못했어요.' })
+  })
+})
+
+describe('권한 되돌리기', () => {
+  it('내가 바꾼 권한이 그대로면 이전 권한을 저장한다', async () => {
+    const { supabase, writes } = connect(SAVED, rows({ role: 'editor' }))
+    expect((await undoMemberRole(supabase, 'member', 'editor', 'editor')).ok).toBe(true)
+    expect(writes).toHaveLength(1)
+  })
+
+  it.each([
+    ['그사이 다른 권한으로 바뀌었으면', rows({ role: 'pending' }), '그사이 권한이 다시 바뀌어 되돌리지 않았어요.'],
+    ['지금 권한을 읽지 못하면', 'offline' as const, FAILED],
+    ['계정이 지워졌으면', rows(), '지워진 계정이라 권한을 바꾸지 못했어요.'],
+  ])('%s 저장하지 않는다', async (_title, read, message) => {
+    const { supabase, writes } = connect(SAVED, read)
+    expect(await undoMemberRole(supabase, 'member', 'admin', 'editor')).toEqual({ ok: false, message })
+    expect(writes).toEqual([])
   })
 })

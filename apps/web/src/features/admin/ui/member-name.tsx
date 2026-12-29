@@ -2,7 +2,6 @@ import { Pencil, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { toFormData } from '@durein/platform/form-data'
-import { refreshViewer } from '@durein/platform/use-viewer'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
 
@@ -44,10 +43,7 @@ export function MemberName({
       done: `${email} 계정의 이름을 저장했어요: ${person.name}`,
       unsure: '이름이 저장됐는지 확인하지 못했어요. 새로고침해 이름을 확인해 주세요.',
     })
-    if (ok) {
-      if (open) close()
-      await refreshViewer()
-    }
+    if (ok && open) close()
     return ok
   }
 

@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router'
 import { startTransition, useRef, useState } from 'react'
 
 import { dismissNotice, notify } from '@durein/platform/notify'
+import { refreshViewer } from '@durein/platform/use-viewer'
 
 import { ROLE_UNCONFIRMED } from './member-role'
 
@@ -18,7 +19,7 @@ export type Change = {
 
 export type SaveChange = (change: Change) => Promise<boolean>
 
-export function useMemberSaves() {
+export function useMemberSaves(viewerId: string | null) {
   const router = useRouter()
   const [saves, setSaves] = useState<Record<string, SaveState>>({})
   const queue = useRef(new Map<string, Promise<boolean>>())
@@ -35,6 +36,7 @@ export function useMemberSaves() {
     try {
       const { ok, message } = await change.save()
       await router.invalidate({ sync: true })
+      if (id === viewerId) await refreshViewer()
       startTransition(() => mark(ok ? 'saved' : message === ROLE_UNCONFIRMED ? 'unsure' : 'failed'))
       const notice = await notify(
         ok ? 'success' : 'error',

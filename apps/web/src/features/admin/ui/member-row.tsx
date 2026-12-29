@@ -76,7 +76,7 @@ export function MemberRow({
   return (
     <li
       ref={row}
-      className="grid grid-cols-[minmax(0,1fr)_8rem] gap-x-4 border-b py-2 lg:grid-cols-[16rem_minmax(0,1fr)_8rem_18rem]"
+      className="grid grid-cols-[minmax(0,1fr)_8rem] gap-x-4 border-b py-2 lg:grid-cols-[16rem_minmax(0,1fr)_8rem_18rem] max-md:[&_:is(button,input)]:scroll-my-28"
       onFocusCapture={({ target }) => {
         const cell = target.closest<HTMLElement>('[data-cell]')?.dataset.cell
         if (cell) last.current = { target, cell }

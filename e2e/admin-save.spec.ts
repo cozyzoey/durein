@@ -291,6 +291,40 @@ test('권한은 저장됐는데 응답이 끊기면 저장에 실패했다고 �
   expect(savedRole(email)).toBe('editor')
 })
 
+test('그사이 다른 관리자가 권한을 바꿨으면 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { approve, role, status } = await openMember(page, email)
+  await approve.click()
+  await expect(status).toHaveText('권한 저장됨')
+  runSql(`update public.profiles set role = 'admin' where id = (select id from auth.users where email = :'email');`, {
+    email,
+  })
+  await undo(page, `${email} 계정을 편집자로 바꿨어요`)
+  await expect(errorToast(page)).toContainText('되돌리지 않았어요')
+  await expect(role('관리자')).toBeChecked()
+  expect(savedRole(email)).toBe('admin')
+})
+
+test('이름이 같은 계정의 권한 알림은 이메일로 구별된다', async ({ page }) => {
+  const emails = [addPendingAccount(), addPendingAccount()]
+  for (const email of emails) {
+    runSql(
+      `update public.profiles set display_name = '같은이름' where id = (select id from auth.users where email = :'email');`,
+      {
+        email,
+      },
+    )
+  }
+  await logInAs(page, { role: 'admin' })
+  await page.goto('/settings/members')
+  for (const email of emails) {
+    const approve = memberRow(page, email).row.getByRole('button', { name: `같은이름 (${email}) 편집자로 승인` })
+    await waitForReact(approve)
+    await approve.click()
+    await expect(page.getByText(`같은이름 (${email}) 계정을 편집자로 바꿨어요`)).toBeVisible()
+  }
+})
+
 test('이름을 저장하다 연결이 끊기면 화면이 남고 그 줄에서 알린다', async ({ page }) => {
   const email = addPendingAccount()
   const { row, status } = await openMember(page, email)

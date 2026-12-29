@@ -6,7 +6,7 @@ import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
 
 import { MAX_NOTE, MAX_TAGS, STATUS_LABELS } from '../model/feedback-status'
-import { saveMemberRole } from './save-member-role'
+import { saveMemberRole, undoMemberRole } from './save-member-role'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 
@@ -16,7 +16,9 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const { supabase } = await requireAdmin()
     const role = String(data.get('role')) as AppRole
     if (!ROLES.includes(role)) return { ok: false, message: '없는 권한이에요.' }
-    return saveMemberRole(supabase, String(data.get('id')), role)
+    const id = String(data.get('id'))
+    const from = ROLES.find((known) => known === data.get('undo_from'))
+    return from ? undoMemberRole(supabase, id, role, from) : saveMemberRole(supabase, id, role)
   })
 
 export const setModuleRole = createServerFn({ method: 'POST' })

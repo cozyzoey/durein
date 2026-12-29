@@ -232,15 +232,20 @@ export function addWeeks(weeks: Week[]) {
   )
 }
 
-export async function startClearingWeek(date: string) {
+export function startClearingWeek(date: string) {
+  return holdSql(`delete from public.duty_assignments where date = :'date' returning 'cleared';`, { date })
+}
+
+export async function holdSql(query: string, values: Record<string, string> = {}) {
   const psql = ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1']
-  const session = spawn('docker', [...psql, '-v', `date=${date}`], { stdio: ['pipe', 'pipe', 'inherit'] })
+  const variables = Object.entries(values).flatMap(([name, value]) => ['-v', `${name}=${value}`])
+  const session = spawn('docker', [...psql, ...variables], { stdio: ['pipe', 'pipe', 'inherit'] })
   const exit = once(session, 'exit')
-  session.stdin.write(`begin; delete from public.duty_assignments where date = :'date' returning 'cleared';\n`)
+  session.stdin.write(`begin; ${query}\n`)
   await once(session.stdout, 'data')
   return async function commit() {
     session.stdin.end('commit;\n')
-    expect((await exit)[0], '배정을 지우는 연결').toBe(0)
+    expect((await exit)[0], 'DB를 붙잡은 연결').toBe(0)
   }
 }
 

@@ -319,6 +319,26 @@ test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권�
   expect(savedRole(email)).toBe('admin')
 })
 
+test('관리자로 올릴지 묻는 동안 권한이 바뀌면 묻기를 멈추고 지금 권한을 보여 준다', async ({ page }) => {
+  const other = addPendingAccount()
+  const email = addPendingAccount()
+  runSql(`update public.profiles set role = 'editor' where id = (select id from auth.users where email = :'email');`, {
+    email,
+  })
+  await openMember(page, other)
+  const { role, promote } = memberRow(page, email)
+  await role('관리자').click()
+  await expect(promote).toBeVisible()
+  runSql(`update public.profiles set role = 'pending' where id = (select id from auth.users where email = :'email');`, {
+    email,
+  })
+  await memberRow(page, other).approve.click()
+  await expect(memberRow(page, other).status).toHaveText('권한 저장됨')
+  await expect(promote).toHaveCount(0)
+  await expect(role('승인 대기')).toBeChecked()
+  expect(savedRole(email)).toBe('pending')
+})
+
 test('이름이 명단과 이어지지 않은 계정에만 연결되지 않았다고 알린다', async ({ page }) => {
   const email = addPendingAccount()
   const { row, status } = await openMember(page, email)

@@ -43,6 +43,29 @@ CREATE TYPE "public"."prayer_position" AS ENUM (
 ALTER TYPE "public"."prayer_position" OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('public.admin_change_member_role', 0));
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_user_id = (select auth.uid()) and p_to <> 'admin' then
+    raise exception '자기 자신의 관리자 권한은 내릴 수 없어요' using errcode = '22023';
+  end if;
+  update public.profiles set role = p_to, updated_at = now() where id = p_user_id and role = p_from;
+  if not found then
+    raise exception 'member role changed' using errcode = 'PT409';
+  end if;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -2205,6 +2228,12 @@ GRANT USAGE ON SCHEMA "public" TO "postgres";
 GRANT USAGE ON SCHEMA "public" TO "anon";
 GRANT USAGE ON SCHEMA "public" TO "authenticated";
 GRANT USAGE ON SCHEMA "public" TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role") TO "service_role";
 
 
 

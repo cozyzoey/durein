@@ -24,10 +24,12 @@ export function MemberRole({
   onSave: SaveChange
 }) {
   const [picked, setPicked] = useState<AppRole | null>(null)
-  const [asking, setAsking] = useState(false)
+  const [askedRole, setAskedRole] = useState<AppRole | null>(null)
   const adminItem = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
   const label = memberLabel(member)
+  const asking = askedRole === member.role
+  if (askedRole && !asking) setAskedRole(null)
 
   useEffect(() => {
     if (asking || !cancelled.current) return
@@ -46,7 +48,7 @@ export function MemberRole({
   }
 
   async function choose(role: AppRole) {
-    setAsking(false)
+    setAskedRole(null)
     setPicked(role)
     await onSave({ ...change(member.role, role, '바꿨어요'), undo: change(role, member.role, '되돌렸어요') })
     startTransition(() => setPicked(null))
@@ -54,7 +56,7 @@ export function MemberRole({
 
   function press(value: string) {
     if (!value || value === member.role) return
-    if (value === 'admin') setAsking(true)
+    if (value === 'admin') setAskedRole(member.role)
     else void choose(value as AppRole)
   }
 
@@ -76,7 +78,7 @@ export function MemberRole({
           autoFocus
           onClick={() => {
             cancelled.current = true
-            setAsking(false)
+            setAskedRole(null)
           }}
         >
           취소

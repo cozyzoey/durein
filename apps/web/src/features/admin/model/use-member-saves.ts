@@ -11,7 +11,7 @@ export type SaveState = { cell: '권한' | '이름' | '역할'; step: 'saving' |
 export type Change = {
   key: string
   cell: SaveState['cell']
-  save: () => Promise<{ ok: boolean; message: string }>
+  save: () => Promise<{ ok: boolean; message: string; undoable?: boolean }>
   done: string
   unsure: string
   undo?: Change
@@ -26,7 +26,7 @@ export function useMemberSaves(viewerId: string | null) {
   const undoNotices = useRef(new Map<string, string | number>())
 
   async function apply(id: string, change: Change) {
-    const { cell, undo } = change
+    const { cell } = change
     const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
     const noticeKey = `${id}:${change.key}`
     const oldNotice = undoNotices.current.get(noticeKey)
@@ -34,7 +34,8 @@ export function useMemberSaves(viewerId: string | null) {
     undoNotices.current.delete(noticeKey)
     mark('saving')
     try {
-      const { ok, message } = await change.save()
+      const { ok, message, undoable = true } = await change.save()
+      const undo = undoable ? change.undo : undefined
       await router.invalidate({ sync: true })
       if (id === viewerId) await refreshViewer()
       startTransition(() => mark(ok ? 'saved' : message === ROLE_UNCONFIRMED ? 'unsure' : 'failed'))

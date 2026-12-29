@@ -21,6 +21,7 @@
 | 주보 문서 스키마, 읽기, 화면, 인쇄면                      | [bulletin](.agents/skills/bulletin/SKILL.md)         |
 | 화면 새로 만들기, UI/UX 개선                              | [ui-ux-revamp](.agents/skills/ui-ux-revamp/SKILL.md) |
 | E2E 시험 실행과 작성                                      | [README E2E 시험](README.md#e2e-시험)                |
+| 리뷰용 앱 띄우기                                          | [README 리뷰용 앱](README.md#리뷰용-앱)              |
 | 표와 칸 확인                                              | [SCHEMA.md](supabase/SCHEMA.md)                      |
 
 ## 구조

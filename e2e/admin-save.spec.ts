@@ -131,6 +131,37 @@ for (const { name, use } of SIZES) {
       await expect(rows.filter({ hasText: emails[0] })).toHaveCount(0)
     })
 
+    test('승인과 관리자로 올리기를 빠르게 두 번 눌러도 바꾼 권한이 그대로다', async ({ page }) => {
+      const email = addPendingAccount()
+      const { approve, role, promote } = await openMember(page, email)
+      const steps = [
+        { button: approve, name: '편집자', saved: 'editor' },
+        { button: promote, name: '관리자', saved: 'admin' },
+      ]
+      for (const { button, name, saved } of steps) {
+        if (button === promote) await role('관리자').click()
+        await button.click({ trial: true })
+        const box = (await button.boundingBox())!
+        const point = { x: box.x + box.width * 0.15, y: box.y + box.height / 2 }
+        await page.mouse.click(point.x, point.y)
+        await page.waitForFunction(({ x, y }) => {
+          const item = document
+            .elementsFromPoint(x, y)
+            .find((element) => element.closest('li'))
+            ?.closest('li')
+          return item?.querySelector('[role=radio]:not(:disabled)')
+        }, point)
+        await page.mouse.click(point.x, point.y)
+        await expect(page.getByText(`${email} 계정을 ${name}로 바꿨어요`)).toBeVisible()
+        await role('승인 대기').click({ trial: true })
+        await expect(role(name)).toBeChecked()
+        expect(savedRole(email)).toBe(saved)
+      }
+      await role('승인 대기').click()
+      await expect(page.getByText(`${email} 계정을 승인 대기로 바꿨어요`)).toBeVisible()
+      expect(savedRole(email)).toBe('pending')
+    })
+
     test('권한을 바꾸고 되돌리기를 한 번 누르면 이전 권한으로 저장된다', async ({ page }) => {
       const email = addPendingAccount()
       const { approve, role, status } = await openMember(page, email)
@@ -153,7 +184,7 @@ for (const { name, use } of SIZES) {
       const email = addPendingAccount()
       const { approve, role, promote, cancel, status } = await openMember(page, email)
       await approve.click()
-      await expect(role('관리자')).toBeEnabled()
+      await role('관리자').click({ trial: true })
       const box = (await role('관리자').boundingBox())!
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
       await expect(role('편집자')).toBeChecked()

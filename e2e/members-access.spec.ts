@@ -17,3 +17,23 @@ test('편집자가 계정과 권한 주소를 열면 계정 목록을 보지 못
   await expect(page.getByRole('heading', { name: '계정과 권한' })).toHaveCount(0)
   await expect(page.getByText(email)).toHaveCount(0)
 })
+
+test('200% 확대 195x422에서 하단 메뉴 아이콘이 모두 온전히 보이고 눌린다', async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 })
+  await logInAs(page, { role: 'admin' })
+  await page.goto('/more')
+  const links = page.getByRole('navigation').last().getByRole('link')
+  await expect(links).toHaveCount(4)
+  for (const link of await links.all()) {
+    await expect(link).toBeInViewport({ ratio: 1 })
+    await expect(link.locator('svg')).toBeInViewport({ ratio: 1 })
+    expect((await link.boundingBox())?.width, '누르는 곳의 너비').toBeGreaterThanOrEqual(44)
+  }
+  for (const [name, url] of [
+    ['주보', /\/(b|bulletins)(\/|$)/],
+    ['전체', /\/more$/],
+  ] as const) {
+    await links.and(page.getByRole('link', { name, exact: true })).tap()
+    await expect(page).toHaveURL(url)
+  }
+})

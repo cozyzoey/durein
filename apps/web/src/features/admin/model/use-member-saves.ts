@@ -26,18 +26,21 @@ export function useMemberSaves(viewerId: string | null) {
   const queue = useRef(new Map<string, Promise<boolean>>())
   const undoNotices = useRef(new Map<string, string | number>())
 
+  function closeUndo(noticeKey: string) {
+    const notice = undoNotices.current.get(noticeKey)
+    if (notice !== undefined) void dismissNotice(notice)
+    undoNotices.current.delete(noticeKey)
+  }
+
   async function apply(id: string, change: Change) {
     const { cell, undo } = change
     const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
     const noticeKey = `${id}:${change.key}`
-    for (const key of [noticeKey, ...(change.voids ? [`${id}:${change.voids}`] : [])]) {
-      const oldNotice = undoNotices.current.get(key)
-      if (oldNotice !== undefined) void dismissNotice(oldNotice)
-      undoNotices.current.delete(key)
-    }
+    closeUndo(noticeKey)
     mark('saving')
     try {
       const { ok, message, savedAt } = await change.save()
+      if (ok && change.voids) closeUndo(`${id}:${change.voids}`)
       await router.invalidate({ sync: true })
       if (id === viewerId) await refreshViewer()
       startTransition(() => mark(ok ? 'saved' : message === ROLE_UNCONFIRMED ? 'unsure' : 'failed'))

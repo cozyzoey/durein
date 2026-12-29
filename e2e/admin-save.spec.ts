@@ -329,17 +329,27 @@ test('그사이 권한이 두 번 바뀌어 같은 값으로 돌아왔어도 되
   expect(savedRole(email)).toBe('editor')
 })
 
-test('승인한 뒤 이름을 저장하면 쓸 수 없게 된 권한 되돌리기가 사라진다', async ({ page }) => {
+test('승인한 뒤 이름을 저장하면 권한 되돌리기가 사라지고, 저장에 실패하면 남아서 쓸 수 있다', async ({ page }) => {
   const email = addPendingAccount()
   const { row, approve, status } = await openMember(page, email)
   await approve.click()
   const undoButton = page.getByRole('button', { name: '되돌리기', exact: true })
   await expect(undoButton).toBeVisible()
+  await breakSaving(page, true, '')
   await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 1')
-  await row
-    .getByRole('button', { name: /^교인 1( |$)/ })
-    .first()
-    .click()
+  const person = row.getByRole('button', { name: /^교인 1( |$)/ }).first()
+  await person.click()
+  await expect(status).toHaveText('이름 확인 필요')
+  await page.unroute(SERVER_FUNCTIONS)
+  await undo(page, `${email} 계정을 편집자로 바꿨어요`)
+  await expect(approve).toBeEnabled()
+  expect(savedRole(email)).toBe('pending')
+
+  await approve.click()
+  await expect(status).toHaveText('권한 저장됨')
+  await expect(undoButton).toBeVisible()
+  await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 1')
+  await person.click()
   await expect(status).toHaveText('이름 저장됨')
   await expect(undoButton).toHaveCount(0)
   expect(savedRole(email)).toBe('editor')

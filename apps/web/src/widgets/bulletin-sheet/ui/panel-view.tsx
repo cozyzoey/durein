@@ -56,7 +56,7 @@ export function PanelView({ blocks, scale = 1, innerRef, panelRef, margins = PAP
                 s.block,
                 block.type === 'text' && s.textBlock,
                 hasTextBorder(css, block.id) && s.boxed,
-                block.type === 'roster' && block.boardId === 'serving' && s.pinned,
+                (block.type === 'roster' || block.type === 'schedule') && s.pinned,
               )}
               style={fontStyle(block)}
             >

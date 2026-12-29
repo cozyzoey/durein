@@ -1,16 +1,15 @@
-import { MoreVertical, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useId, useRef } from 'react'
 
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@durein/ui/dropdown-menu'
 import { Input } from '@durein/ui/input'
 import { Label } from '@durein/ui/label'
 import { Textarea } from '@durein/ui/textarea'
 
 import { arrayMove } from '@dnd-kit/sortable'
 
-import { insertItem, moveItem, removeItem } from '../../model/list'
+import { insertItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
@@ -103,7 +102,7 @@ export function RowList<T extends { id: string }>({
   columns,
   make,
   addLabel,
-  narrowTracks = 'minmax(0,1fr) minmax(0,1fr) 5.5rem',
+  narrowTracks = 'minmax(0,1fr) minmax(0,1fr) 2.75rem',
 }: {
   rows: T[]
   onChange: (rows: T[]) => void
@@ -113,7 +112,7 @@ export function RowList<T extends { id: string }>({
   narrowTracks?: string
 }) {
   const style = {
-    '--wide': [...columns.map((c) => c.track), '5.5rem'].join(' '),
+    '--wide': [...columns.map((c) => c.track), '2.75rem'].join(' '),
     '--narrow': narrowTracks,
   } as CSSProperties
   const grid = 'grid gap-x-2 gap-y-2 [grid-template-columns:var(--narrow)] @xl:[grid-template-columns:var(--wide)]'
@@ -166,13 +165,6 @@ export function RowList<T extends { id: string }>({
                 >
                   <X />
                 </Button>
-                <RowMenu
-                  canUp={index > 0}
-                  canDown={index < rows.length - 1}
-                  onUp={() => onChange(moveItem(rows, index, -1))}
-                  onDown={() => onChange(moveItem(rows, index, 1))}
-                  onInsert={() => add(index + 1)}
-                />
               </div>
             </div>
           </SortableRow>
@@ -268,39 +260,6 @@ function RowCell<T>({
       }}
       className={cn(FIELD, column.strong && 'font-semibold')}
     />
-  )
-}
-
-function RowMenu({
-  canUp,
-  canDown,
-  onUp,
-  onDown,
-  onInsert,
-}: {
-  canUp: boolean
-  canDown: boolean
-  onUp: () => void
-  onDown: () => void
-  onInsert: () => void
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="줄 메뉴">
-          <MoreVertical />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
-        <DropdownMenuItem disabled={!canUp} onSelect={onUp}>
-          위로 옮기기
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!canDown} onSelect={onDown}>
-          아래로 옮기기
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onInsert}>아래에 줄 넣기</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

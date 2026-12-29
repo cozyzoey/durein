@@ -3,6 +3,7 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { toFormData } from '@durein/platform/form-data'
 import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { Button } from '@durein/ui/button'
+import { cn } from '@durein/ui/lib/utils'
 import { ToggleGroup, ToggleGroupItem } from '@durein/ui/toggle-group'
 
 import { setMemberRole } from '../api/actions'
@@ -11,6 +12,7 @@ import { ROLE_UNCONFIRMED } from '../model/member-role'
 import type { Change, SaveChange } from '../model/use-member-saves'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
+const DOUBLE_TAP_MS = 500
 
 export function MemberRole({
   member,
@@ -25,6 +27,7 @@ export function MemberRole({
 }) {
   const [picked, setPicked] = useState<AppRole | null>(null)
   const [askedRole, setAskedRole] = useState<AppRole | null>(null)
+  const [blockingTaps, setBlockingTaps] = useState(false)
   const adminItem = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
   const label = memberLabel(member)
@@ -36,6 +39,12 @@ export function MemberRole({
     cancelled.current = false
     adminItem.current?.focus()
   }, [asking])
+
+  useEffect(() => {
+    if (!blockingTaps || disabled) return
+    const timer = setTimeout(() => setBlockingTaps(false), DOUBLE_TAP_MS)
+    return () => clearTimeout(timer)
+  }, [blockingTaps, disabled])
 
   function change(seen: AppRole, role: AppRole, done: string): Change {
     return {
@@ -55,6 +64,11 @@ export function MemberRole({
     startTransition(() => setPicked(null))
   }
 
+  function chooseByButton(role: AppRole) {
+    setBlockingTaps(true)
+    void choose(role)
+  }
+
   function press(value: string) {
     if (!value || value === member.role) return
     if (value === 'admin') setAskedRole(member.role)
@@ -68,7 +82,7 @@ export function MemberRole({
           type="button"
           className="col-span-2 mr-2 h-11 text-base"
           disabled={disabled}
-          onClick={() => void choose('admin')}
+          onClick={() => chooseByButton('admin')}
         >
           관리자로 올리기
         </Button>
@@ -96,7 +110,7 @@ export function MemberRole({
         aria-label={`${label} 편집자로 승인`}
         disabled={disabled}
         pending={disabled && picked !== null}
-        onClick={() => void choose('editor')}
+        onClick={() => chooseByButton('editor')}
       >
         편집자로 승인
       </Button>
@@ -108,7 +122,10 @@ export function MemberRole({
       type="single"
       variant="outline"
       aria-label={`${label} 권한`}
-      className="grid w-full grid-cols-3 max-[20rem]:grid-cols-[4fr_3fr_3fr]"
+      className={cn(
+        'grid w-full grid-cols-3 max-[20rem]:grid-cols-[4fr_3fr_3fr]',
+        blockingTaps && 'pointer-events-none',
+      )}
       value={picked ?? member.role}
       onValueChange={press}
       disabled={disabled}

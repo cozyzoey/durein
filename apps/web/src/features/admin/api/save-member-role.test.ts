@@ -48,10 +48,11 @@ describe('계정 권한 저장 결과', () => {
     expect(await save(FORBIDDEN, FORBIDDEN)).toEqual({ ok: false, message: FAILED })
   })
 
-  it('저장 응답이 끊기면 다시 읽은 권한으로 정한다', async () => {
-    expect((await save('offline', rows({ role: 'admin' }))).ok).toBe(true)
+  it('저장 응답이 끊기면 권한이 그대로일 때만 실패로 알리고, 바뀌었으면 누가 바꿨는지 몰라 확인을 부탁한다', async () => {
     expect(await save('offline', rows({ role: 'pending' }))).toEqual({ ok: false, message: FAILED })
-    expect(await save('offline', 'offline')).toEqual({ ok: false, message: UNCONFIRMED })
+    for (const read of [rows({ role: 'admin' }), rows({ role: 'editor' }), 'offline' as const]) {
+      expect(await save('offline', read)).toEqual({ ok: false, message: UNCONFIRMED })
+    }
   })
 
   it('지워진 계정은 계정이 없다고 알린다', async () => {
@@ -67,12 +68,5 @@ describe('화면에서 본 권한과 지금 권한이 다를 때', () => {
     ['계정이 지워졌으면', rows(), '지워진 계정이라 권한을 바꾸지 못했어요.'],
   ])('%s 저장했다고 하지 않는다', async (_title, read, message) => {
     expect(await save(STALE, read)).toEqual({ ok: false, message })
-  })
-})
-
-describe('되돌릴 수 있는지', () => {
-  it('저장 응답을 받았을 때만 되돌리기를 준다', async () => {
-    expect(await save(SAVED, rows({ role: 'admin' }))).toMatchObject({ ok: true, undoable: true })
-    expect(await save('offline', rows({ role: 'admin' }))).toMatchObject({ ok: true, undoable: false })
   })
 })

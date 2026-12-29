@@ -75,7 +75,7 @@ async function waitForMailTemplate() {
   mailReady = true
 }
 
-export async function logIn(page: Page, email: string) {
+export async function logIn(page: Page, email: string, name = '시험 계정') {
   await waitForMailTemplate()
   await page.goto('/login?next=/me')
   const send = page.getByRole('button', { name: '로그인 메일 받기' })
@@ -84,6 +84,10 @@ export async function logIn(page: Page, email: string) {
   await send.click()
   await page.getByLabel('코드').fill(findCode(await readLoginMail(email)))
   await page.getByRole('button', { name: '코드로 로그인' }).click()
+  const start = page.getByRole('button', { name: '시작하기' })
+  await waitForReact(start)
+  await page.getByLabel('이름').fill(name)
+  await start.click()
   await expect(page).toHaveURL('/me')
 }
 
@@ -100,17 +104,31 @@ export async function readAccessToken(page: Page) {
   return session.access_token
 }
 
-export function makeEditor(email: string) {
-  const role = execFileSync(
+function queryAccount(email: string, input: string) {
+  return execFileSync(
     'docker',
     ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1', '-v', `email=${email}`],
-    {
-      encoding: 'utf8',
-      input: `update public.profiles set role = 'editor'
-        where id = (select id from auth.users where email = :'email') returning role;`,
-    },
+    { encoding: 'utf8', input },
+  ).trim()
+}
+
+export function makeEditor(email: string) {
+  const role = queryAccount(
+    email,
+    `update public.profiles set role = 'editor'
+      where id = (select id from auth.users where email = :'email') returning role;`,
   )
-  expect(role.trim(), `${email}의 역할`).toBe('editor')
+  expect(role, `${email}의 역할`).toBe('editor')
+}
+
+export function readLinkedPerson(email: string) {
+  return queryAccount(
+    email,
+    `select p.name from public.profiles f
+      join auth.users u on u.id = f.id
+      join public.people p on p.id = f.person_id
+      where u.email = :'email';`,
+  )
 }
 
 export const PHONE = { viewport: { width: 390, height: 844 } }

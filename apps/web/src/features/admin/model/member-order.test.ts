@@ -4,7 +4,8 @@ import type { Member } from './member'
 import { findMembers, firstOrder, keepOrder } from './member-order'
 
 function member(id: string, role: Member['role'], name = '', day = 1): Member {
-  return { id, role, display_name: name, email: `${id}@example.com`, created_at: `2026-12-0${day}T00:00:00+00:00` }
+  const created_at = `2026-12-0${day}T00:00:00+00:00`
+  return { id, role, display_name: name, email: `${id}@example.com`, person_id: null, created_at }
 }
 
 const MEMBERS = [

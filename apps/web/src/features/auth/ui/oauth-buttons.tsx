@@ -8,15 +8,23 @@ import { Button } from '@durein/ui/button'
 import { cn } from '@durein/ui/lib/utils'
 
 import { GoogleLogo } from './google-logo'
+import { KakaoLogo } from './kakao-logo'
+import { LastLoginBadge } from './last-login-badge'
 
 const providers = [
-  { id: 'kakao', label: '카카오로 계속하기', className: 'bg-[#FEE500] text-black/85 hover:bg-[#FEE500]/90' },
+  {
+    id: 'kakao',
+    label: '카카오로 계속하기',
+    Logo: KakaoLogo,
+    className: 'bg-[#FEE500] text-black/85 hover:bg-[#FEE500]/90',
+  },
   {
     id: 'google',
     label: 'Google로 계속하기',
+    Logo: GoogleLogo,
     className: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-neutral-50',
   },
-] as const satisfies { id: Provider; label: string; className: string }[]
+] as const satisfies { id: Provider; label: string; Logo: typeof KakaoLogo; className: string }[]
 
 export function OAuthButtons({ next }: { next: string }) {
   const [enabled, setEnabled] = useState<Record<string, boolean>>({})
@@ -33,6 +41,7 @@ export function OAuthButtons({ next }: { next: string }) {
     setBusy(true)
     const redirect = new URL('/auth/callback', window.location.origin)
     redirect.searchParams.set('next', next)
+    redirect.searchParams.set('method', provider)
     const { error } = await createClient().auth.signInWithOAuth({
       provider,
       options: { redirectTo: redirect.toString() },
@@ -55,10 +64,11 @@ export function OAuthButtons({ next }: { next: string }) {
           size="lg"
           disabled={busy}
           onClick={() => handleSignIn(p.id)}
-          className={cn('h-12 text-base', p.className)}
+          className={cn('relative h-12 text-base', p.className)}
         >
-          {p.id === 'google' && <GoogleLogo className="size-5" />}
+          <p.Logo className="size-5" />
           {p.label}
+          <LastLoginBadge method={p.id} />
         </Button>
       ))}
       <div className="text-muted-foreground flex items-center gap-3 text-base">

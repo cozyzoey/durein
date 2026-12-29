@@ -300,9 +300,48 @@ test('그사이 다른 관리자가 권한을 바꿨으면 되돌리기가 덮�
     email,
   })
   await undo(page, `${email} 계정을 편집자로 바꿨어요`)
-  await expect(errorToast(page)).toContainText('되돌리지 않았어요')
+  await expect(errorToast(page)).toContainText('그사이 권한이 바뀌어 저장하지 않았어요')
   await expect(role('관리자')).toBeChecked()
   expect(savedRole(email)).toBe('admin')
+})
+
+test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권한을 보여 준다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { approve, role, status } = await openMember(page, email)
+  runSql(`update public.profiles set role = 'admin' where id = (select id from auth.users where email = :'email');`, {
+    email,
+  })
+  await approve.click()
+  await expect(errorToast(page)).toContainText('그사이 권한이 바뀌어 저장하지 않았어요')
+  await expect(status).toHaveText('권한 저장 안 됨')
+  await expect(role('관리자')).toBeChecked()
+  await expect(page.getByRole('button', { name: '되돌리기', exact: true })).toHaveCount(0)
+  expect(savedRole(email)).toBe('admin')
+})
+
+test('이름이 명단과 이어지지 않은 계정에만 연결되지 않았다고 알린다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { row, status } = await openMember(page, email)
+  const notice = row.getByText('교인 명단과 연결되지 않았어요')
+  await expect(notice).toHaveCount(0)
+  runSql(
+    `update public.profiles set display_name = '직접 적은 이름' where id = (select id from auth.users where email = :'email');`,
+    {
+      email,
+    },
+  )
+  await page.reload()
+  await expect(notice).toBeVisible()
+  const rename = row.getByRole('button', { name: '직접 적은 이름 이름 바꾸기', exact: true })
+  await waitForReact(rename)
+  await rename.click()
+  await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 1')
+  await row
+    .getByRole('button', { name: /^교인 1( |$)/ })
+    .first()
+    .click()
+  await expect(status).toHaveText('이름 저장됨')
+  await expect(notice).toHaveCount(0)
 })
 
 test('이름이 같은 계정의 권한 알림은 이메일로 구별된다', async ({ page }) => {

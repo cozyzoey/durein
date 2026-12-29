@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppMeRouteImport } from './routes/_app.me'
 import { Route as AppMoreRouteImport } from './routes/_app.more'
@@ -64,6 +65,11 @@ const LoginRoute = LoginRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppHistoryRoute = AppHistoryRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/welcome': typeof WelcomeRoute
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/welcome': typeof WelcomeRoute
   '/history': typeof AppHistoryRoute
   '/me': typeof AppMeRoute
   '/more': typeof AppMoreRoute
@@ -321,6 +329,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/welcome': typeof WelcomeRoute
   '/_app/history': typeof AppHistoryRoute
   '/_app/me': typeof AppMeRoute
   '/_app/more': typeof AppMoreRoute
@@ -361,6 +370,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/robots.txt'
+    | '/welcome'
     | '/history'
     | '/me'
     | '/more'
@@ -399,6 +409,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/robots.txt'
+    | '/welcome'
     | '/history'
     | '/me'
     | '/more'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/robots.txt'
+    | '/welcome'
     | '/_app/history'
     | '/_app/me'
     | '/_app/more'
@@ -477,6 +489,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  WelcomeRoute: typeof WelcomeRoute
   ApiBulletinStyleRoute: typeof ApiBulletinStyleRoute
   ApiRuleAssistRoute: typeof ApiRuleAssistRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -519,6 +532,13 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/history': {
@@ -822,6 +842,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  WelcomeRoute: WelcomeRoute,
   ApiBulletinStyleRoute: ApiBulletinStyleRoute,
   ApiRuleAssistRoute: ApiRuleAssistRoute,
   AuthCallbackRoute: AuthCallbackRoute,

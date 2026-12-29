@@ -84,6 +84,9 @@ export function MemberRow({
     >
       <div data-cell="name" className="min-w-0 max-[20rem]:col-span-2">
         <MemberName member={member} people={people} disabled={disabled} onSave={onSave} />
+        {member.display_name && !member.person_id && (
+          <p className="text-muted-foreground text-base break-keep">교인 명단과 연결되지 않았어요</p>
+        )}
       </div>
       <div className="max-[20rem]:col-span-2 lg:order-1">
         <RowStatus state={state} />

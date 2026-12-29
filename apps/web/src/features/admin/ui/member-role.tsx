@@ -35,12 +35,11 @@ export function MemberRole({
     adminItem.current?.focus()
   }, [asking])
 
-  function change(role: AppRole, done: string, undoFrom?: AppRole): Change {
+  function change(seen: AppRole, role: AppRole, done: string): Change {
     return {
       key: 'role',
       cell: '권한',
-      save: () =>
-        setMemberRole({ data: toFormData({ id: member.id, role, ...(undoFrom && { undo_from: undoFrom }) }) }),
+      save: () => setMemberRole({ data: toFormData({ id: member.id, role, seen }) }),
       done: `${label} 계정을 ${ROLE_LABELS[role]}로 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }
@@ -49,7 +48,7 @@ export function MemberRole({
   async function choose(role: AppRole) {
     setAsking(false)
     setPicked(role)
-    await onSave({ ...change(role, '바꿨어요'), undo: change(member.role, '되돌렸어요', role) })
+    await onSave({ ...change(member.role, role, '바꿨어요'), undo: change(role, member.role, '되돌렸어요') })
     startTransition(() => setPicked(null))
   }
 

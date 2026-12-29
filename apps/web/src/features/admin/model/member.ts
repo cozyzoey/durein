@@ -5,6 +5,7 @@ export type Member = {
   email: string
   display_name: string
   role: AppRole
+  person_id: string | null
   created_at: string
 }
 

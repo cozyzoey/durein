@@ -43,6 +43,7 @@ function Toaster(props: ToasterProps) {
           toast: 'gap-3! px-4! py-3.5! text-base! shadow-[0_1px_2px_rgb(25_31_40/0.06),0_8px_24px_rgb(25_31_40/0.12)]!',
           title: 'font-semibold!',
           icon: 'm-0! size-6!',
+          actionButton: 'h-11! px-4! text-base!',
         },
       }}
       style={

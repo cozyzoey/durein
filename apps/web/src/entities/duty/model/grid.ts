@@ -46,6 +46,12 @@ export function buildColumns(from: string, to: string, dates: DutyDate[], withHo
     })
 }
 
+export type HiddenDate = Pick<DutyDate, 'date' | 'label'>
+
+export function hiddenDates(dates: DutyDate[]): HiddenDate[] {
+  return dates.filter((d) => d.skip).map(({ date, label }) => ({ date, label }))
+}
+
 export function assignedColumns(columns: GridColumn[], assignments: Pick<DutyAssignment, 'date' | 'value'>[]) {
   const dates = assignments.filter((a) => a.value).map((a) => a.date)
   if (dates.length === 0) return []

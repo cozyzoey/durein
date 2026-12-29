@@ -2,24 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@durein/platform/viewer.server'
-import { updateFeedback } from '@/features/admin/api/actions'
+import { STATUS_LABELS } from '@/features/admin/model/feedback-status'
+import { FeedbackForm } from '@/features/admin/ui/feedback-form'
 import { formatDateTime } from '@durein/platform/dates'
 import { pageHead } from '@durein/platform/head'
-import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { AppLink } from '@durein/ui/app-link'
 import { Badge } from '@durein/ui/badge'
-import { Button } from '@durein/ui/button'
-import { Input } from '@durein/ui/input'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
-import { Textarea } from '@durein/ui/textarea'
-
-const STATUS_LABELS: Record<string, string> = {
-  new: '새 의견',
-  reviewing: '검토 중',
-  planned: '개발 예정',
-  done: '반영 완료',
-  hold: '보류',
-}
 
 type Feedback = {
   id: string
@@ -54,7 +43,6 @@ export const Route = createFileRoute('/_app/settings/feedback')({
 
 function FeedbackPage() {
   const items = Route.useLoaderData()
-  const save = useFormAction(updateFeedback)
   return (
     <main className="w-full pb-10">
       <PageHeader title="받은 의견" />
@@ -81,40 +69,7 @@ function FeedbackPage() {
                 {formatDateTime(item.created_at)} · {item.page_url ?? '-'} · {item.user_id ? '로그인 사용자' : '익명'}
               </div>
               <p className="text-base whitespace-pre-wrap">{item.content}</p>
-              <form action={save} className="flex flex-col gap-2">
-                <input type="hidden" name="id" value={item.id} />
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    name="status"
-                    defaultValue={item.status}
-                    className="bg-background h-11 rounded-md border px-2 text-base"
-                    aria-label="상태"
-                  >
-                    {Object.entries(STATUS_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <Input
-                    name="tags"
-                    defaultValue={item.tags.join(', ')}
-                    placeholder="태그 (쉼표로 구분)"
-                    className="h-11 flex-1 text-base"
-                    aria-label="태그"
-                  />
-                </div>
-                <Textarea
-                  name="admin_note"
-                  defaultValue={item.admin_note ?? ''}
-                  placeholder="관리자 메모"
-                  className="text-base"
-                  rows={2}
-                />
-                <Button type="submit" variant="outline" className="h-11 self-start text-base">
-                  저장
-                </Button>
-              </form>
+              <FeedbackForm id={item.id} status={item.status} tags={item.tags} note={item.admin_note} />
             </li>
           ))}
           {items.length === 0 && (

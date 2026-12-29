@@ -7,6 +7,7 @@ import {
   buildGroups,
   filterMine,
   type GridColumn,
+  type HiddenDate,
   isMineCell,
   matchesQuery,
   shortRoleName,
@@ -25,18 +26,22 @@ import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table
 import { Input } from '@durein/ui/input'
 
 import type { CellTarget } from './cell-dialog'
+import type { PublishTarget } from './publish-dialog'
 import type { RoleDraft } from './role-dialog'
 
 const CellDialog = lazy(() => import('./cell-dialog').then((m) => ({ default: m.CellDialog })))
 const RoleDialog = lazy(() => import('./role-dialog').then((m) => ({ default: m.RoleDialog })))
 const ColumnMenu = lazy(() => import('./column-menu').then((m) => ({ default: m.ColumnMenu })))
 const DateDialogs = lazy(() => import('./date-dialogs').then((m) => ({ default: m.DateDialogs })))
+const PublishDialog = lazy(() => import('./publish-dialog').then((m) => ({ default: m.PublishDialog })))
+const HiddenDates = lazy(() => import('./hidden-dates').then((m) => ({ default: m.HiddenDates })))
 
 function mutations() {
   return import('@/features/duty-edit/api/mutations')
 }
 
 const NO_UNITS: UnitMembership[] = []
+const NO_DATES: HiddenDate[] = []
 
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
@@ -53,6 +58,7 @@ export type DutyGridProps = {
   to: string
   highlight?: string
   units?: UnitMembership[]
+  hiddenDates?: HiddenDate[]
   mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
@@ -90,6 +96,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     to,
     highlight = '',
     units = NO_UNITS,
+    hiddenDates = NO_DATES,
     mineOnly = false,
     onYearChange,
   } = props
@@ -101,6 +108,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [cell, setCell] = useState<CellTarget | null>(null)
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
   const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
+  const [publishing, setPublishing] = useState<PublishTarget | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
   const [source, setSource] = useState(props.assignments)
@@ -193,13 +201,34 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     refresh()
   }
 
-  async function changeStatus(dates: string[], status: 'draft' | 'published') {
+  async function changeStatus(dates: string[], status: 'draft' | 'published', undo?: () => void) {
     try {
       await (await mutations()).setDatesStatus(boardId, dates, status)
-      void notify('success', status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.')
+      void notify(
+        'success',
+        status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.',
+        undo && { label: '되돌리기', onClick: undo },
+      )
       refresh()
     } catch {
       void notify('error', '바꾸지 못했어요.')
+    }
+  }
+
+  async function setHidden(date: string, hidden: boolean) {
+    try {
+      await (await mutations()).upsertDate(boardId, date, { skip: hidden })
+      if (hidden) {
+        void notify('success', `${shortDate(date)} 열을 숨겼어요`, {
+          label: '되돌리기',
+          onClick: () => void setHidden(date, false),
+        })
+      } else {
+        void notify('success', `${shortDate(date)} 열을 다시 보여요`)
+      }
+      refresh()
+    } catch {
+      void notify('error', hidden ? '열을 숨기지 못했어요.' : '열을 다시 보이지 못했어요.')
     }
   }
 
@@ -237,6 +266,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
+  const filledDrafts = drafts.filter((date) => groups.some((g) => g.roles.some((role) => valueAt(role.id, date))))
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -296,12 +326,17 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
             >
               <Plus /> 특별 날짜 열
             </Button>
+            {hiddenDates.length > 0 && (
+              <Suspense>
+                <HiddenDates dates={hiddenDates} onShow={(date) => void setHidden(date, false)} />
+              </Suspense>
+            )}
             <Button
               className="h-11 text-base"
-              disabled={drafts.length === 0 || pending}
-              onClick={() => changeStatus(drafts, 'published')}
+              disabled={filledDrafts.length === 0 || pending}
+              onClick={() => setPublishing({ dates: filledDrafts, emptyCount: drafts.length - filledDrafts.length })}
             >
-              공개 전 주 모두 공개 ({drafts.length}주)
+              배정한 주 모두 공개 ({filledDrafts.length}주)
             </Button>
           </div>
         </div>
@@ -310,7 +345,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         ref={scroller}
         className={cn(
           canEdit
-            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
+            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1 md:overscroll-y-auto'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
@@ -344,7 +379,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                         draft={column.status === 'draft'}
                         onStatus={(status) => changeStatus([column.date], status)}
                         onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
-                        onHide={() => saveDate(column.date, { skip: true })}
+                        onHide={() => void setHidden(column.date, true)}
                       />
                     </Suspense>
                   ) : (
@@ -489,6 +524,15 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           />
         )}
         {roleDraft && <RoleDialog draft={roleDraft} onClose={() => setRoleDraft(null)} onSaved={refresh} />}
+        {publishing && (
+          <PublishDialog
+            target={publishing}
+            onClose={() => setPublishing(null)}
+            onPublish={() =>
+              void changeStatus(publishing.dates, 'published', () => void changeStatus(publishing.dates, 'draft'))
+            }
+          />
+        )}
         {dateDialog && (
           <DateDialogs
             state={dateDialog}

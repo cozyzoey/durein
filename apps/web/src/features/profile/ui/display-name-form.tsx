@@ -20,7 +20,9 @@ export function DisplayNameForm({ initial }: { initial: string }) {
       <Label htmlFor="display_name" className="text-base">
         표시 이름
       </Label>
-      <p className="text-muted-foreground text-base">변경 이력에 이 이름으로 남아요. 예: 홍길동 집사</p>
+      <p className="text-muted-foreground text-base">
+        변경 이력에 이 이름으로 남고, 섬김표에서 내 이름을 찾을 때도 써요. 예: 홍길동
+      </p>
       <div className="flex gap-2">
         <Input
           id="display_name"

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { addDays, sundayOnOrBefore } from '@durein/platform/dates'
 
-import { assignedColumns, buildColumns } from '../model/grid'
+import { assignedColumns, buildColumns, hiddenDates } from '../model/grid'
 import { type BoardId, cellKey } from '../model/types'
 import { listAssignments, listCandidateNames, listChangedCells, listDates, listRoles } from './queries'
 
@@ -37,5 +37,6 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
     today,
     from: columns[0]?.date ?? range.from,
     to: columns.at(-1)?.date ?? range.to,
+    ...(mode === 'edit' && { hiddenDates: hiddenDates(dates) }),
   }
 }

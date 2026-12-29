@@ -69,6 +69,35 @@ async function dragTableBothWays(page: Page) {
   expect(Math.abs(right.nameLeft - before.nameLeft), '역할 이름이 움직인 거리').toBeLessThanOrEqual(1)
 }
 
+for (const board of ['serving', 'volunteer']) {
+  test(`${board} 편집을 표 위에서만 움직여도 마지막 역할까지 보이고 날짜 줄이 남는다`, async ({ page }) => {
+    await logInAs(page, { role: 'admin' })
+    await page.goto(`/roster/${board}/edit`)
+    await waitForReact(page.getByRole('table'))
+    const lastRow = page.locator('tbody tr').last()
+    const head = page.locator('th[data-date]').first()
+    const menuTop = (await page.getByRole('navigation').last().boundingBox())?.y ?? NaN
+    async function expectLastRowClear() {
+      const box = await lastRow.boundingBox()
+      expect((box?.y ?? NaN) + (box?.height ?? NaN), '마지막 줄의 아래').toBeLessThanOrEqual(menuTop)
+      await expect(head).toBeInViewport({ ratio: 1, timeout: 100 })
+    }
+
+    await expect(async () => {
+      await drag(page, { x: 300, y: 650 }, { x: 0, y: -250 })
+      await expectLastRowClear()
+    }).toPass({ timeout: 15_000, intervals: [100] })
+
+    await page.reload()
+    await waitForReact(page.getByRole('table'))
+    await page.mouse.move(300, 600)
+    await expect(async () => {
+      await page.mouse.wheel(0, 400)
+      await expectLastRowClear()
+    }).toPass({ timeout: 10_000, intervals: [100] })
+  })
+}
+
 test('섬김표 편집을 손가락으로 밀면 표가 움직이고 날짜 줄과 역할 이름이 남는다', async ({ page }) => {
   await logInAs(page, { role: 'admin' })
   await page.goto('/roster/serving/edit')

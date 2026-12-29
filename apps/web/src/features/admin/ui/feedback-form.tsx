@@ -43,7 +43,7 @@ export function FeedbackForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+    <form onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-2">
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap gap-2">
         <select

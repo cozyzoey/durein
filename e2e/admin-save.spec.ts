@@ -148,6 +148,38 @@ for (const { name, use } of SIZES) {
   })
 }
 
+test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된다', async ({ page }) => {
+  const content = addOpinion()
+  await openOpinions(page)
+  const form = opinionForm(page, content)
+  const tags = Array.from({ length: 11 }, (_, i) => `태그${i + 1}`)
+  await form.tags.fill(tags.join(', '))
+  await form.save.click()
+  await expect(page.getByText('태그는 10개까지 저장할 수 있어요.')).toBeVisible()
+  expect(savedOpinion(content).tags).toEqual([])
+  await form.tags.fill(tags.slice(1).join(', '))
+  await form.save.click()
+  await expect(successToast(page)).toBeVisible()
+  expect(savedOpinion(content).tags).toEqual(tags.slice(1))
+})
+
+test('나갔다가 뒤로 돌아왔을 때 새 의견이 와 있어도 칸마다 그 의견의 상태가 보인다', async ({ page }) => {
+  const later = addOpinion()
+  const first = addOpinion()
+  await openOpinions(page)
+  const form = opinionForm(page, first)
+  await form.status.selectOption('done')
+  await form.save.click()
+  await expectSaved(page)
+  await page.goto('/settings/members')
+  const added = addOpinion()
+  await page.goBack()
+  await waitForReact(form.status)
+  await expect(opinionForm(page, added).status).toHaveValue('new')
+  await expect(form.status).toHaveValue('done')
+  await expect(opinionForm(page, later).status).toHaveValue('new')
+})
+
 const FAILURES = [
   { reason: 'DB가 오류를 돌려주면', disconnect: false },
   { reason: '연결이 끊기면', disconnect: true },

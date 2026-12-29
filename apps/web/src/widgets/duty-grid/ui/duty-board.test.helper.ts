@@ -156,6 +156,7 @@ export function setWeek(date: string, week: Partial<DateRow> & { usher?: string;
   const { usher: name, unlisted, ...row } = week
   dates.set(date, { ...dateRow(date), ...row })
   if (name) assign(usher.id, date, name)
+  else if (name === '') assignments.delete(cellKey(usher.id, date))
   if (unlisted) assign(unlistedRole.id, date, unlisted)
 }
 

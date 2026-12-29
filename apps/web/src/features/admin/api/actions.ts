@@ -5,7 +5,7 @@ import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
 
-import { STATUS_LABELS } from '../model/feedback-status'
+import { MAX_NOTE, MAX_TAGS, STATUS_LABELS } from '../model/feedback-status'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 
@@ -56,10 +56,12 @@ export const updateFeedback = createServerFn({ method: 'POST' })
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
-      .slice(0, 10)
+    if (tags.length > MAX_TAGS) return { ok: false, message: `태그는 ${MAX_TAGS}개까지 저장할 수 있어요.` }
+    const note = String(data.get('admin_note') ?? '').replaceAll('\r\n', '\n')
+    if (note.length > MAX_NOTE) return { ok: false, message: `메모는 ${MAX_NOTE}자까지 저장할 수 있어요.` }
     const { error } = await supabase
       .from('feedback')
-      .update({ status, tags, admin_note: String(data.get('admin_note') ?? '').slice(0, 2000) || null })
+      .update({ status, tags, admin_note: note || null })
       .eq('id', String(data.get('id')))
       .select('id')
       .single()

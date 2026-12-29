@@ -31,7 +31,7 @@ export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
+    <form onSubmit={handleSubmit} autoComplete="off" className="flex gap-2">
       <select
         value={picked}
         onChange={(e) => setPicked(e.target.value as AppRole)}

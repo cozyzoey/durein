@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { FocusEvent, ReactNode } from 'react'
 
 import {
   DropdownMenu,
@@ -7,6 +7,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@durein/ui/dropdown-menu'
+
+function showWhenFocusedByKeyboard({ currentTarget }: FocusEvent<HTMLElement>) {
+  if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
 
 export function ColumnMenu({
   header,
@@ -23,7 +27,12 @@ export function ColumnMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="hover:bg-accent w-full rounded px-1 py-0.5">{header}</DropdownMenuTrigger>
+      <DropdownMenuTrigger
+        className="hover:bg-accent w-full scroll-mb-28 scroll-ml-50 rounded px-1 py-0.5"
+        onFocus={showWhenFocusedByKeyboard}
+      >
+        {header}
+      </DropdownMenuTrigger>
       <DropdownMenuContent className="[&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-base">
         {draft ? (
           <DropdownMenuItem onSelect={() => onStatus('published')}>이 주 공개</DropdownMenuItem>

@@ -62,6 +62,21 @@ describe('배정한 주 모두 공개', () => {
     await waitUntil(() => expect(publishButton(1)?.disabled).toBe(false))
   })
 
+  it.each([
+    ['배정이 지워지면', { usher: '' }],
+    ['이미 공개되면', { status: 'published' as const }],
+  ])('확인 창을 연 사이 다른 사람이 바꿔 %s 공개하지 않고 알린다', async (_title, change) => {
+    for (const date of [FIRST_WEEK, SECOND_WEEK]) setWeek(date, { status: 'draft', usher: '김하나' })
+    await openBoard()
+    await pressButton('배정한 주 모두 공개 (2주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    setWeek(FIRST_WEEK, change)
+    await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
+    expect(sentWrites()).toEqual([])
+    expect(savedWeek(SECOND_WEEK).status).toBe('draft')
+    await waitUntil(() => expect(publishButton(1)).toBeDefined())
+  })
+
   it('저장에 실패하면 오류 알림만 나오고 되돌리기가 없으며 공개 전으로 남는다', async () => {
     setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
     await openBoard()

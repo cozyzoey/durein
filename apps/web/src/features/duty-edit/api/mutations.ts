@@ -1,3 +1,4 @@
+import { listAssignments, listDates } from '@/entities/duty/api/queries'
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@durein/platform/supabase/client'
 
@@ -11,6 +12,18 @@ export async function setCells(items: CellItem[], source = 'manual', reason?: st
   })
   if (error) throw error
   return data as string
+}
+
+export async function canPublish(boardId: BoardId, roleIds: string[], dates: string[]) {
+  const supabase = createClient()
+  const [from, to] = [dates[0], dates[dates.length - 1]]
+  const [assignments, rows] = await Promise.all([
+    listAssignments(supabase, roleIds, from, to),
+    listDates(supabase, boardId, from, to),
+  ])
+  const filled = new Set(assignments.filter((a) => a.value && roleIds.includes(a.role_id)).map((a) => a.date))
+  const closed = new Set(rows.filter((d) => d.status === 'published' || d.skip).map((d) => d.date))
+  return dates.every((date) => filled.has(date) && !closed.has(date))
 }
 
 export async function setDatesStatus(boardId: BoardId, dates: string[], status: 'draft' | 'published') {

@@ -215,6 +215,21 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     }
   }
 
+  async function publishFilled(dates: string[]) {
+    try {
+      const roleIds = groups.flatMap((g) => g.roles.map((role) => role.id))
+      if (!(await (await mutations()).canPublish(boardId, roleIds, dates))) {
+        void notify('error', '그사이 배정이 바뀌었어요. 날짜를 다시 확인해 주세요.')
+        refresh()
+        return
+      }
+    } catch {
+      void notify('error', '바꾸지 못했어요.')
+      return
+    }
+    await changeStatus(dates, 'published', () => void changeStatus(dates, 'draft'))
+  }
+
   async function setHidden(date: string, hidden: boolean) {
     try {
       await (await mutations()).upsertDate(boardId, date, { skip: hidden })
@@ -345,7 +360,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         ref={scroller}
         className={cn(
           canEdit
-            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1 md:overscroll-y-auto'
+            ? 'overscroll-y-auto border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
@@ -528,9 +543,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           <PublishDialog
             target={publishing}
             onClose={() => setPublishing(null)}
-            onPublish={() =>
-              void changeStatus(publishing.dates, 'published', () => void changeStatus(publishing.dates, 'draft'))
-            }
+            onPublish={() => void publishFilled(publishing.dates)}
           />
         )}
         {dateDialog && (

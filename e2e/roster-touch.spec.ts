@@ -132,8 +132,8 @@ for (const board of ['serving', 'volunteer']) {
     const point = { x: box.x + box.width * 0.9, y: box.y + box.height / 2 }
     const behind = await page.locator('td button').evaluateAll((buttons, { x, y }) => {
       const cell = buttons.find((button) => {
-        const { left, right } = button.getBoundingClientRect()
-        return left < x && x < right
+        const { left, right, top, height } = button.getBoundingClientRect()
+        return left < x && x < right && top + height / 2 >= y
       })
       if (!cell) return false
       const { top, height } = cell.getBoundingClientRect()

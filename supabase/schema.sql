@@ -505,6 +505,38 @@ $$;
 ALTER FUNCTION "public"."set_duty_dates_status"("p_board_id" "text", "p_dates" "date"[], "p_status" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."set_my_name"("p_name" "text") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_name text := left(btrim(p_name), 40);
+  v_people uuid[];
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(v_name, '') = '' then
+    raise exception '이름이 비어 있어요' using errcode = '22023';
+  end if;
+  select array_agg(id) into v_people
+  from public.people
+  where active and replace(name, ' ', '') = replace(v_name, ' ', '');
+  if cardinality(v_people) <> 1
+    or exists (select 1 from public.profiles where person_id = v_people[1] and id <> v_uid) then
+    v_people := null;
+  end if;
+  update public.profiles
+  set display_name = v_name, person_id = coalesce(person_id, v_people[1]), updated_at = now()
+  where id = v_uid;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."set_my_name"("p_name" "text") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text" DEFAULT NULL::"text", "p_user_agent" "text" DEFAULT NULL::"text", "p_app_version" "text" DEFAULT NULL::"text") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -2224,6 +2256,12 @@ GRANT ALL ON FUNCTION "public"."set_assignments"("p_items" "jsonb", "p_source" "
 REVOKE ALL ON FUNCTION "public"."set_duty_dates_status"("p_board_id" "text", "p_dates" "date"[], "p_status" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."set_duty_dates_status"("p_board_id" "text", "p_dates" "date"[], "p_status" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."set_duty_dates_status"("p_board_id" "text", "p_dates" "date"[], "p_status" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."set_my_name"("p_name" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."set_my_name"("p_name" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."set_my_name"("p_name" "text") TO "service_role";
 
 
 

@@ -1,4 +1,4 @@
-import { expect, logIn, makeEditor, readAccessToken, SUPABASE_URL, test } from './helpers.ts'
+import { expect, logIn, makeEditor, readAccessToken, readLinkedPerson, SUPABASE_URL, test } from './helpers.ts'
 
 async function callSetAssignments(token: string) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/set_assignments`, {
@@ -36,4 +36,25 @@ test('set_assignments 직접 호출은 편집자가 되기 전에는 거부되�
 
   makeEditor(email)
   expect(await callSetAssignments(token)).toEqual({ status: 200, body: expect.stringMatching(/^[0-9a-f-]{36}$/) })
+})
+
+test('처음 로그인할 때 적은 이름이 명단에 하나뿐이면 그 교인과 연결된다', async ({ page, browser }) => {
+  await logIn(page, 'member@example.com', '교인30')
+  expect(readLinkedPerson('member@example.com')).toBe('교인 30')
+  await expect(page.getByLabel('표시 이름')).toHaveValue('교인30')
+
+  await page.goto('/welcome?next=/me')
+  await expect(page).toHaveURL('/me')
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: '로그인 메일 받기' })).toContainText('최근 로그인')
+
+  const other = await browser.newContext()
+  await logIn(await other.newPage(), 'member-again@example.com', '교인 30')
+  expect(readLinkedPerson('member-again@example.com')).toBe('')
+  await other.close()
+
+  const stranger = await browser.newContext()
+  await logIn(await stranger.newPage(), 'stranger@example.com', '없는 이름')
+  expect(readLinkedPerson('stranger@example.com')).toBe('')
+  await stranger.close()
 })

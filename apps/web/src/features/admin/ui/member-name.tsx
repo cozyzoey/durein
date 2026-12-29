@@ -14,11 +14,13 @@ export function MemberName({
   id,
   email,
   name,
+  linked,
   people,
 }: {
   id: string
   email: string
   name: string
+  linked: boolean
   people: PickerOption[]
 }) {
   const save = useFormAction(setMemberPerson)
@@ -51,6 +53,7 @@ export function MemberName({
           {action}
         </Button>
       </div>
+      {name && !linked && <p className="text-muted-foreground text-base">교인 명단과 연결되지 않았어요</p>}
       {open && (
         <EntityPicker
           options={people}

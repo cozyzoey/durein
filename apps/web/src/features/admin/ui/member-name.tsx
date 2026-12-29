@@ -1,64 +1,99 @@
-import { useState, useTransition } from 'react'
+import { Pencil, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
-import { refreshViewer } from '@durein/platform/use-viewer'
 import { toFormData } from '@durein/platform/form-data'
-import { notify } from '@durein/platform/notify'
-import { useFormAction } from '@durein/ui/lib/use-form-action'
-import { cn } from '@durein/ui/lib/utils'
+import { refreshViewer } from '@durein/platform/use-viewer'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
 
 import { setMemberPerson } from '../api/actions'
+import type { Member } from '../model/member'
+import type { SaveChange } from '../model/use-member-saves'
 
 export function MemberName({
-  id,
-  email,
-  name,
+  member: { id, email, display_name: name },
   people,
+  disabled,
+  onSave,
 }: {
-  id: string
-  email: string
-  name: string
+  member: Member
   people: PickerOption[]
+  disabled: boolean
+  onSave: SaveChange
 }) {
-  const save = useFormAction(setMemberPerson)
   const [open, setOpen] = useState(false)
-  const [pending, start] = useTransition()
-  const action = open ? '닫기' : name ? '이름 바꾸기' : '이름 정하기'
+  const nameButton = useRef<HTMLButtonElement>(null)
+  const closed = useRef(false)
 
-  function pick(person: PickerOption) {
-    start(async () => {
-      const result = await save(toFormData({ id, person_id: person.key }))
-      void notify(result.ok ? 'success' : 'error', result.message)
-      if (!result.ok) return
-      setOpen(false)
-      await refreshViewer()
+  useEffect(() => {
+    if (open || !closed.current) return
+    closed.current = false
+    nameButton.current?.focus()
+  }, [open])
+
+  function close() {
+    closed.current = true
+    setOpen(false)
+  }
+
+  async function pick(person: PickerOption) {
+    const ok = await onSave({
+      key: 'name',
+      cell: '이름',
+      save: () => setMemberPerson({ data: toFormData({ id, person_id: person.key }) }),
+      done: `${email} 계정의 이름을 저장했어요: ${person.name}`,
+      unsure: '이름이 저장됐는지 확인하지 못했어요. 새로고침해 이름을 확인해 주세요.',
     })
+    if (ok) {
+      if (open) close()
+      await refreshViewer()
+    }
+    return ok
+  }
+
+  if (name && !open) {
+    return (
+      <Button
+        ref={nameButton}
+        type="button"
+        variant="ghost"
+        className="-ml-2 h-auto min-h-11 max-w-full justify-start px-2 py-1 text-left text-lg font-semibold break-words whitespace-normal has-[>svg]:px-2"
+        aria-label={`${name} 이름 바꾸기`}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <span className="min-w-0">{name}</span>
+        <Pencil className="text-muted-foreground" aria-hidden />
+      </Button>
+    )
   }
 
   return (
-    <div className={cn('flex flex-col gap-2', open && 'pb-2')}>
-      <div className="flex items-center gap-1">
-        <span className="text-lg font-semibold">{name || '이름 미정'}</span>
+    <div
+      className="flex gap-1"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') close()
+      }}
+    >
+      <EntityPicker
+        options={people}
+        label={`${email} 이름 찾기`}
+        placeholder="명단에서 이름 찾기"
+        disabled={disabled}
+        autoFocus={open}
+        onPick={pick}
+      />
+      {open && (
         <Button
           type="button"
           variant="ghost"
-          className="text-muted-foreground h-11 text-base"
-          aria-expanded={open}
-          aria-label={`${email} ${action}`}
-          onClick={() => setOpen(!open)}
+          className="size-11 shrink-0"
+          aria-label="이름 바꾸기 취소"
+          disabled={disabled}
+          onClick={close}
         >
-          {action}
+          <X className="size-5" aria-hidden />
         </Button>
-      </div>
-      {open && (
-        <EntityPicker
-          options={people}
-          label={`${email} 이름 찾기`}
-          placeholder="명단에서 이름 찾기"
-          disabled={pending}
-          onPick={pick}
-        />
       )}
     </div>
   )

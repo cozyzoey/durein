@@ -1,4 +1,4 @@
-type NotifyAction = { label: string; onClick: () => void }
+type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean }
 
 const TYPING = 'input, textarea, [contenteditable="true"]'
 
@@ -9,6 +9,15 @@ function focusAction() {
 
 export async function notify(kind: 'success' | 'error' | 'warning', message: string, action?: NotifyAction) {
   const { toast } = await import('sonner')
-  toast[kind](message, action && { action, duration: 10_000 })
-  if (action) setTimeout(focusAction, 100)
+  const id = toast[kind](
+    message,
+    action && { action: { label: action.label, onClick: action.onClick }, duration: 10_000 },
+  )
+  if (action && !action.keepFocus) setTimeout(focusAction, 100)
+  return id
+}
+
+export async function dismissNotice(id: string | number) {
+  const { toast } = await import('sonner')
+  toast.dismiss(id)
 }

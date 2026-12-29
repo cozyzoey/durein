@@ -1,0 +1,64 @@
+import { useRouter } from '@tanstack/react-router'
+import { startTransition, useRef, useState } from 'react'
+
+import { dismissNotice, notify } from '@durein/platform/notify'
+
+import { ROLE_UNCONFIRMED } from './member-role'
+
+export type SaveState = { cell: '권한' | '이름' | '역할'; step: 'saving' | 'saved' | 'failed' | 'unsure' }
+
+export type Change = {
+  key: string
+  cell: SaveState['cell']
+  save: () => Promise<{ ok: boolean; message: string }>
+  done: string
+  unsure: string
+  undo?: Change
+}
+
+export type SaveChange = (change: Change) => Promise<boolean>
+
+export function useMemberSaves() {
+  const router = useRouter()
+  const [saves, setSaves] = useState<Record<string, SaveState>>({})
+  const queue = useRef(new Map<string, Promise<boolean>>())
+  const undoNotices = useRef(new Map<string, string | number>())
+
+  async function apply(id: string, change: Change) {
+    const { cell, undo } = change
+    const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
+    const noticeKey = `${id}:${change.key}`
+    const oldNotice = undoNotices.current.get(noticeKey)
+    if (oldNotice !== undefined) void dismissNotice(oldNotice)
+    undoNotices.current.delete(noticeKey)
+    mark('saving')
+    try {
+      const { ok, message } = await change.save()
+      await router.invalidate({ sync: true })
+      startTransition(() => mark(ok ? 'saved' : message === ROLE_UNCONFIRMED ? 'unsure' : 'failed'))
+      const notice = await notify(
+        ok ? 'success' : 'error',
+        ok ? change.done : message,
+        ok && undo ? { label: '되돌리기', onClick: () => void save(id, undo), keepFocus: true } : undefined,
+      )
+      if (ok && undo) undoNotices.current.set(noticeKey, notice)
+      return ok
+    } catch {
+      mark('unsure')
+      void notify('error', change.unsure)
+      return false
+    }
+  }
+
+  function save(id: string, change: Change) {
+    const before = queue.current.get(id)
+    const run = before ? before.then(() => apply(id, change)) : apply(id, change)
+    queue.current.set(id, run)
+    void run.then(() => {
+      if (queue.current.get(id) === run) queue.current.delete(id)
+    })
+    return run
+  }
+
+  return { saves, save }
+}

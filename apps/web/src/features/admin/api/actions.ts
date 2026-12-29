@@ -30,7 +30,7 @@ export const setModuleRole = createServerFn({ method: 'POST' })
     const { error } = on
       ? await supabase.from('module_members').upsert(row, { ignoreDuplicates: true })
       : await supabase.from('module_members').delete().match(row)
-    if (error) throw new Error('메뉴 역할을 저장하지 못했어요.')
+    return error ? { ok: false, message: '메뉴 역할을 저장하지 못했어요.' } : { ok: true, message: '저장했어요.' }
   })
 
 export const setMemberPerson = createServerFn({ method: 'POST' })

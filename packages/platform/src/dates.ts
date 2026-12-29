@@ -74,3 +74,12 @@ export function formatDateTime(value: string) {
     minute: '2-digit',
   }).format(new Date(value))
 }
+
+export function formatDay(value: string) {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: '2-digit',
+    month: 'numeric',
+    day: 'numeric',
+  }).format(new Date(value))
+}

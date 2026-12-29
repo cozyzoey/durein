@@ -15,14 +15,16 @@ export function EntityPicker<T extends PickerOption>({
   emptyHint,
   disabled,
   label,
+  autoFocus,
 }: {
   options: T[]
-  onPick: (option: T) => void
+  onPick: (option: T) => void | Promise<boolean>
   onPickText?: (text: string) => void
   placeholder: string
   emptyHint?: ReactNode
   disabled?: boolean
   label: string
+  autoFocus?: boolean
 }) {
   const [query, setQuery] = useState('')
   const term = query.trim()
@@ -31,9 +33,9 @@ export function EntityPicker<T extends PickerOption>({
     [options, term],
   )
 
-  function pick(option: T) {
-    onPick(option)
-    setQuery('')
+  async function pick(option: T) {
+    const picked = onPick(option)
+    if (!picked || (await picked)) setQuery('')
   }
 
   return (
@@ -42,9 +44,10 @@ export function EntityPicker<T extends PickerOption>({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="h-11 max-w-sm text-base"
+        className="h-11 max-w-sm text-base md:text-base"
         aria-label={label}
         disabled={disabled}
+        autoFocus={autoFocus}
       />
       {term && (
         <div className="flex flex-wrap gap-2">
@@ -55,7 +58,7 @@ export function EntityPicker<T extends PickerOption>({
               variant="outline"
               className="h-11 text-base"
               disabled={disabled}
-              onClick={() => pick(option)}
+              onClick={() => void pick(option)}
             >
               {option.name}
               {option.hint && <span className="text-muted-foreground">{option.hint}</span>}

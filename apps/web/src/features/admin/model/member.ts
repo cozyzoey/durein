@@ -1,0 +1,13 @@
+import type { AppRole } from '@durein/platform/viewer'
+
+export type Member = {
+  id: string
+  email: string
+  display_name: string
+  role: AppRole
+  created_at: string
+}
+
+export function memberLabel({ display_name, email }: Pick<Member, 'display_name' | 'email'>) {
+  return display_name || email
+}

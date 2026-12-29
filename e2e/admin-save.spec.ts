@@ -32,14 +32,33 @@ function savedRole(email: string) {
   })
 }
 
+function memberRow(page: Page, email: string) {
+  const row = page.getByRole('main').getByRole('listitem').filter({ hasText: email })
+  return {
+    row,
+    approve: row.getByRole('button', { name: `${email} 편집자로 승인`, exact: true }),
+    role: (name: string) => row.getByRole('radio', { name, exact: true }),
+    promote: row.getByRole('button', { name: '관리자로 올리기', exact: true }),
+    cancel: row.getByRole('button', { name: '취소', exact: true }),
+    status: row.getByRole('status'),
+  }
+}
+
 async function openMember(page: Page, email: string) {
   await logInAs(page, { role: 'admin' })
   await page.goto('/settings/members')
-  const row = page.getByRole('listitem').filter({ hasText: email })
-  const role = row.getByLabel('권한', { exact: true })
-  const save = row.getByRole('button', { name: '바꾸기', exact: true })
-  await waitForReact(role)
-  return { role, save }
+  const member = memberRow(page, email)
+  await waitForReact(member.approve)
+  await expect(member.approve).toBeEnabled()
+  return member
+}
+
+async function undo(page: Page, message: string) {
+  await page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: message })
+    .getByRole('button', { name: '되돌리기', exact: true })
+    .click()
 }
 
 type Opinion = { status: string; tags: string[]; admin_note: string | null }
@@ -88,19 +107,104 @@ for (const { name, use } of SIZES) {
   test.describe(name, () => {
     test.use(use)
 
-    test('승인 대기 계정을 편집자로 바꾸면 칸과 DB가 편집자로 남는다', async ({ page }) => {
-      const email = addPendingAccount()
-      const { role, save } = await openMember(page, email)
-      await role.selectOption('editor')
-      await save.click()
-      await expect(page.getByText('편집자로 바꿨어요')).toBeVisible()
-      expect(savedRole(email)).toBe('editor')
-      await expect(save).toBeDisabled()
-      await expect(role).toHaveValue('editor')
+    test('승인 대기 계정 셋을 한 번씩 눌러 승인하면 저장되고 줄은 제자리에 남는다', async ({ page }) => {
+      const emails = [addPendingAccount(), addPendingAccount(), addPendingAccount()]
+      await openMember(page, emails[0])
+      const rows = page.getByRole('region', { name: '승인 대기', exact: true }).getByRole('listitem')
+      const before = await rows.allInnerTexts()
+      const places = emails.map((email) => before.findIndex((text) => text.includes(email)))
+      for (const email of emails) {
+        const { row, approve, role, status } = memberRow(page, email)
+        const top = await row.evaluate((element) => element.getBoundingClientRect().top + scrollY)
+        await approve.click()
+        await expect(status).toHaveText('권한 저장됨')
+        await expect(role('편집자')).toBeChecked()
+        await expect(page.getByText(`${email} 계정을 편집자로 바꿨어요`)).toBeVisible()
+        expect(savedRole(email)).toBe('editor')
+        expect(await row.evaluate((element) => element.getBoundingClientRect().top + scrollY)).toBe(top)
+      }
+      const after = await rows.allInnerTexts()
+      expect(emails.map((email) => after.findIndex((text) => text.includes(email)))).toEqual(places)
 
       await page.reload()
-      await expect(role).toHaveValue('editor')
-      await expect(save).toBeDisabled()
+      await expect(memberRow(page, emails[0]).role('편집자')).toBeChecked()
+      await expect(rows.filter({ hasText: emails[0] })).toHaveCount(0)
+    })
+
+    test('권한을 바꾸고 되돌리기를 한 번 누르면 이전 권한으로 저장된다', async ({ page }) => {
+      const email = addPendingAccount()
+      const { approve, role, status } = await openMember(page, email)
+      await approve.click()
+      await expect(status).toHaveText('권한 저장됨')
+      await undo(page, `${email} 계정을 편집자로 바꿨어요`)
+      await expect(page.getByText(`${email} 계정을 승인 대기로 되돌렸어요`)).toBeVisible()
+      await expect(approve).toBeEnabled()
+      expect(savedRole(email)).toBe('pending')
+
+      await approve.click()
+      await expect(role('편집자')).toBeChecked()
+      await expect(role('승인 대기')).toBeEnabled()
+      await role('승인 대기').click()
+      await expect(page.getByText(`${email} 계정을 승인 대기로 바꿨어요`)).toBeVisible()
+      expect(savedRole(email)).toBe('pending')
+    })
+
+    test('관리자는 빠르게 두 번 눌러도 저장되지 않고 관리자로 올리기를 눌러야 저장된다', async ({ page }) => {
+      const email = addPendingAccount()
+      const { approve, role, promote, cancel, status } = await openMember(page, email)
+      await approve.click()
+      await expect(role('관리자')).toBeEnabled()
+      const box = (await role('관리자').boundingBox())!
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(role('편집자')).toBeChecked()
+      expect(savedRole(email)).toBe('editor')
+
+      await role('관리자').click()
+      await expect(promote).toBeVisible()
+      await expect(cancel).toBeFocused()
+      expect(savedRole(email)).toBe('editor')
+      await promote.click()
+      await expect(page.getByText(`${email} 계정을 관리자로 바꿨어요`)).toBeVisible()
+      await expect(status).toHaveText('권한 저장됨')
+      await expect(role('관리자')).toBeChecked()
+      expect(savedRole(email)).toBe('admin')
+      await undo(page, `${email} 계정을 관리자로 바꿨어요`)
+      await expect(role('편집자')).toBeChecked()
+      expect(savedRole(email)).toBe('editor')
+    })
+
+    test('계정이 많으면 이메일로 찾고, 저장해도 찾는 말과 줄이 남는다', async ({ page }) => {
+      const email = addPendingAccount()
+      for (let i = 0; i < 11; i++) addPendingAccount()
+      const { row, approve, status } = await openMember(page, email)
+      const search = page.getByRole('searchbox', { name: '이름, 이메일로 찾기' })
+      await search.fill(` ${email.toUpperCase()} `)
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+      await approve.click()
+      await expect(status).toHaveText('권한 저장됨')
+      await expect(row).toBeVisible()
+      await expect(search).toHaveValue(` ${email.toUpperCase()} `)
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+      await search.fill('없는 계정')
+      await expect(page.getByText('찾는 계정이 없어요.')).toBeVisible()
+    })
+
+    test('이름을 명단에서 고르면 바로 저장되고 그 줄에 보인다', async ({ page }) => {
+      const email = addPendingAccount()
+      const { row, status } = await openMember(page, email)
+      await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 1')
+      await row
+        .getByRole('button', { name: /^교인 1( |$)/ })
+        .first()
+        .click()
+      await expect(status).toHaveText('이름 저장됨')
+      const name = row.getByRole('button', { name: '교인 1 이름 바꾸기', exact: true })
+      await expect(name).toBeVisible()
+
+      await name.click()
+      await row.getByRole('textbox', { name: `${email} 이름 찾기` }).fill('교인 2')
+      await row.getByRole('button', { name: '이름 바꾸기 취소', exact: true }).click()
+      await expect(name).toBeFocused()
     })
 
     test('의견을 반영 완료로 저장하고 메모만 더 저장해도 상태와 태그가 남는다', async ({ page }) => {
@@ -159,32 +263,62 @@ test('화면이 준비되기 전에는 의견과 권한을 저장할 수 없다'
   await expect(opinionForm(page, content).note).toBeDisabled()
   await expect(opinionForm(page, content).tags).toBeDisabled()
   await page.goto('/settings/members', { waitUntil: 'commit' })
-  await expect(page.getByRole('listitem').filter({ hasText: email }).getByLabel('권한', { exact: true })).toBeDisabled()
+  await expect(memberRow(page, email).approve).toBeDisabled()
 })
 
 test('그사이 지워진 계정의 권한을 바꾸면 오류 알림만 나온다', async ({ page }) => {
   const email = addPendingAccount()
-  const { role, save } = await openMember(page, email)
+  const { approve } = await openMember(page, email)
   runSql(`delete from auth.users where email = :'email';`, { email })
-  await role.selectOption('editor')
-  await save.click()
+  await approve.click()
   await expect(errorToast(page)).toContainText('지워진 계정')
   await expect(successToast(page)).toHaveCount(0)
 })
 
 test('권한은 저장됐는데 응답이 끊기면 저장에 실패했다고 하지 않는다', async ({ page }) => {
   const email = addPendingAccount()
-  const { role, save } = await openMember(page, email)
+  const { approve, status } = await openMember(page, email)
   await page.route('**/*', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     await route.fetch()
     await route.abort()
   })
-  await role.selectOption('editor')
-  await save.click()
+  await approve.click()
   await expect(errorToast(page)).toContainText('바뀌었는지 확인하지 못했어요')
+  await expect(status).toHaveText('권한 확인 필요')
   await expect(successToast(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '되돌리기', exact: true })).toHaveCount(0)
   expect(savedRole(email)).toBe('editor')
+})
+
+test('이름을 저장하다 연결이 끊기면 화면이 남고 그 줄에서 알린다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { row, status } = await openMember(page, email)
+  await breakSaving(page, true, '')
+  const search = row.getByRole('textbox', { name: `${email} 이름 찾기` })
+  await search.fill('교인 1')
+  await row
+    .getByRole('button', { name: /^교인 1( |$)/ })
+    .first()
+    .click()
+  await expect(errorToast(page)).toContainText('이름이 저장됐는지 확인하지 못했어요')
+  await expect(status).toHaveText('이름 확인 필요')
+  await expect(search).toHaveValue('교인 1')
+})
+
+test('키보드로 승인하면 초점이 그 줄에 남아 다음 계정을 이어서 승인할 수 있다', async ({ page }) => {
+  const second = addPendingAccount()
+  const first = addPendingAccount()
+  const { approve, role } = await openMember(page, first)
+  await approve.focus()
+  await page.keyboard.press('Enter')
+  await expect(role('편집자')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(memberRow(page, second).approve).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(memberRow(page, second).role('편집자')).toBeFocused()
+  expect([first, second].map(savedRole)).toEqual(['editor', 'editor'])
 })
 
 test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된다', async ({ page }) => {
@@ -235,22 +369,21 @@ async function breakSaving(page: Page, disconnect: boolean, constraint: string) 
 }
 
 for (const { reason, disconnect } of FAILURES) {
-  test(`권한을 저장하다 ${reason} 오류 알림만 나오고 고른 값으로 다시 저장할 수 있다`, async ({ page }) => {
+  test(`권한을 저장하다 ${reason} 오류 알림만 나오고 실제 권한이 보이며 다시 저장할 수 있다`, async ({ page }) => {
     const email = addPendingAccount()
-    const { role, save } = await openMember(page, email)
+    const { approve, status } = await openMember(page, email)
     const id = runSql(`select id from auth.users where email = :'email';`, { email })
     await breakSaving(
       page,
       disconnect,
       `alter table public.profiles add constraint "e2e_${id}" check (id <> '${id}' or role = 'pending');`,
     )
-    await role.selectOption('editor')
-    await save.click()
+    await approve.click()
     await expect(errorToast(page)).toBeVisible()
     await expect(successToast(page)).toHaveCount(0)
     expect(savedRole(email)).toBe('pending')
-    await expect(save).toBeEnabled()
-    await expect(role).toHaveValue('editor')
+    await expect(status).toHaveText(disconnect ? '권한 확인 필요' : '권한 저장 안 됨')
+    await expect(approve).toBeEnabled()
   })
 
   test(`의견을 저장하다 ${reason} 오류 알림만 나오고 적은 값으로 다시 저장할 수 있다`, async ({ page }) => {

@@ -14,7 +14,7 @@ function boxedToCss(doc: RawDoc): RawDoc {
               css.push({
                 target: rest.id,
                 selector: '[data-part="text"]',
-                props: { border: '0.12mm solid var(--ink)', padding: '1em 1.2em' },
+                props: { border: '0.12mm solid var(--hairline)', padding: '1em 1.2em' },
               })
             }
             return rest

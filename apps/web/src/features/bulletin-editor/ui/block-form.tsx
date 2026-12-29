@@ -126,7 +126,7 @@ export function PanelForm({
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground mt-8 h-11 rounded-[6px] border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground mt-8 h-11 rounded-[8px] border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -181,7 +181,7 @@ function BlockSection({
               <div
                 role="tablist"
                 aria-label="입력 방식"
-                className="mr-1 flex overflow-hidden rounded-[6px] border border-neutral-300"
+                className="mr-1 flex overflow-hidden rounded-[8px] border border-neutral-300"
               >
                 {(
                   [

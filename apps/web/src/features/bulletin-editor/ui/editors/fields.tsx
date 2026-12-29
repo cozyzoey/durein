@@ -14,10 +14,10 @@ import { insertItem, moveItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
-  'h-11 rounded-[6px] border-neutral-300 bg-white shadow-none hover:border-neutral-400 focus-visible:border-primary px-3 text-base md:text-base'
+  'h-11 rounded-[8px] border-neutral-300 bg-white shadow-none hover:border-neutral-400 focus-visible:border-primary px-3 text-base md:text-base'
 
 export const AREA =
-  'min-h-11 rounded-[6px] border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-400 focus-visible:border-primary md:text-base'
+  'min-h-11 rounded-[8px] border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-400 focus-visible:border-primary md:text-base'
 
 export function TextField({
   label,
@@ -231,7 +231,7 @@ function RowCell<T>({
         aria-pressed={on}
         onClick={() => onChange(!on)}
         className={cn(
-          'h-11 w-full rounded-[6px] border text-base font-semibold transition-colors',
+          'h-11 w-full rounded-[8px] border text-base font-semibold transition-colors',
           on
             ? 'bg-primary text-primary-foreground border-primary'
             : 'text-muted-foreground border-neutral-300 bg-white hover:border-neutral-400',

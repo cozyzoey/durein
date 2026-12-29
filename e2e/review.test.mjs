@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 
-import { assertDevUrl, DEV_SUPABASE_URL, LOGIN_DIR, readReviewEnv, reviewAppEnv } from './review-env.mjs'
+import { assertDevUrl, DEV_SUPABASE_URL, LOGIN_DIR, loginDir, readReviewEnv, reviewAppEnv } from './review-env.mjs'
 
 const PRODUCTION_URL = 'https://qgnwcelzkqaccftkyqrl.supabase.co'
 const KEY = 'sb_publishable_test'
@@ -80,4 +80,8 @@ test('Vite는 운영 주소로 켜지지 않는다', () => {
 
 test('로그인 파일은 개발 서버가 내줄 수 있는 레포 폴더 밖에 둔다', () => {
   assert.match(relative(resolve(import.meta.dirname, '..'), LOGIN_DIR), /^\.\./)
+})
+
+test('로그인 파일은 워크트리마다 다른 폴더에 둔다', () => {
+  assert.notEqual(loginDir('/work/durein/a'), loginDir('/work/durein/b'))
 })

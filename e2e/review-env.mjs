@@ -6,10 +6,15 @@ import { parseEnv } from 'node:util'
 import { appEnv } from './stack.mjs'
 
 export const DEV_SUPABASE_URL = 'https://uyctnvnmaqfxffclkorq.supabase.co'
+const ROOT = resolve(import.meta.dirname, '..')
+const WEB_DIR = join(ROOT, 'apps/web')
 const CONFIG_DIR = join(homedir(), '.config/durein')
 export const REVIEW_ENV_FILE = join(CONFIG_DIR, 'review.env')
-export const LOGIN_DIR = join(CONFIG_DIR, 'review-login')
-const WEB_DIR = resolve(import.meta.dirname, '../apps/web')
+export const LOGIN_DIR = loginDir(ROOT)
+
+export function loginDir(root) {
+  return join(CONFIG_DIR, 'review-login', root.replaceAll('/', '-'))
+}
 
 export function assertDevUrl(url) {
   if (url === DEV_SUPABASE_URL) return

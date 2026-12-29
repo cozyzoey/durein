@@ -12,15 +12,16 @@
 
 아래 작업을 하기 전에 해당 문서를 읽는다.
 
-| 작업                                                      | 문서                                               |
-| --------------------------------------------------------- | -------------------------------------------------- |
-| 로컬 실행, 로그인                                         | [README 로컬 실행](README.md#로컬-실행)            |
-| 새 메뉴 만들기                                            | [README 새 메뉴 만들기](README.md#새-메뉴-만들기)  |
-| `modules/` 코드 작성                                      | [menu-module](.agents/skills/menu-module/SKILL.md) |
-| `apps/web`의 로더, 서버 함수, API 라우트, 폼, 로그인 상태 | [web-server](.agents/skills/web-server/SKILL.md)   |
-| 주보 문서 스키마, 읽기, 화면, 인쇄면                      | [bulletin](.agents/skills/bulletin/SKILL.md)       |
-| E2E 시험 실행과 작성                                      | [README E2E 시험](README.md#e2e-시험)              |
-| 표와 칸 확인                                              | [SCHEMA.md](supabase/SCHEMA.md)                    |
+| 작업                                                      | 문서                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| 로컬 실행, 로그인                                         | [README 로컬 실행](README.md#로컬-실행)              |
+| 새 메뉴 만들기                                            | [README 새 메뉴 만들기](README.md#새-메뉴-만들기)    |
+| `modules/` 코드 작성                                      | [menu-module](.agents/skills/menu-module/SKILL.md)   |
+| `apps/web`의 로더, 서버 함수, API 라우트, 폼, 로그인 상태 | [web-server](.agents/skills/web-server/SKILL.md)     |
+| 주보 문서 스키마, 읽기, 화면, 인쇄면                      | [bulletin](.agents/skills/bulletin/SKILL.md)         |
+| 화면 새로 만들기, UI/UX 개선                              | [ui-ux-revamp](.agents/skills/ui-ux-revamp/SKILL.md) |
+| E2E 시험 실행과 작성                                      | [README E2E 시험](README.md#e2e-시험)                |
+| 표와 칸 확인                                              | [SCHEMA.md](supabase/SCHEMA.md)                      |
 
 ## 구조
 

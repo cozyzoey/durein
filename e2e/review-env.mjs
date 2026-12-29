@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -13,7 +14,7 @@ export const REVIEW_ENV_FILE = join(CONFIG_DIR, 'review.env')
 export const LOGIN_DIR = loginDir(ROOT)
 
 export function loginDir(root) {
-  return join(CONFIG_DIR, 'review-login', root.replaceAll('/', '-'))
+  return join(CONFIG_DIR, 'review-login', createHash('sha256').update(root).digest('hex'))
 }
 
 export function assertDevUrl(url) {

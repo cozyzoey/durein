@@ -83,5 +83,5 @@ test('로그인 파일은 개발 서버가 내줄 수 있는 레포 폴더 밖�
 })
 
 test('로그인 파일은 워크트리마다 다른 폴더에 둔다', () => {
-  assert.notEqual(loginDir('/work/durein/a'), loginDir('/work/durein/b'))
+  assert.notEqual(loginDir('/work/durein/a-b'), loginDir('/work/durein-a/b'))
 })

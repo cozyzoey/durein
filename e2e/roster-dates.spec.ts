@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test'
 import {
   addWeeks,
   dateHeader,
-  DESKTOP,
   expect,
   expectEasyToTap,
   firstRoleCell,
@@ -44,42 +43,6 @@ function hiddenItem(page: Page, date: string) {
 for (const { name, use } of SIZES) {
   test.describe(name, () => {
     test.use(use)
-
-    test('배정한 주를 모두 공개하고 알림에서 되돌리면 그 주만 바뀐다', async ({ page }) => {
-      const [first, empty, last] = [week(14), week(15), week(16)]
-      addWeeks([
-        { date: first, status: 'draft', person: '교인 3' },
-        { date: empty, status: 'draft' },
-        { date: last, status: 'draft', person: '교인 4' },
-        { date: week(17), status: 'published', person: '교인 5' },
-      ])
-      const before = savedDates()
-      const published = before.map((row) =>
-        [first, last].includes(row.date) ? { ...row, status: 'published', published: true } : row,
-      )
-      await openEdit(page)
-
-      await page.getByRole('button', { name: '배정한 주 모두 공개 (2주)' }).click()
-      const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
-      await expect(dialog).toContainText(shortDate(first))
-      await expect(dialog).toContainText(shortDate(last))
-      expect(savedDates(), '확인하기 전').toEqual(before)
-      await dialog.getByRole('button', { name: /공개/ }).click()
-
-      const undo = successToast(page).getByRole('button', { name: '되돌리기' })
-      await expect(undo).toBeVisible()
-      await expect(dateHeader(page, first)).not.toContainText('공개 전')
-      await expect(dateHeader(page, last)).not.toContainText('공개 전')
-      await expect(dateHeader(page, empty)).toContainText('공개 전')
-      expect(savedDates(), '공개한 뒤').toEqual(published)
-      await expectEasyToTap(undo)
-
-      if (use === DESKTOP) await page.waitForTimeout(5_000)
-      await undo.click()
-      await expect(dateHeader(page, first)).toContainText('공개 전')
-      await expect(dateHeader(page, last)).toContainText('공개 전')
-      expect(savedDates(), '되돌린 뒤').toEqual(before)
-    })
 
     test('숨긴 날짜 열을 알림에서 되돌리면 이름, 공개 상태, 담당자가 그대로 돌아온다', async ({ page }) => {
       const date = week(14)

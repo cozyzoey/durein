@@ -1,4 +1,3 @@
-import { listAssignments, listDates } from '@/entities/duty/api/queries'
 import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@durein/platform/supabase/client'
 
@@ -12,26 +11,6 @@ export async function setCells(items: CellItem[], source = 'manual', reason?: st
   })
   if (error) throw error
   return data as string
-}
-
-async function filledDates(roleIds: string[], dates: string[]) {
-  const assignments = await listAssignments(createClient(), roleIds, dates[0], dates[dates.length - 1])
-  return new Set(assignments.filter((a) => a.value && roleIds.includes(a.role_id)).map((a) => a.date))
-}
-
-async function closedDates(boardId: BoardId, dates: string[]) {
-  const rows = await listDates(createClient(), boardId, dates[0], dates[dates.length - 1])
-  return new Set(rows.filter((d) => d.status === 'published' || d.skip).map((d) => d.date))
-}
-
-export async function publishFilledDates(boardId: BoardId, roleIds: string[], dates: string[]) {
-  const [filled, closed] = await Promise.all([filledDates(roleIds, dates), closedDates(boardId, dates)])
-  if (dates.some((date) => !filled.has(date) || closed.has(date))) return false
-  await setDatesStatus(boardId, dates, 'published')
-  const stillFilled = await filledDates(roleIds, dates).catch(() => filled)
-  if (dates.every((date) => stillFilled.has(date))) return true
-  await setDatesStatus(boardId, dates, 'draft')
-  return false
 }
 
 export async function setDatesStatus(boardId: BoardId, dates: string[], status: 'draft' | 'published') {

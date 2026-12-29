@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  button,
   chooseFromDateMenu,
   dialog,
   FIRST_WEEK,
@@ -34,6 +35,7 @@ describe('날짜 하나를 고치는 메뉴', () => {
     setWeek(FIRST_WEEK, { status: 'draft' })
     setWeek(SECOND_WEEK, { status: 'draft' })
     await openBoard()
+    expect(button(/모두 공개/)).toBeUndefined()
     await expectOnlyChanged(FIRST_WEEK, { status: 'published', label: null, skip: false }, async () => {
       await chooseFromDateMenu(FIRST_WEEK, '이 주 공개')
       expect(dialog()).toBeNull()

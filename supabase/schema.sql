@@ -124,6 +124,7 @@ CREATE OR REPLACE FUNCTION "public"."admin_set_member_role"("p_user_id" "uuid", 
     SET "search_path" TO ''
     AS $$
 begin
+  perform pg_advisory_xact_lock(hashtextextended('public.admin_change_member_role', 0));
   if not public.is_admin() then
     raise exception 'forbidden' using errcode = '42501';
   end if;

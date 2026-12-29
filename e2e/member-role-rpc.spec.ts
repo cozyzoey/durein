@@ -43,18 +43,26 @@ function addTarget(role: Role) {
   return { id }
 }
 
-async function changeRole(token: string | null, { id }: Pick<Account, 'id'>, from: Role, to: Role) {
+async function callRpc(name: string, token: string | null, values: Record<string, string>) {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_change_member_role`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: key,
       'content-type': 'application/json',
       ...(token && { authorization: `Bearer ${token}` }),
     },
-    body: JSON.stringify({ p_user_id: id, p_from: from, p_to: to }),
+    body: JSON.stringify(values),
   })
   return response.ok ? 'ok' : ((await response.json()) as { code: string }).code
+}
+
+function changeRole(token: string | null, { id }: Pick<Account, 'id'>, from: Role, to: Role) {
+  return callRpc('admin_change_member_role', token, { p_user_id: id, p_from: from, p_to: to })
+}
+
+function overwriteRole(token: string | null, { id }: Pick<Account, 'id'>, to: Role) {
+  return callRpc('admin_set_member_role', token, { p_user_id: id, p_role: to })
 }
 
 test('관리자만 권한을 바꾸고 자기 관리자 권한은 내리지 못한다', async ({ page }) => {
@@ -88,17 +96,39 @@ test('저장하는 사이 다른 관리자가 바꾼 권한은 덮어쓰지 않�
   expect(savedRole(target)).toBe('pending')
 })
 
-test('두 관리자가 서로를 동시에 내려도 한 명은 관리자로 남는다', async ({ page }) => {
-  const admins = [await addAccount(page, 'admin'), await addAccount(page, 'admin')]
-  const release = await holdSql(
-    `select 'held' from pg_advisory_xact_lock(hashtextextended('public.admin_change_member_role', 0));`,
-  )
-  const saving = Promise.all([
-    changeRole(admins[0].token, admins[1], 'admin', 'editor'),
-    changeRole(admins[1].token, admins[0], 'admin', 'editor'),
-  ])
-  await expect.poll(waitingForLock).toBe(2)
-  await release()
-  expect((await saving).sort()).toEqual(['42501', 'ok'])
-  expect(admins.map(savedRole).sort()).toEqual(['admin', 'editor'])
+test('이전 권한을 받지 않는 함수도 관리자만 쓰고 자기 관리자 권한은 내리지 못한다', async ({ page }) => {
+  const target = addTarget('pending')
+  const editor = await addAccount(page, 'editor')
+  const admin = await addAccount(page, 'admin')
+  for (const token of [null, editor.token]) {
+    expect(await overwriteRole(token, target, 'admin')).toBe('42501')
+  }
+  expect(await overwriteRole(admin.token, admin, 'editor')).toBe('22023')
+  expect([target, admin].map(savedRole)).toEqual(['pending', 'admin'])
+  for (const role of ['editor', 'admin', 'pending'] as const) {
+    expect(await overwriteRole(admin.token, target, role)).toBe('ok')
+    expect(savedRole(target)).toBe(role)
+  }
 })
+
+const demoteByChange = (token: string, target: Account) => changeRole(token, target, 'admin', 'editor')
+const demoteByOverwrite = (token: string, target: Account) => overwriteRole(token, target, 'editor')
+
+for (const [name, demoteSecond, demoteFirst] of [
+  ['둘 다 새 함수로', demoteByChange, demoteByChange],
+  ['한 명은 새 함수, 한 명은 옛 함수로', demoteByChange, demoteByOverwrite],
+  ['둘 다 옛 함수로', demoteByOverwrite, demoteByOverwrite],
+] as const) {
+  test(`두 관리자가 ${name} 서로를 동시에 내려도 한 명은 관리자로 남는다`, async ({ page }) => {
+    const [first, second] = [await addAccount(page, 'admin'), await addAccount(page, 'admin')]
+    const release = await holdSql(
+      `select count(*) from (select from public.profiles where id in (:'first', :'second') for update) held;`,
+      { first: first.id, second: second.id },
+    )
+    const saving = Promise.all([demoteSecond(first.token, second), demoteFirst(second.token, first)])
+    await expect.poll(waitingForLock).toBe(2)
+    await release()
+    expect((await saving).sort()).toEqual(['42501', 'ok'])
+    expect([first, second].map(savedRole).sort()).toEqual(['admin', 'editor'])
+  })
+}

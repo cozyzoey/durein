@@ -46,34 +46,42 @@ export function FeedbackForm({
 
   return (
     <form onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-2">
-      <input type="hidden" name="id" value={id} />
-      <div className="flex flex-wrap gap-2">
-        <select
-          name="status"
-          value={picked}
-          onChange={(e) => setPicked(e.target.value)}
-          className="bg-background h-11 rounded-md border px-2 text-base"
-          aria-label="상태"
-          disabled={!ready || pending}
-        >
-          {Object.entries(STATUS_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <Input
-          name="tags"
-          defaultValue={tags.join(', ')}
-          placeholder="태그 (쉼표로 구분)"
-          className="h-11 flex-1 text-base"
-          aria-label="태그"
+      <fieldset disabled={!ready} className="contents">
+        <input type="hidden" name="id" value={id} />
+        <div className="flex flex-wrap gap-2">
+          <select
+            name="status"
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+            className="bg-background h-11 rounded-md border px-2 text-base"
+            aria-label="상태"
+            disabled={pending}
+          >
+            {Object.entries(STATUS_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <Input
+            name="tags"
+            defaultValue={tags.join(', ')}
+            placeholder="태그 (쉼표로 구분)"
+            className="h-11 flex-1 text-base"
+            aria-label="태그"
+          />
+        </div>
+        <Textarea
+          name="admin_note"
+          defaultValue={note ?? ''}
+          placeholder="관리자 메모"
+          className="text-base"
+          rows={2}
         />
-      </div>
-      <Textarea name="admin_note" defaultValue={note ?? ''} placeholder="관리자 메모" className="text-base" rows={2} />
-      <Button type="submit" variant="outline" className="h-11 self-start text-base" disabled={!ready} pending={pending}>
-        저장
-      </Button>
+        <Button type="submit" variant="outline" className="h-11 self-start text-base" pending={pending}>
+          저장
+        </Button>
+      </fieldset>
     </form>
   )
 }

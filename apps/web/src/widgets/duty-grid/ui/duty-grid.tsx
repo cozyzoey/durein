@@ -203,14 +203,10 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     refresh()
   }
 
-  async function changeStatus(dates: string[], status: 'draft' | 'published', undo?: () => void) {
+  async function changeStatus(dates: string[], status: 'draft' | 'published') {
     try {
       await (await mutations()).setDatesStatus(boardId, dates, status)
-      void notify(
-        'success',
-        status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.',
-        undo && { label: '되돌리기', onClick: undo },
-      )
+      void notify('success', status === 'published' ? `${dates.length}주를 공개했어요.` : '공개를 취소했어요.')
       refresh()
     } catch {
       void notify('error', '바꾸지 못했어요.')
@@ -220,16 +216,18 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   async function publishFilled(dates: string[]) {
     try {
       const roleIds = groups.flatMap((g) => g.roles.map((role) => role.id))
-      if (!(await (await mutations()).canPublish(boardId, roleIds, dates))) {
+      if (await (await mutations()).publishFilledDates(boardId, roleIds, dates)) {
+        void notify('success', `${dates.length}주를 공개했어요.`, {
+          label: '되돌리기',
+          onClick: () => void changeStatus(dates, 'draft'),
+        })
+      } else {
         void notify('error', '그사이 배정이 바뀌었어요. 날짜를 다시 확인해 주세요.')
-        refresh()
-        return
       }
     } catch {
       void notify('error', '바꾸지 못했어요.')
-      return
     }
-    await changeStatus(dates, 'published', () => void changeStatus(dates, 'draft'))
+    refresh()
   }
 
   async function setHidden(date: string, hidden: boolean) {

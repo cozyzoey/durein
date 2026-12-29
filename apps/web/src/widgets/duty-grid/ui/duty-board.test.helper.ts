@@ -27,6 +27,7 @@ let dates = new Map<string, DutyDate>()
 let assignments = new Map<string, DutyAssignment>()
 let writes: Write[] = []
 let failing = false
+let beforeSave: (() => void) | null = null
 let teardown: () => unknown = () => {}
 
 function makeRole(id: string, name: string, scheduled: boolean): DutyRole {
@@ -103,6 +104,8 @@ async function serve(input: string | URL | Request, init?: RequestInit) {
   const parsed = JSON.parse(String(init?.body)) as Write['body'] | Write['body'][]
   const write = { path, body: Array.isArray(parsed) ? parsed[0] : parsed }
   writes.push(write)
+  beforeSave?.()
+  beforeSave = null
   if (failing) return respond(403, { code: '42501', message: '권한이 없습니다.' })
   applyWrite(write)
   return respond(200, null)
@@ -132,6 +135,7 @@ export function setupDutyBoard() {
     assignments = new Map()
     writes = []
     failing = false
+    beforeSave = null
   })
 
   afterEach(async () => {
@@ -175,6 +179,10 @@ export function sentWrites() {
 
 export function failSaves(on = true) {
   failing = on
+}
+
+export function beforeNextSave(change: () => void) {
+  beforeSave = change
 }
 
 async function drawBoard() {

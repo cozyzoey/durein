@@ -156,6 +156,8 @@ test('화면이 준비되기 전에는 의견과 권한을 저장할 수 없다'
   await page.goto('/settings/feedback', { waitUntil: 'commit' })
   await expect(opinionForm(page, content).save).toBeDisabled()
   await expect(opinionForm(page, content).status).toBeDisabled()
+  await expect(opinionForm(page, content).note).toBeDisabled()
+  await expect(opinionForm(page, content).tags).toBeDisabled()
   await page.goto('/settings/members', { waitUntil: 'commit' })
   await expect(page.getByRole('listitem').filter({ hasText: email }).getByLabel('권한', { exact: true })).toBeDisabled()
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  beforeNextSave,
   button,
   cell,
   dialog,
@@ -74,6 +75,18 @@ describe('배정한 주 모두 공개', () => {
     await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
     expect(sentWrites()).toEqual([])
     expect(savedWeek(SECOND_WEEK).status).toBe('draft')
+    await waitUntil(() => expect(publishButton(1)).toBeDefined())
+  })
+
+  it('공개를 저장하는 순간 배정이 지워져도 빈 주를 공개한 채로 두지 않는다', async () => {
+    for (const date of [FIRST_WEEK, SECOND_WEEK]) setWeek(date, { status: 'draft', usher: '김하나' })
+    await openBoard()
+    await pressButton('배정한 주 모두 공개 (2주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    beforeNextSave(() => setWeek(FIRST_WEEK, { usher: '' }))
+    await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
+    expect([savedWeek(FIRST_WEEK).status, savedWeek(SECOND_WEEK).status]).toEqual(['draft', 'draft'])
+    expect(undoButton()).toBeUndefined()
     await waitUntil(() => expect(publishButton(1)).toBeDefined())
   })
 

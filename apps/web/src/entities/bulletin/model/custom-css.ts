@@ -47,6 +47,20 @@ export function customCssText(rules: CssRule[] | undefined, blockIds: string[], 
     .join('\n')
 }
 
+const TEXT_PART = '[data-part="text"]'
+
+export function hasTextBorder(rules: CssRule[] | undefined, blockId: string) {
+  return (rules ?? []).some((rule) => {
+    const onText = rule.selector.trim() === TEXT_PART && (rule.target === blockId || rule.target === 'all')
+    const onBlock = rule.selector.trim() === '' && rule.target === blockId
+    if (!onText && !onBlock) return false
+    const { border, 'border-style': style, 'border-width': width } = rule.props
+    return [border, style, onText ? width : undefined].some(
+      (value) => value && !/^(none|0[a-z]*)(\s|$)/.test(value.trim()),
+    )
+  })
+}
+
 export function setCssRule(
   rules: CssRule[] | undefined,
   target: string,

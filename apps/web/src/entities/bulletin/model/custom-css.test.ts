@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { clearCssRules, cssRuleError, customCssText, setCssRule } from './custom-css'
+import { clearCssRules, cssRuleError, customCssText, hasTextBorder, setCssRule } from './custom-css'
 
 describe('custom css', () => {
   it('scopes rules to the block and the panel', () => {
@@ -31,5 +31,19 @@ describe('custom css', () => {
     expect(cssRuleError({ target: 'b1', selector: '', props: { color: '@import x' } })).not.toBeNull()
     expect(cssRuleError({ target: 'a"]', selector: '', props: {} })).not.toBeNull()
     expect(cssRuleError({ target: 'b1', selector: 'tr:not(:last-child) td', props: { color: '#333' } })).toBeNull()
+  })
+})
+
+describe('hasTextBorder', () => {
+  function rule(selector: string, props: Record<string, string>) {
+    return [{ target: 'a', selector, props }]
+  }
+
+  it('글상자에 보이는 테두리가 있을 때만 참이다', () => {
+    expect(hasTextBorder(rule('[data-part="text"]', { 'border-width': '0.1mm !important' }), 'a')).toBe(true)
+    expect(hasTextBorder(rule('', { border: '0.1mm solid' }), 'a')).toBe(true)
+    expect(hasTextBorder(rule('', { 'border-width': '0.1mm' }), 'a')).toBe(false)
+    expect(hasTextBorder(rule('[data-part="text"]', { border: 'none' }), 'a')).toBe(false)
+    expect(hasTextBorder(rule('[data-part="text"]', { border: '0.1mm solid' }), 'b')).toBe(false)
   })
 })

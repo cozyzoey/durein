@@ -214,17 +214,11 @@ export function addWeeks(weeks: Week[]) {
   )
 }
 
-const CLEAR_WEEK = `delete from public.duty_assignments where date = :'date';`
-
-export function clearWeek(date: string) {
-  runSql(CLEAR_WEEK, { date })
-}
-
 export async function startClearingWeek(date: string) {
   const psql = ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1']
   const session = spawn('docker', [...psql, '-v', `date=${date}`], { stdio: ['pipe', 'pipe', 'inherit'] })
   const exit = once(session, 'exit')
-  session.stdin.write(`begin; ${CLEAR_WEEK} select 'cleared';\n`)
+  session.stdin.write(`begin; delete from public.duty_assignments where date = :'date' returning 'cleared';\n`)
   await once(session.stdout, 'data')
   return async function commit() {
     session.stdin.end('commit;\n')

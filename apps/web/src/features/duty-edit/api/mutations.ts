@@ -13,6 +13,41 @@ export async function setCells(items: CellItem[], source = 'manual', reason?: st
   return data as string
 }
 
+const DATES_CHANGED = 'PT409'
+
+type PublishResult = { kind: 'published'; publishedAt: string } | { kind: 'changed' | 'unknown' }
+
+export async function publishFilledDates(
+  boardId: BoardId,
+  dates: string[],
+  { from, to }: { from: string; to: string },
+): Promise<PublishResult> {
+  const { data, error } = await createClient().rpc('publish_filled_dates', {
+    p_board_id: boardId,
+    p_dates: dates,
+    p_from: from,
+    p_to: to,
+  })
+  if (!error) return { kind: 'published', publishedAt: data }
+  if (error.code === DATES_CHANGED) return { kind: 'changed' }
+  if (!error.code) return { kind: 'unknown' }
+  throw error
+}
+
+export async function undoPublish(boardId: BoardId, dates: string[], publishedAt: string) {
+  const { data, error } = await createClient()
+    .from('duty_dates')
+    .update({ status: 'draft', published_at: null })
+    .eq('board_id', boardId)
+    .in('date', dates)
+    .eq('status', 'published')
+    .eq('published_at', publishedAt)
+    .select('date')
+  if (error && !error.code) return 'unknown'
+  if (error) throw error
+  return data.length
+}
+
 export async function setDatesStatus(boardId: BoardId, dates: string[], status: 'draft' | 'published') {
   const { error } = await createClient().rpc('set_duty_dates_status', {
     p_board_id: boardId,

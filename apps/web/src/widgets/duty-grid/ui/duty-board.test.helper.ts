@@ -3,7 +3,7 @@ import type { Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest'
 import { builtinEnvironments } from 'vitest/runtime'
 
-import { holidaysBetween } from '@/entities/duty/model/grid'
+import { buildGroups, holidaysBetween } from '@/entities/duty/model/grid'
 import { cellKey, type DutyAssignment, type DutyDate, type DutyRole } from '@/entities/duty/model/types'
 import { addDays, sundaysBetween } from '@durein/platform/dates'
 
@@ -24,6 +24,8 @@ export const usher = makeRole('usher', '안내', true)
 export const unlistedRole = makeRole('unlisted', '표에 없는 역할', false)
 
 let root: Root | null = null
+let roles: DutyRole[] = []
+let publishes = 0
 let dates = new Map<string, DutyDate>()
 let assignments = new Map<string, DutyAssignment>()
 let writes: Write[] = []
@@ -44,6 +46,10 @@ function makeRole(id: string, name: string, scheduled: boolean): DutyRole {
     valid_from: null,
     valid_to: null,
   }
+}
+
+function nextPublishTime() {
+  return `2026-12-06T00:00:${String(++publishes).padStart(2, '0')}.000001+00:00`
 }
 
 function dateRow(date: string): DutyDate {
@@ -68,7 +74,7 @@ function assign(roleId: string, date: string, value: string) {
 function readTable(path: string) {
   const tables: Record<string, unknown[]> = {
     duty_dates: [...dates.values()],
-    duty_roles: [usher, unlistedRole],
+    duty_roles: roles,
     duty_assignments: [...assignments.values()],
     assignment_changes: [],
     duty_role_candidates: [],
@@ -77,13 +83,24 @@ function readTable(path: string) {
   return tables[path]
 }
 
-function publishFilled({ p_role_ids, p_dates }: { p_role_ids: string[]; p_dates: string[] }) {
+function publishFilled({ p_dates, p_from, p_to }: { p_dates: string[]; p_from: string; p_to: string }) {
+  const shown = buildGroups(roles, p_from, p_to).flatMap((group) => group.roles)
   const ready = p_dates.every((date) => {
     const { status, skip } = dateRow(date)
-    return status === 'draft' && !skip && p_role_ids.some((id) => assignments.has(cellKey(id, date)))
+    return status === 'draft' && !skip && shown.some((role) => assignments.has(cellKey(role.id, date)))
   })
-  if (ready) for (const date of p_dates) dates.set(date, { ...dateRow(date), status: 'published' })
-  return ready
+  if (!ready) return null
+  const published_at = nextPublishTime()
+  for (const date of p_dates) dates.set(date, { ...dateRow(date), status: 'published', published_at })
+  return published_at
+}
+
+function undoPublish(filters: URLSearchParams) {
+  const asked = [...dates.values()].filter(
+    (row) => filters.get('date')?.includes(row.date) && filters.get('published_at') === `eq.${row.published_at}`,
+  )
+  for (const row of asked) dates.set(row.date, { ...row, status: 'draft', published_at: null })
+  return asked.map(({ date }) => ({ date }))
 }
 
 function applyWrite({ path, body }: Write) {
@@ -119,12 +136,14 @@ async function serve(input: string | URL | Request, init?: RequestInit) {
   if (failure === 'forbidden') return respond(403, { code: '42501', message: '권한이 없습니다.' })
   if (failure === 'missing') return respond(404, { code: 'PGRST202', message: '함수가 없습니다.' })
   if (failure === 'offline') throw new TypeError('Failed to fetch')
+  let result: unknown = null
   if (path === 'rpc/publish_filled_dates') {
-    if (!publishFilled(write.body as Parameters<typeof publishFilled>[0]))
-      return respond(409, { code: 'PT409', message: 'duty dates changed' })
-  } else applyWrite(write)
+    result = publishFilled(write.body as Parameters<typeof publishFilled>[0])
+    if (!result) return respond(409, { code: 'PT409', message: 'duty dates changed' })
+  } else if (init?.method === 'PATCH') result = undoPublish(url.searchParams)
+  else applyWrite(write)
   if (failure === 'lost') throw new TypeError('Failed to fetch')
-  return respond(200, null)
+  return respond(200, result)
 }
 
 export function setupDutyBoard() {
@@ -148,6 +167,7 @@ export function setupDutyBoard() {
     const columns = [...sundaysBetween(TODAY, LAST_DAY), ...holidaysBetween(TODAY, LAST_DAY).keys()]
     dates = new Map()
     dates = new Map(columns.map((date) => [date, { ...dateRow(date), status: 'published' }]))
+    roles = [usher, unlistedRole]
     assignments = new Map()
     writes = []
     failure = null
@@ -178,6 +198,14 @@ export function setWeek(date: string, week: Partial<DateRow> & { usher?: string;
   if (name) assign(usher.id, date, name)
   else if (name === '') assignments.delete(cellKey(usher.id, date))
   if (unlisted) assign(unlistedRole.id, date, unlisted)
+}
+
+export function endRole(role: DutyRole, valid_to: string) {
+  roles = roles.map((saved) => (saved.id === role.id ? { ...saved, valid_to } : saved))
+}
+
+export function republishElsewhere(date: string) {
+  dates.set(date, { ...dateRow(date), status: 'published', published_at: nextPublishTime() })
 }
 
 export function savedWeek(date: string) {

@@ -110,6 +110,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [cell, setCell] = useState<CellTarget | null>(null)
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null)
   const [dateDialog, setDateDialog] = useState<DateDialogState>(null)
+  const [sending, setSending] = useState(false)
   const [publishing, setPublishing] = useState<PublishTarget | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -214,23 +215,42 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   async function publishFilled(dates: string[]) {
+    setSending(true)
     try {
-      const roleIds = groups.flatMap((g) => g.roles.map((role) => role.id))
-      const result = await (await mutations()).publishFilledDates(boardId, roleIds, dates)
-      if (result === 'unknown') {
+      const result = await (await mutations()).publishFilledDates(boardId, dates, { from, to })
+      if (result.kind === 'unknown') {
         void notify('error', '연결이 끊겨 공개됐는지 알 수 없어요. 새로고침해서 확인해 주세요.')
         return
       }
-      if (result === 'published') {
+      if (result.kind === 'published') {
         void notify('success', `${dates.length}주를 공개했어요.`, {
           label: '되돌리기',
-          onClick: () => void changeStatus(dates, 'draft'),
+          onClick: () => void undoPublish(dates, result.publishedAt),
         })
       } else {
         void notify('error', '그사이 표가 바뀌어 공개하지 않았어요. 날짜를 다시 확인해 주세요.')
       }
     } catch {
       void notify('error', '공개하지 못했어요.')
+    } finally {
+      setSending(false)
+    }
+    refresh()
+  }
+
+  async function undoPublish(dates: string[], publishedAt: string) {
+    try {
+      const undone = await (await mutations()).undoPublish(boardId, dates, publishedAt)
+      if (undone === 'unknown') {
+        void notify('error', '연결이 끊겨 공개가 취소됐는지 알 수 없어요. 새로고침해서 확인해 주세요.')
+        return
+      }
+      if (undone === dates.length) void notify('success', '공개를 취소했어요.')
+      else if (undone > 0)
+        void notify('warning', `${undone}주만 공개를 취소했어요. 나머지는 그사이 바뀌어 그대로 두었어요.`)
+      else void notify('error', '그사이 공개 상태가 바뀌어 되돌리지 않았어요.')
+    } catch {
+      void notify('error', '공개를 취소하지 못했어요.')
     }
     refresh()
   }
@@ -292,7 +312,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-6">
-          <div className="relative min-w-48 flex-1 sm:max-w-xs">
+          <div className="relative min-w-[min(12rem,100%)] flex-1 sm:max-w-xs">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               value={query}
@@ -352,8 +372,8 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               </Suspense>
             )}
             <Button
-              className="h-11 text-base"
-              disabled={filledDrafts.length === 0 || pending}
+              className="h-auto min-h-11 max-w-full text-base whitespace-normal"
+              disabled={filledDrafts.length === 0 || pending || sending}
               onClick={() => setPublishing({ dates: filledDrafts, emptyCount: drafts.length - filledDrafts.length })}
             >
               배정한 주 모두 공개 ({filledDrafts.length}주)

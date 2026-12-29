@@ -23,7 +23,7 @@ export function PublishDialog({
 }) {
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent className="flex max-h-[calc(100%-1rem)] flex-col overflow-y-auto max-sm:p-4">
         <AlertDialogHeader>
           <AlertDialogTitle>{dates.length}주를 공개할까요?</AlertDialogTitle>
           <AlertDialogDescription className="text-base">
@@ -31,7 +31,11 @@ export function PublishDialog({
             {emptyCount > 0 && ` 배정이 없는 ${emptyCount}주는 공개하지 않아요.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="flex max-h-[40dvh] flex-wrap gap-2 overflow-y-auto text-base font-semibold tabular-nums">
+        <ul
+          tabIndex={0}
+          aria-label="공개할 날짜"
+          className="focus-visible:ring-ring flex max-h-[40dvh] min-h-13 flex-wrap gap-2 overflow-y-auto rounded-md p-1 text-base font-semibold tabular-nums outline-none focus-visible:ring-2"
+        >
           {dates.map((date) => (
             <li key={date} className="bg-muted rounded-md px-2.5 py-1">
               {shortDateWithDay(date)}

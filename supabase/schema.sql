@@ -369,7 +369,7 @@ $$;
 ALTER FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_role_ids" "uuid"[], "p_dates" "date"[]) RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_dates" "date"[], "p_from" "date", "p_to" "date") RETURNS timestamp with time zone
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
     AS $$
@@ -388,9 +388,13 @@ begin
     join public.duty_roles r on r.id = a.role_id
     where r.board_id = p_board_id
       and r.scheduled
-      and a.role_id = any (p_role_ids)
+      and (
+        p_from between coalesce(r.valid_from, '-infinity') and coalesce(r.valid_to, 'infinity')
+        or p_to between coalesce(r.valid_from, '-infinity') and coalesce(r.valid_to, 'infinity')
+        or r.valid_from >= p_from
+      )
       and a.date = any (p_dates)
-    for share of a
+    for share of a, r
   ) as locked;
 
   insert into public.duty_dates as d (board_id, date, status, published_at)
@@ -406,11 +410,12 @@ begin
   if v_published <> (select count(distinct asked) from unnest(p_dates) as asked) then
     raise exception 'duty dates changed' using errcode = 'PT409';
   end if;
+  return now();
 end;
 $$;
 
 
-ALTER FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_role_ids" "uuid"[], "p_dates" "date"[]) OWNER TO "postgres";
+ALTER FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_dates" "date"[], "p_from" "date", "p_to" "date") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."revert_assignment_change"("p_change_id" bigint) RETURNS "uuid"
@@ -2247,9 +2252,9 @@ GRANT ALL ON FUNCTION "public"."publish_bulletin"("p_bulletin_id" "uuid") TO "se
 
 
 
-REVOKE ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_role_ids" "uuid"[], "p_dates" "date"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_role_ids" "uuid"[], "p_dates" "date"[]) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_role_ids" "uuid"[], "p_dates" "date"[]) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_dates" "date"[], "p_from" "date", "p_to" "date") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_dates" "date"[], "p_from" "date", "p_to" "date") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."publish_filled_dates"("p_board_id" "text", "p_dates" "date"[], "p_from" "date", "p_to" "date") TO "service_role";
 
 
 

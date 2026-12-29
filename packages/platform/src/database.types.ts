@@ -670,7 +670,7 @@ isOneToOne: false
 { Args: { "p_bulletin_id": string }; Returns: string
                            },
 "publish_filled_dates":
-{ Args: { "p_board_id": string,"p_dates": (string)[],"p_role_ids": (string)[] }; Returns: undefined
+{ Args: { "p_board_id": string,"p_dates": (string)[],"p_from": string,"p_to": string }; Returns: string
                            },
 "revert_assignment_change":
 { Args: { "p_change_id": number }; Returns: string

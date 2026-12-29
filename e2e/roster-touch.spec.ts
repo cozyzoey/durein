@@ -8,6 +8,7 @@ import {
   PHONE,
   readJson,
   resetBoards,
+  successToast,
   test,
   waitForReact,
   week,
@@ -112,6 +113,73 @@ for (const board of ['serving', 'volunteer']) {
     }).toPass({ timeout: 10_000, intervals: [100] })
   })
 }
+
+for (const board of ['serving', 'volunteer']) {
+  test(`${board} 편집에서 공개를 빠르게 두 번 눌러도 뒤쪽 칸이 눌리지 않고 한 번만 공개된다`, async ({ page }) => {
+    addWeeks([{ date: week(14), status: 'draft', person: '교인 3' }])
+    let published = 0
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/rpc/publish_filled_dates')) published++
+    })
+    await logInAs(page, { role: 'admin' })
+    await page.goto(`/roster/${board}/edit`)
+    await waitForReact(page.getByRole('table'))
+    await page.getByRole('button', { name: '배정한 주 모두 공개 (1주)' }).tap()
+    const publish = page.getByRole('alertdialog').getByRole('button', { name: '공개', exact: true })
+    await publish.click({ trial: true })
+    const box = await publish.boundingBox()
+    if (!box) throw new Error('공개 단추가 화면에 없다')
+    const point = { x: box.x + box.width * 0.9, y: box.y + box.height / 2 }
+    const behind = await page.locator('td button').evaluateAll((buttons, { x, y }) => {
+      const cell = buttons.find((button) => {
+        const { left, right, top, height } = button.getBoundingClientRect()
+        return left < x && x < right && top + height / 2 >= y
+      })
+      if (!cell) return false
+      const { top, height } = cell.getBoundingClientRect()
+      window.scrollBy(0, top + height / 2 - y)
+      const moved = cell.getBoundingClientRect()
+      return moved.top < y && y < moved.bottom
+    }, point)
+    expect(behind, '공개 단추 뒤에 배정 칸이 있다').toBe(true)
+
+    await page.touchscreen.tap(point.x, point.y)
+    await page.touchscreen.tap(point.x, point.y)
+    await expect(successToast(page)).toContainText('1주를 공개했어요')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(published, '공개 요청').toBe(1)
+
+    await page.locator('td button').first().tap()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+}
+
+test.describe('200% 확대 195x422', () => {
+  test.use({ viewport: { width: 195, height: 422 } })
+
+  for (const board of ['serving', 'volunteer']) {
+    test(`${board} 편집에서 Tab으로 간 모두 공개 단추가 하단 메뉴에 가리지 않는다`, async ({ page }) => {
+      addWeeks([{ date: week(14), status: 'draft', person: '교인 3' }])
+      await logInAs(page, { role: 'admin' })
+      await page.goto(`/roster/${board}/edit`)
+      await waitForReact(page.getByRole('table'))
+      const publish = page.getByRole('button', { name: '배정한 주 모두 공개 (1주)' })
+      const menuTop = (await page.getByRole('navigation').last().boundingBox())?.y ?? NaN
+      await page.getByRole('button', { name: '특별 날짜 열' }).focus()
+      await publish.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight))
+      await page.keyboard.press('Tab')
+      await expect(publish).toBeFocused()
+      await expect
+        .poll(async () => {
+          const box = await publish.boundingBox()
+          return (box?.y ?? NaN) + (box?.height ?? NaN)
+        })
+        .toBeLessThanOrEqual(menuTop)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+    })
+  }
+})
 
 test('섬김표 편집을 손가락으로 밀면 표가 움직이고 날짜 줄과 역할 이름이 남는다', async ({ page }) => {
   await logInAs(page, { role: 'admin' })

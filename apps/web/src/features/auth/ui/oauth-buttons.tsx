@@ -7,9 +7,15 @@ import { supabaseKey, supabaseUrl } from '@durein/platform/supabase/env'
 import { Button } from '@durein/ui/button'
 import { cn } from '@durein/ui/lib/utils'
 
+import { GoogleLogo } from './google-logo'
+
 const providers = [
   { id: 'kakao', label: '카카오로 계속하기', className: 'bg-[#FEE500] text-black/85 hover:bg-[#FEE500]/90' },
-  { id: 'google', label: 'Google로 계속하기', className: 'border bg-white text-[#1f1f1f] hover:bg-neutral-50' },
+  {
+    id: 'google',
+    label: 'Google로 계속하기',
+    className: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-neutral-50',
+  },
 ] as const satisfies { id: Provider; label: string; className: string }[]
 
 export function OAuthButtons({ next }: { next: string }) {
@@ -51,6 +57,7 @@ export function OAuthButtons({ next }: { next: string }) {
           onClick={() => handleSignIn(p.id)}
           className={cn('h-12 text-base', p.className)}
         >
+          {p.id === 'google' && <GoogleLogo className="size-5" />}
           {p.label}
         </Button>
       ))}

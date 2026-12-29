@@ -106,8 +106,9 @@ pnpm review:stop
 ```
 
 - **표나 함수를 바꾸는 작업**: 이 앱을 쓰지 않는다. `durein-dev`에 병합 전 마이그레이션을 넣지 않고, 로컬에서 E2E를 먼저 돌린 뒤 로컬 DB에 붙인 앱으로 리뷰받는다. `supabase/migrations`가 `origin/main`과 다르면 `review:start`가 멈춘다.
-- **로그인**: `review:start`가 만드는 `e2e/.review/<admin|editor|pending>.json`을 Playwright의 `storageState`로 쓴다. 계정은 `review-<역할>@example.com`이다. 로그인이 풀리면 `review:start`를 다시 실행한다.
+- **로그인**: `review:start`가 만드는 `~/.config/durein/review-login/<admin|editor|pending>.json`을 Playwright의 `storageState`로 쓴다. 계정은 `review-<역할>@example.com`이다. 로그인이 풀리면 `review:start`를 다시 실행한다.
 - **앱 기록**: `e2e/.review/app.log`
+- `release`가 `dev`인 메뉴는 운영처럼 닫혀 있다. 그 메뉴는 `pnpm dev`와 로컬 DB로 리뷰받는다.
 - 한 컴퓨터에서 한 워크트리만 띄운다.
 
 여러 작업이 `durein-dev`를 함께 쓴다.

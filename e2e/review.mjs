@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { DEV_SUPABASE_URL, readReviewEnv, reviewAppEnv } from './review-env.mjs'
+import { DEV_SUPABASE_URL, LOGIN_DIR, readReviewEnv, reviewAppEnv } from './review-env.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const DIR = join(ROOT, 'e2e/.review')
@@ -111,7 +111,7 @@ async function logIn(role, { key, password }) {
     secure: false,
     sameSite: 'Lax',
   }))
-  const file = join(DIR, `${role}.json`)
+  const file = join(LOGIN_DIR, `${role}.json`)
   writeFileSync(file, JSON.stringify({ cookies, origins: [] }), { mode: 0o600 })
   log(`${role} 로그인 파일: ${file}`)
 }
@@ -123,12 +123,20 @@ async function start() {
   mkdirSync(DIR, { recursive: true })
   if (!isRunning(readGroup())) await startApp(env)
   log(`앱: ${APP_URL} (DB: durein-dev)`)
-  for (const role of ROLES) await logIn(role, review)
+  mkdirSync(LOGIN_DIR, { recursive: true, mode: 0o700 })
+  try {
+    for (const role of ROLES) await logIn(role, review)
+  } catch (error) {
+    await stop()
+    throw error
+  }
   log('끄기: pnpm review:stop')
 }
 
 async function stop() {
+  if (!existsSync(GROUP_FILE)) return log('이 워크트리에서 띄운 리뷰용 앱이 없어요.')
   await stopApp()
+  rmSync(LOGIN_DIR, { recursive: true, force: true })
   rmSync(DIR, { recursive: true, force: true })
   log('리뷰용 앱을 껐어요.')
 }

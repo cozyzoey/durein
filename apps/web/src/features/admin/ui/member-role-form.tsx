@@ -1,3 +1,4 @@
+import { useHydrated } from '@tanstack/react-router'
 import { type FormEvent, useState, useTransition } from 'react'
 
 import { toFormData } from '@durein/platform/form-data'
@@ -11,6 +12,7 @@ import { setMemberRole } from '../api/actions'
 export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole; isSelf: boolean }) {
   const save = useFormAction(setMemberRole)
   const [pending, start] = useTransition()
+  const ready = useHydrated()
   const [picked, setPicked] = useState(role)
   const [saved, setSaved] = useState(role)
   if (saved !== role) {
@@ -37,7 +39,7 @@ export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole
         onChange={(e) => setPicked(e.target.value as AppRole)}
         className="bg-background h-11 rounded-md border px-2 text-base"
         aria-label="권한"
-        disabled={isSelf || pending}
+        disabled={!ready || isSelf || pending}
       >
         {(['pending', 'editor', 'admin'] as AppRole[]).map((r) => (
           <option key={r} value={r}>
@@ -49,7 +51,7 @@ export function MemberRoleForm({ id, role, isSelf }: { id: string; role: AppRole
         type="submit"
         variant="outline"
         className="h-11 text-base"
-        disabled={isSelf || picked === role}
+        disabled={!ready || isSelf || picked === role}
         pending={pending}
       >
         바꾸기

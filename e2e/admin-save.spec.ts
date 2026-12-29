@@ -148,6 +148,28 @@ for (const { name, use } of SIZES) {
   })
 }
 
+test('화면이 준비되기 전에는 의견과 권한을 저장할 수 없다', async ({ page }) => {
+  await logInAs(page, { role: 'admin' })
+  const content = addOpinion()
+  const email = addPendingAccount()
+  await page.route(/\.(js|tsx?)(\?|$)|\/@/, (route) => route.abort())
+  await page.goto('/settings/feedback', { waitUntil: 'commit' })
+  await expect(opinionForm(page, content).save).toBeDisabled()
+  await expect(opinionForm(page, content).status).toBeDisabled()
+  await page.goto('/settings/members', { waitUntil: 'commit' })
+  await expect(page.getByRole('listitem').filter({ hasText: email }).getByLabel('권한', { exact: true })).toBeDisabled()
+})
+
+test('그사이 지워진 계정의 권한을 바꾸면 오류 알림만 나온다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { role, save } = await openMember(page, email)
+  runSql(`delete from auth.users where email = :'email';`, { email })
+  await role.selectOption('editor')
+  await save.click()
+  await expect(errorToast(page)).toBeVisible()
+  await expect(successToast(page)).toHaveCount(0)
+})
+
 test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된다', async ({ page }) => {
   const content = addOpinion()
   await openOpinions(page)

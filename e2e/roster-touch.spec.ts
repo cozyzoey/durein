@@ -23,6 +23,21 @@ test.beforeEach(() => {
 
 test.afterEach(resetBoards)
 
+for (const board of ['serving', 'volunteer']) {
+  test(`${board} 읽기에서 표 위에 휠을 굴리면 마지막 역할까지 보이고 날짜 줄이 남는다`, async ({ page }) => {
+    await page.goto(`/roster/${board}`)
+    await waitForReact(page.getByRole('table'))
+    const menuTop = (await page.getByRole('navigation').last().boundingBox())?.y ?? NaN
+    await page.mouse.move(300, 500)
+    await expect(async () => {
+      await page.mouse.wheel(0, 400)
+      const box = await page.locator('tbody tr').last().boundingBox()
+      expect((box?.y ?? NaN) + (box?.height ?? NaN), '마지막 줄의 아래').toBeLessThanOrEqual(menuTop)
+    }).toPass({ timeout: 10_000, intervals: [100] })
+    await expect(page.locator('th[data-date]').first()).toBeInViewport({ ratio: 1 })
+  })
+}
+
 async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
   const client = await page.context().newCDPSession(page)
   const steps = 10

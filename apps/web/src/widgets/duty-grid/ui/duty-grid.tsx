@@ -25,6 +25,7 @@ import { Button } from '@durein/ui/button'
 import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'
 import { Input } from '@durein/ui/input'
 
+import { FOCUS_MARGIN, showWhenFocusedByKeyboard } from './keyboard-focus'
 import type { CellTarget } from './cell-dialog'
 import type { PublishTarget } from './publish-dialog'
 import type { RoleDraft } from './role-dialog'
@@ -41,6 +42,7 @@ function mutations() {
 }
 
 const NO_UNITS: UnitMembership[] = []
+const UNSTICK = '@max-xs:left-auto'
 const NO_DATES: HiddenDate[] = []
 
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
@@ -360,13 +362,13 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         ref={scroller}
         className={cn(
           canEdit
-            ? 'overscroll-y-auto border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1'
+            ? '@container overscroll-y-auto border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
         <thead>
           <tr>
-            <CornerCell data-sticky-col className="p-0 font-bold">
+            <CornerCell data-sticky-col className={cn('p-0 font-bold', canEdit && UNSTICK)}>
               <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
             </CornerCell>
             {visible.columns.map((column) => {
@@ -390,6 +392,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                   {editing ? (
                     <Suspense fallback={header}>
                       <ColumnMenu
+                        date={column.date}
                         header={header}
                         draft={column.status === 'draft'}
                         onStatus={(status) => changeStatus([column.date], status)}
@@ -409,7 +412,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           {visible.groups.map((group) => (
             <Fragment key={group.name + group.roles[0].id}>
               <tr>
-                <NameCell className="bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6">
+                <NameCell
+                  className={cn('bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6', canEdit && UNSTICK)}
+                >
                   {group.name || '기타'}
                 </NameCell>
                 {group.dayOffset !== 0
@@ -425,7 +430,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               </tr>
               {group.roles.map((role) => (
                 <tr key={role.id}>
-                  <NameCell className="md:pl-6">
+                  <NameCell className={cn('md:pl-6', canEdit && UNSTICK)}>
                     {editing ? (
                       <div className="flex items-center gap-0.5">
                         <button
@@ -485,7 +490,8 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                             onClick={() =>
                               setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
                             }
-                            className={cellClass}
+                            onFocus={showWhenFocusedByKeyboard}
+                            className={cn(cellClass, 'scroll-mt-28', FOCUS_MARGIN)}
                           >
                             {value}
                           </button>

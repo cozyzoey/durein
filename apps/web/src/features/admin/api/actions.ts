@@ -15,8 +15,10 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const { supabase } = await requireAdmin()
     const role = String(data.get('role')) as AppRole
     if (!ROLES.includes(role)) return { ok: false, message: '없는 권한이에요.' }
-    const { error } = await supabase.rpc('admin_set_member_role', { p_user_id: String(data.get('id')), p_role: role })
-    return error
+    const id = String(data.get('id'))
+    const { error } = await supabase.rpc('admin_set_member_role', { p_user_id: id, p_role: role })
+    const { data: saved } = await supabase.from('profiles').select('role').eq('id', id).maybeSingle()
+    return error || saved?.role !== role
       ? { ok: false, message: '권한을 바꾸지 못했어요.' }
       : { ok: true, message: `${ROLE_LABELS[role]}로 바꿨어요` }
   })

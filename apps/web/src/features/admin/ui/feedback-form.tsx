@@ -1,3 +1,4 @@
+import { useHydrated } from '@tanstack/react-router'
 import { type FormEvent, useState, useTransition } from 'react'
 
 import { notify } from '@durein/platform/notify'
@@ -22,6 +23,7 @@ export function FeedbackForm({
 }) {
   const save = useFormAction(updateFeedback)
   const [pending, start] = useTransition()
+  const ready = useHydrated()
   const [picked, setPicked] = useState(status)
   const [saved, setSaved] = useState(status)
   if (saved !== status) {
@@ -52,7 +54,7 @@ export function FeedbackForm({
           onChange={(e) => setPicked(e.target.value)}
           className="bg-background h-11 rounded-md border px-2 text-base"
           aria-label="상태"
-          disabled={pending}
+          disabled={!ready || pending}
         >
           {Object.entries(STATUS_LABELS).map(([key, label]) => (
             <option key={key} value={key}>
@@ -69,7 +71,7 @@ export function FeedbackForm({
         />
       </div>
       <Textarea name="admin_note" defaultValue={note ?? ''} placeholder="관리자 메모" className="text-base" rows={2} />
-      <Button type="submit" variant="outline" className="h-11 self-start text-base" pending={pending}>
+      <Button type="submit" variant="outline" className="h-11 self-start text-base" disabled={!ready} pending={pending}>
         저장
       </Button>
     </form>

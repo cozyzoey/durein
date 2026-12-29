@@ -669,6 +669,9 @@ isOneToOne: false
 "publish_bulletin":
 { Args: { "p_bulletin_id": string }; Returns: string
                            },
+"publish_filled_dates":
+{ Args: { "p_board_id": string,"p_dates": (string)[],"p_role_ids": (string)[] }; Returns: undefined
+                           },
 "revert_assignment_change":
 { Args: { "p_change_id": number }; Returns: string
                            },

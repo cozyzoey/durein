@@ -90,7 +90,7 @@ describe('날짜를 바꾸다 저장에 실패하면 오류 알림만 나온다'
     expect(savedWeek(FIRST_WEEK).skip).toBe(true)
     expect(header(FIRST_WEEK)).toBeNull()
 
-    failSaves(false)
+    failSaves(null)
     await openHiddenDates()
     await press(hiddenDateItem())
     await waitUntil(() => expect(header(FIRST_WEEK)?.textContent).toContain(LABEL))

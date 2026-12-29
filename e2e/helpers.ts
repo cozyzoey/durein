@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 
 import { test as base, type Cookie, expect, type Locator, type Page } from '@playwright/test'
 
@@ -211,6 +212,28 @@ export function addWeeks(weeks: Week[]) {
       where added.person is not null;`,
     { weeks: JSON.stringify(weeks) },
   )
+}
+
+const CLEAR_WEEK = `delete from public.duty_assignments where date = :'date';`
+
+export function clearWeek(date: string) {
+  runSql(CLEAR_WEEK, { date })
+}
+
+export async function startClearingWeek(date: string) {
+  const psql = ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1']
+  const session = spawn('docker', [...psql, '-v', `date=${date}`], { stdio: ['pipe', 'pipe', 'inherit'] })
+  const exit = once(session, 'exit')
+  session.stdin.write(`begin; ${CLEAR_WEEK} select 'cleared';\n`)
+  await once(session.stdout, 'data')
+  return async function commit() {
+    session.stdin.end('commit;\n')
+    expect((await exit)[0], '배정을 지우는 연결').toBe(0)
+  }
+}
+
+export function waitingForLock() {
+  return Number(runSql(`select count(*) from pg_stat_activity where wait_event_type = 'Lock';`))
 }
 
 export type SavedDate = { date: string; status: string; label: string | null; skip: boolean; published: boolean }

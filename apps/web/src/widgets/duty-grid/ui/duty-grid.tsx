@@ -216,16 +216,21 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   async function publishFilled(dates: string[]) {
     try {
       const roleIds = groups.flatMap((g) => g.roles.map((role) => role.id))
-      if (await (await mutations()).publishFilledDates(boardId, roleIds, dates)) {
+      const result = await (await mutations()).publishFilledDates(boardId, roleIds, dates)
+      if (result === 'unknown') {
+        void notify('error', '연결이 끊겨 공개됐는지 알 수 없어요. 새로고침해서 확인해 주세요.')
+        return
+      }
+      if (result === 'published') {
         void notify('success', `${dates.length}주를 공개했어요.`, {
           label: '되돌리기',
           onClick: () => void changeStatus(dates, 'draft'),
         })
       } else {
-        void notify('error', '그사이 배정이 바뀌었어요. 날짜를 다시 확인해 주세요.')
+        void notify('error', '그사이 표가 바뀌어 공개하지 않았어요. 날짜를 다시 확인해 주세요.')
       }
     } catch {
-      void notify('error', '바꾸지 못했어요.')
+      void notify('error', '공개하지 못했어요.')
     }
     refresh()
   }

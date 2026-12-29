@@ -18,6 +18,7 @@ import {
   setupDutyBoard,
   setWeek,
   THIRD_WEEK,
+  toasts,
   type,
   undoButton,
   waitUntil,
@@ -73,8 +74,8 @@ describe('배정한 주 모두 공개', () => {
     await waitUntil(() => expect(dialog()).not.toBeNull())
     setWeek(FIRST_WEEK, change)
     await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
-    expect(sentWrites()).toEqual([])
     expect(savedWeek(SECOND_WEEK).status).toBe('draft')
+    expect(undoButton()).toBeUndefined()
     await waitUntil(() => expect(publishButton(1)).toBeDefined())
   })
 
@@ -90,16 +91,33 @@ describe('배정한 주 모두 공개', () => {
     await waitUntil(() => expect(publishButton(1)).toBeDefined())
   })
 
-  it('저장에 실패하면 오류 알림만 나오고 되돌리기가 없으며 공개 전으로 남는다', async () => {
+  it.each([
+    ['권한이 없으면', 'forbidden' as const],
+    ['공개 기능이 아직 서버에 없으면', 'missing' as const],
+  ])('%s 오류 알림만 나오고 되돌리기가 없으며 공개 전으로 남는다', async (_title, failure) => {
     setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
     await openBoard()
     await pressButton('배정한 주 모두 공개 (1주)')
     await waitUntil(() => expect(dialog()).not.toBeNull())
-    failSaves()
+    failSaves(failure)
     await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
+    expect(toasts('error')[0].textContent).toContain('공개하지 못했어요')
     expect(undoButton()).toBeUndefined()
     expect(sentWrites()).toHaveLength(1)
     expect(savedWeek(FIRST_WEEK).status).toBe('draft')
     expect(publishButton(1)).toBeDefined()
+  })
+
+  it.each([
+    ['요청이 닿기 전에', 'offline' as const],
+    ['공개한 뒤 응답이 오기 전에', 'lost' as const],
+  ])('%s 연결이 끊기면 성공이라고 하지 않고 확인하라고 알린다', async (_title, failure) => {
+    setWeek(FIRST_WEEK, { status: 'draft', usher: '김하나' })
+    await openBoard()
+    await pressButton('배정한 주 모두 공개 (1주)')
+    await waitUntil(() => expect(dialog()).not.toBeNull())
+    failSaves(failure)
+    await expectOnlyErrorAfter(() => pressButton(/공개/, dialog()))
+    expect(toasts('error')[0].textContent).toContain('공개됐는지 알 수 없어요')
   })
 })

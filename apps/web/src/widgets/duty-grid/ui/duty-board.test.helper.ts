@@ -8,6 +8,7 @@ import { cellKey, type DutyAssignment, type DutyDate, type DutyRole } from '@/en
 import { addDays, sundaysBetween } from '@durein/platform/dates'
 
 type Write = { path: string; body: Record<string, unknown> }
+type SaveFailure = 'forbidden' | 'missing' | 'offline' | 'lost'
 type DateRow = Pick<DutyDate, 'date' | 'status' | 'label' | 'skip'>
 
 const SUPABASE_URL = 'http://localhost:1'
@@ -26,7 +27,7 @@ let root: Root | null = null
 let dates = new Map<string, DutyDate>()
 let assignments = new Map<string, DutyAssignment>()
 let writes: Write[] = []
-let failing = false
+let failure: SaveFailure | null = null
 let beforeSave: (() => void) | null = null
 let teardown: () => unknown = () => {}
 
@@ -76,6 +77,15 @@ function readTable(path: string) {
   return tables[path]
 }
 
+function publishFilled({ p_role_ids, p_dates }: { p_role_ids: string[]; p_dates: string[] }) {
+  const ready = p_dates.every((date) => {
+    const { status, skip } = dateRow(date)
+    return status === 'draft' && !skip && p_role_ids.some((id) => assignments.has(cellKey(id, date)))
+  })
+  if (ready) for (const date of p_dates) dates.set(date, { ...dateRow(date), status: 'published' })
+  return ready
+}
+
 function applyWrite({ path, body }: Write) {
   if (path === 'rpc/set_duty_dates_status') {
     const { p_dates, p_status } = body as { p_dates: string[]; p_status: DutyDate['status'] }
@@ -106,8 +116,14 @@ async function serve(input: string | URL | Request, init?: RequestInit) {
   writes.push(write)
   beforeSave?.()
   beforeSave = null
-  if (failing) return respond(403, { code: '42501', message: '권한이 없습니다.' })
-  applyWrite(write)
+  if (failure === 'forbidden') return respond(403, { code: '42501', message: '권한이 없습니다.' })
+  if (failure === 'missing') return respond(404, { code: 'PGRST202', message: '함수가 없습니다.' })
+  if (failure === 'offline') throw new TypeError('Failed to fetch')
+  if (path === 'rpc/publish_filled_dates') {
+    if (!publishFilled(write.body as Parameters<typeof publishFilled>[0]))
+      return respond(409, { code: 'PT409', message: 'duty dates changed' })
+  } else applyWrite(write)
+  if (failure === 'lost') throw new TypeError('Failed to fetch')
   return respond(200, null)
 }
 
@@ -134,7 +150,7 @@ export function setupDutyBoard() {
     dates = new Map(columns.map((date) => [date, { ...dateRow(date), status: 'published' }]))
     assignments = new Map()
     writes = []
-    failing = false
+    failure = null
     beforeSave = null
   })
 
@@ -177,8 +193,8 @@ export function sentWrites() {
   return writes
 }
 
-export function failSaves(on = true) {
-  failing = on
+export function failSaves(kind: SaveFailure | null = 'forbidden') {
+  failure = kind
 }
 
 export function beforeNextSave(change: () => void) {

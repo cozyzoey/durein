@@ -7,6 +7,7 @@ import {
   buildGroups,
   filterMine,
   type GridColumn,
+  type HiddenDate,
   isMineCell,
   matchesQuery,
   shortRoleName,
@@ -24,6 +25,7 @@ import { Button } from '@durein/ui/button'
 import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'
 import { Input } from '@durein/ui/input'
 
+import { FOCUS_MARGIN, showWhenFocusedByKeyboard } from './keyboard-focus'
 import type { CellTarget } from './cell-dialog'
 import type { RoleDraft } from './role-dialog'
 
@@ -31,12 +33,15 @@ const CellDialog = lazy(() => import('./cell-dialog').then((m) => ({ default: m.
 const RoleDialog = lazy(() => import('./role-dialog').then((m) => ({ default: m.RoleDialog })))
 const ColumnMenu = lazy(() => import('./column-menu').then((m) => ({ default: m.ColumnMenu })))
 const DateDialogs = lazy(() => import('./date-dialogs').then((m) => ({ default: m.DateDialogs })))
+const HiddenDates = lazy(() => import('./hidden-dates').then((m) => ({ default: m.HiddenDates })))
 
 function mutations() {
   return import('@/features/duty-edit/api/mutations')
 }
 
 const NO_UNITS: UnitMembership[] = []
+const UNSTICK = '@max-xs:left-auto'
+const NO_DATES: HiddenDate[] = []
 
 type DateDialogState = { kind: 'label' | 'new'; date: string; label: string } | null
 
@@ -53,6 +58,7 @@ export type DutyGridProps = {
   to: string
   highlight?: string
   units?: UnitMembership[]
+  hiddenDates?: HiddenDate[]
   mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
@@ -90,11 +96,12 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     to,
     highlight = '',
     units = NO_UNITS,
+    hiddenDates = NO_DATES,
     mineOnly = false,
     onYearChange,
   } = props
   const router = useRouter()
-  const [pending, start] = useTransition()
+  const [, start] = useTransition()
   const editing = canEdit
   const [query, setQuery] = useState('')
   const [values, setValues] = useState(() => valueMap(props.assignments))
@@ -203,6 +210,23 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     }
   }
 
+  async function setHidden(date: string, hidden: boolean) {
+    try {
+      await (await mutations()).upsertDate(boardId, date, { skip: hidden })
+      if (hidden) {
+        void notify('success', `${shortDate(date)} 열을 숨겼어요`, {
+          label: '되돌리기',
+          onClick: () => void setHidden(date, false),
+        })
+      } else {
+        void notify('success', `${shortDate(date)} 열을 다시 보여요`)
+      }
+      refresh()
+    } catch {
+      void notify('error', hidden ? '열을 숨기지 못했어요.' : '열을 다시 보이지 못했어요.')
+    }
+  }
+
   async function saveDate(date: string, patch: { label?: string | null; skip?: boolean }) {
     try {
       await (await mutations()).upsertDate(boardId, date, patch)
@@ -235,8 +259,6 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     a.click()
     URL.revokeObjectURL(url)
   }
-
-  const drafts = columns.filter((c) => c.status === 'draft').map((c) => c.date)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -296,13 +318,11 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
             >
               <Plus /> 특별 날짜 열
             </Button>
-            <Button
-              className="h-11 text-base"
-              disabled={drafts.length === 0 || pending}
-              onClick={() => changeStatus(drafts, 'published')}
-            >
-              공개 전 주 모두 공개 ({drafts.length}주)
-            </Button>
+            {hiddenDates.length > 0 && (
+              <Suspense>
+                <HiddenDates dates={hiddenDates} onShow={(date) => void setHidden(date, false)} />
+              </Suspense>
+            )}
           </div>
         </div>
       )}
@@ -310,13 +330,13 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         ref={scroller}
         className={cn(
           canEdit
-            ? 'border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-0 md:flex-1'
+            ? '@container overscroll-y-auto border-t max-md:max-h-[calc(100dvh-12rem)] md:min-h-80 md:flex-1'
             : 'select-none [-webkit-touch-callout:none] max-md:max-h-[calc(100dvh-4.75rem)] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:min-h-0 md:flex-1',
         )}
       >
         <thead>
           <tr>
-            <CornerCell data-sticky-col className="p-0 font-bold">
+            <CornerCell data-sticky-col className={cn('p-0 font-bold', canEdit && UNSTICK)}>
               <div className="flex h-11 items-center px-3 md:pl-6">역할</div>
             </CornerCell>
             {visible.columns.map((column) => {
@@ -340,11 +360,12 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                   {editing ? (
                     <Suspense fallback={header}>
                       <ColumnMenu
+                        date={column.date}
                         header={header}
                         draft={column.status === 'draft'}
                         onStatus={(status) => changeStatus([column.date], status)}
                         onLabel={() => setDateDialog({ kind: 'label', date: column.date, label: column.label ?? '' })}
-                        onHide={() => saveDate(column.date, { skip: true })}
+                        onHide={() => void setHidden(column.date, true)}
                       />
                     </Suspense>
                   ) : (
@@ -359,7 +380,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           {visible.groups.map((group) => (
             <Fragment key={group.name + group.roles[0].id}>
               <tr>
-                <NameCell className="bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6">
+                <NameCell
+                  className={cn('bg-background text-primary pt-3 pb-1.5 text-sm font-bold md:pl-6', canEdit && UNSTICK)}
+                >
                   {group.name || '기타'}
                 </NameCell>
                 {group.dayOffset !== 0
@@ -375,7 +398,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               </tr>
               {group.roles.map((role) => (
                 <tr key={role.id}>
-                  <NameCell className="md:pl-6">
+                  <NameCell className={cn('md:pl-6', canEdit && UNSTICK)}>
                     {editing ? (
                       <div className="flex items-center gap-0.5">
                         <button
@@ -435,7 +458,8 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                             onClick={() =>
                               setCell({ role, column, value, actual: actualDate(role, column.date, assignment) })
                             }
-                            className={cellClass}
+                            onFocus={showWhenFocusedByKeyboard}
+                            className={cn(cellClass, 'scroll-mt-28', FOCUS_MARGIN)}
                           >
                             {value}
                           </button>

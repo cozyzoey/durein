@@ -17,12 +17,17 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
     let frame = 0
     let position = 0
     let swallowClick = false
+    let chained = false
 
     function scrollAlong(delta: number) {
       const max = axis === 'x' ? target.scrollWidth - target.clientWidth : target.scrollHeight - target.clientHeight
-      position = Math.min(Math.max(position + delta, 0), max)
+      const wanted = position + delta
+      position = Math.min(Math.max(wanted, 0), max)
       if (axis === 'x') target.scrollLeft = position
-      else target.scrollTop = position
+      else {
+        target.scrollTop = position
+        if (chained) window.scrollBy({ top: wanted - position, behavior: 'instant' })
+      }
       return position > 0 && position < max
     }
     function glide(prev: number) {
@@ -54,6 +59,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
         if (Math.max(dx, dy) < SLOP) return
         axis = dx > dy ? 'x' : 'y'
         position = axis === 'x' ? target.scrollLeft : target.scrollTop
+        chained = getComputedStyle(target).overscrollBehaviorY === 'auto'
       }
       const delta = axis === 'x' ? last.x - t.clientX : last.y - t.clientY
       const dt = Math.max(e.timeStamp - last.t, 1)

@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 import { useViewer } from '@durein/platform/use-viewer'
 
+import { plainName } from './plain-name'
+
 const KEY = 'durein:my-name'
 const listeners = new Set<() => void>()
 
@@ -36,5 +38,5 @@ export function useMyName() {
   const { viewer } = useViewer()
   const local = useSyncExternalStore(subscribe, read, () => '')
   const fromAccount = viewer.userId ? viewer.displayName.trim() : ''
-  return { name: fromAccount || local.trim(), fromAccount: Boolean(fromAccount) }
+  return { name: plainName(fromAccount || local), fromAccount: Boolean(fromAccount) }
 }

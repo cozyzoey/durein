@@ -15,6 +15,7 @@ type Member = {
   email: string
   display_name: string
   role: AppRole
+  person_id: string | null
   created_at: string
   last_sign_in_at: string | null
 }
@@ -54,7 +55,13 @@ function MembersPage() {
           {members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3">
               <div className="min-w-0">
-                <MemberName id={m.id} email={m.email} name={m.display_name} people={people} />
+                <MemberName
+                  id={m.id}
+                  email={m.email}
+                  name={m.display_name}
+                  linked={Boolean(m.person_id)}
+                  people={people}
+                />
                 <div className="text-muted-foreground truncate text-base">
                   {m.email} · 가입 {formatDateTime(m.created_at)}
                 </div>

@@ -96,6 +96,34 @@ pnpm test:e2e read.spec.ts -g '섬김표를 읽는다'
 - 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 `E2E` 검사의 `e2e-trace`를 3일 안에 내려받는다.
 - PR 검사는 결과만 보여 주고 병합을 막지 않는다.
 
+## 리뷰용 앱
+
+리뷰어가 눌러 볼 로컬 앱을 개발용 DB(`durein-dev`)에 붙여 `http://localhost:3200`에 띄운다. E2E와 DB, 포트가 달라서 켜 둔 채 `pnpm test:e2e`를 돌릴 수 있다. 다른 DB 주소로는 켜지지 않는다.
+
+```bash
+pnpm review:start
+pnpm review:stop
+```
+
+- **표나 함수를 바꾸는 작업**: 이 앱을 쓰지 않는다. `durein-dev`에 병합 전 마이그레이션을 넣지 않고, 로컬에서 E2E를 먼저 돌린 뒤 로컬 DB에 붙인 앱으로 리뷰받는다. `supabase/migrations`가 `origin/main`과 다르면 `review:start`가 멈춘다.
+- **로그인**: `review:start`가 만드는 `e2e/.review/<admin|editor|pending>.json`을 Playwright의 `storageState`로 쓴다. 계정은 `review-<역할>@example.com`이다. 로그인이 풀리면 `review:start`를 다시 실행한다.
+- **앱 기록**: `e2e/.review/app.log`
+- 한 컴퓨터에서 한 워크트리만 띄운다.
+
+여러 작업이 `durein-dev`를 함께 쓴다.
+
+- 자기가 만든 자료만 고친다. 사람, 팀, 역할은 이름에 작업명을 넣어 새로 만들고, 끝나면 지운다.
+- 주보와 날짜는 앱에서 지울 수 없다. 아무도 쓰지 않는 먼 날짜로 만들고, 끝나면 날짜는 숨기고, 남긴 것을 리뷰 보고서에 적는다.
+- 원래 있던 칸이나 설정을 바꿔야 하면 바꾸기 전 값을 적어 두고, 끝나면 그 값으로 되돌린다.
+- 시험 계정 세 개의 역할과 비밀번호는 바꾸지 않는다.
+
+처음 쓰는 컴퓨터에는 `~/.config/durein/review.env`를 권한 600으로 만든다. 비밀번호는 관리자에게 받는다.
+
+```bash
+VITE_SUPABASE_PUBLISHABLE_KEY=<durein-dev의 publishable 키>
+REVIEW_PASSWORD=<시험 계정 비밀번호>
+```
+
 ## 미리보기
 
 PR의 Vercel 미리보기는 운영 DB가 아니라 개발용 DB(Supabase 프로젝트 `durein-dev`)를 쓴다.

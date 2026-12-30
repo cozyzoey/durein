@@ -1,55 +1,47 @@
-import { type ComponentProps, useState } from 'react'
+import { Pencil } from 'lucide-react'
+import type { ComponentProps } from 'react'
 
-import { cn } from '@durein/ui/lib/utils'
+import { useAutosaveText } from '@/shared/lib/use-autosave-text'
 import { Input } from '@durein/ui/input'
+import { cn } from '@durein/ui/lib/utils'
 
 export function InlineInput({
   value,
   onSave,
-  required,
   className,
   ...props
 }: Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'onBlur' | 'onKeyDown'> & {
   value: string
   onSave: (next: string) => Promise<boolean>
 }) {
-  const [draft, setDraft] = useState(value)
-  const [source, setSource] = useState(value)
-  const [saving, setSaving] = useState(false)
-  if (source !== value) {
-    setSource(value)
-    setDraft(value)
-  }
-
-  async function commit() {
-    const next = draft.trim()
-    if (next === value) return setDraft(value)
-    if (required && !next) return setDraft(value)
-    setSaving(true)
-    const ok = await onSave(next)
-    setSaving(false)
-    setDraft(ok ? next : value)
-  }
+  const { draft, setDraft, commit, reset } = useAutosaveText(value, async (text) => {
+    const next = text.trim()
+    return !next || next === value || onSave(next)
+  })
 
   return (
-    <Input
-      {...props}
-      required={required}
-      value={draft}
-      aria-busy={saving}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => void commit()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') {
-          setDraft(value)
-          requestAnimationFrame(() => (e.target as HTMLInputElement).blur())
-        }
-      }}
-      className={cn(
-        'hover:border-input h-11 border-transparent text-base shadow-none aria-busy:opacity-60 md:text-base',
-        className,
-      )}
-    />
+    <label className="flex max-w-full min-w-0 cursor-text items-center">
+      <Input
+        {...props}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={async () => {
+          if (!(await commit())) reset()
+        }}
+        onKeyDown={(e) => {
+          const input = e.currentTarget
+          if (e.key === 'Enter') input.blur()
+          if (e.key === 'Escape') {
+            reset()
+            requestAnimationFrame(() => input.blur())
+          }
+        }}
+        className={cn(
+          'hover:border-input field-sizing-content h-11 w-auto min-w-14 border-transparent text-base shadow-none md:text-base',
+          className,
+        )}
+      />
+      <Pencil className="text-muted-foreground size-4 shrink-0" aria-hidden />
+    </label>
   )
 }

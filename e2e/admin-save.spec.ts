@@ -85,22 +85,18 @@ function opinionForm(page: Page, content: string) {
   const row = page.getByRole('listitem').filter({ hasText: content })
   return {
     row,
-    status: row.getByLabel('상태', { exact: true }),
-    tags: row.getByLabel('태그', { exact: true }),
-    note: row.getByPlaceholder('관리자 메모'),
-    save: row.getByRole('button', { name: '저장', exact: true }),
+    status: (name: string) => row.getByRole('radio', { name, exact: true }),
+    tags: row.getByRole('textbox', { name: '태그', exact: true }),
+    note: row.getByRole('textbox', { name: '메모', exact: true }),
+    state: row.getByRole('status'),
+    retry: row.getByRole('button', { name: '메모 다시 저장', exact: true }),
   }
 }
 
 async function openOpinions(page: Page, search = '') {
   await logInAs(page, { role: 'admin' })
   await page.goto(`/settings/feedback${search}`)
-  await waitForReact(page.getByLabel('상태', { exact: true }).first())
-}
-
-async function expectSaved(page: Page) {
-  await expect(successToast(page)).toBeVisible()
-  await expect(errorToast(page)).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: '반영 완료', exact: true }).first()).toBeEnabled()
 }
 
 for (const { name, use } of SIZES) {
@@ -238,47 +234,65 @@ for (const { name, use } of SIZES) {
       await expect(name).toBeFocused()
     })
 
-    test('의견을 반영 완료로 저장하고 메모만 더 저장해도 상태와 태그가 남는다', async ({ page }) => {
+    test('의견 상태를 누르면 바로 저장되고 이어서 메모만 써도 상태와 태그가 남는다', async ({ page }) => {
       const content = addOpinion({ tags: ['글자', '단추'] })
       await openOpinions(page)
       const form = opinionForm(page, content)
-      await form.status.selectOption('done')
-      await form.save.click()
-      await expectSaved(page)
+      await form.status('반영 완료').click()
+      await expect(form.state).toHaveText('상태 저장됨')
       expect(savedOpinion(content)).toEqual({ status: 'done', tags: ['글자', '단추'], admin_note: null })
-      await expect(successToast(page)).toHaveCount(0)
-      await expect(form.status).toHaveValue('done')
-      await expect(form.tags).toHaveValue('글자, 단추')
+      await expect(form.status('반영 완료')).toBeChecked()
 
       await form.note.fill('다음 주에 확인')
-      await form.save.click()
-      await expectSaved(page)
-      expect(savedOpinion(content)).toEqual({ status: 'done', tags: ['글자', '단추'], admin_note: '다음 주에 확인' })
-      await expect(form.status).toHaveValue('done')
+      await expect(form.state).toHaveText('메모 저장 전')
+      await form.note.blur()
+      await expect(form.state).toHaveText('메모 저장됨')
+      await expect(errorToast(page)).toHaveCount(0)
+      const saved = { status: 'done', tags: ['글자', '단추'], admin_note: '다음 주에 확인' }
+      expect(savedOpinion(content)).toEqual(saved)
+
+      await page.reload()
+      await expect(form.status('반영 완료')).toBeChecked()
       await expect(form.tags).toHaveValue('글자, 단추')
       await expect(form.note).toHaveValue('다음 주에 확인')
     })
 
-    test('새 의견 목록에서 반영 완료로 저장하면 목록을 옮기고 다음 의견의 값은 그대로다', async ({ page }) => {
+    test('의견 상태를 잘못 눌러도 줄이 제자리에 남고 되돌리기 한 번으로 이전 상태가 된다', async ({ page }) => {
       const next = addOpinion({ tags: ['주보'], note: '다음 의견 메모' })
       const content = addOpinion({ tags: ['섬김표'], note: '먼저 온 메모' })
       await openOpinions(page, '?status=new')
       const form = opinionForm(page, content)
-      await form.status.selectOption('done')
-      await form.save.click()
-      await expectSaved(page)
-      await expect(form.row).toHaveCount(0)
+      await form.status('반영 완료').click()
+      await expect(form.state).toHaveText('상태 저장됨')
+      expect(savedOpinion(content).status).toBe('done')
+      await expect(form.row).toBeVisible()
+      await undo(page, '상태를 바꿨어요: 반영 완료')
+      await expect(form.status('새 의견')).toBeChecked()
+      await expect.poll(() => savedOpinion(content).status).toBe('new')
 
+      await form.status('반영 완료').click()
+      await expect.poll(() => savedOpinion(content).status).toBe('done')
       const nextForm = opinionForm(page, next)
-      await expect(nextForm.status).toHaveValue('new')
+      await expect(nextForm.status('새 의견')).toBeChecked()
       await expect(nextForm.tags).toHaveValue('주보')
       await expect(nextForm.note).toHaveValue('다음 의견 메모')
 
-      await page.getByRole('link', { name: '반영 완료', exact: true }).click()
-      await expect(form.row).toBeVisible()
-      await expect(form.status).toHaveValue('done')
+      await page.getByRole('link', { name: /^반영 완료/ }).click()
+      await expect(form.status('반영 완료')).toBeChecked()
       await expect(nextForm.row).toHaveCount(0)
+      await page.getByRole('link', { name: /^새 의견/ }).click()
+      await expect(nextForm.row).toBeVisible()
+      await expect(form.row).toHaveCount(0)
       expect(savedOpinion(content)).toEqual({ status: 'done', tags: ['섬김표'], admin_note: '먼저 온 메모' })
+    })
+
+    test('메모를 쓰다가 다른 화면으로 가도 메모가 저장된다', async ({ page }) => {
+      const content = addOpinion()
+      await openOpinions(page)
+      await opinionForm(page, content).note.fill('쓰다가 이동')
+      await page.getByRole('link', { name: '섬김표', exact: true }).click()
+      await expect(page).toHaveURL(/roster/)
+      await expect.poll(() => savedOpinion(content).admin_note).toBe('쓰다가 이동')
     })
   })
 }
@@ -289,8 +303,7 @@ test('화면이 준비되기 전에는 의견과 권한을 저장할 수 없다'
   const email = addPendingAccount()
   await page.route(/\.(js|tsx?)(\?|$)|\/@/, (route) => route.abort())
   await page.goto('/settings/feedback', { waitUntil: 'commit' })
-  await expect(opinionForm(page, content).save).toBeDisabled()
-  await expect(opinionForm(page, content).status).toBeDisabled()
+  await expect(opinionForm(page, content).status('반영 완료')).toBeDisabled()
   await expect(opinionForm(page, content).note).toBeDisabled()
   await expect(opinionForm(page, content).tags).toBeDisabled()
   await page.goto('/settings/members', { waitUntil: 'commit' })
@@ -501,12 +514,13 @@ test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된
   const form = opinionForm(page, content)
   const tags = Array.from({ length: 11 }, (_, i) => `태그${i + 1}`)
   await form.tags.fill(tags.join(', '))
-  await form.save.click()
+  await form.tags.press('Enter')
   await expect(page.getByText('태그는 10개까지 저장할 수 있어요.')).toBeVisible()
   expect(savedOpinion(content).tags).toEqual([])
+  await expect(form.tags).toHaveValue(tags.join(', '))
   await form.tags.fill(tags.slice(1).join(', '))
-  await form.save.click()
-  await expect(successToast(page)).toBeVisible()
+  await form.tags.press('Enter')
+  await expect(form.state).toHaveText('태그 저장됨')
   expect(savedOpinion(content).tags).toEqual(tags.slice(1))
 })
 
@@ -515,16 +529,14 @@ test('나갔다가 뒤로 돌아왔을 때 새 의견이 와 있어도 칸마다
   const first = addOpinion()
   await openOpinions(page)
   const form = opinionForm(page, first)
-  await form.status.selectOption('done')
-  await form.save.click()
-  await expectSaved(page)
+  await form.status('반영 완료').click()
+  await expect(form.state).toHaveText('상태 저장됨')
   await page.goto('/settings/members')
   const added = addOpinion()
   await page.goBack()
-  await waitForReact(form.status)
-  await expect(opinionForm(page, added).status).toHaveValue('new')
-  await expect(form.status).toHaveValue('done')
-  await expect(opinionForm(page, later).status).toHaveValue('new')
+  await expect(opinionForm(page, added).status('새 의견')).toBeChecked()
+  await expect(form.status('반영 완료')).toBeChecked()
+  await expect(opinionForm(page, later).status('새 의견')).toBeChecked()
 })
 
 const FAILURES = [
@@ -560,25 +572,28 @@ for (const { reason, disconnect } of FAILURES) {
     await expect(approve).toBeEnabled()
   })
 
-  test(`의견을 저장하다 ${reason} 오류 알림만 나오고 적은 값으로 다시 저장할 수 있다`, async ({ page }) => {
+  test(`의견을 저장하다 ${reason} 오류 알림만 나오고 실제 상태가 보이며 적은 메모로 다시 저장할 수 있다`, async ({
+    page,
+  }) => {
     const content = addOpinion({ tags: ['글자'] })
     await openOpinions(page)
     const id = runSql(`select id from public.feedback where content = :'content';`, { content })
     await breakSaving(
       page,
       disconnect,
-      `alter table public.feedback add constraint "e2e_${id}" check (id <> '${id}' or status = 'new');`,
+      `alter table public.feedback add constraint "e2e_${id}" check (id <> '${id}' or (status = 'new' and admin_note is null));`,
     )
     const form = opinionForm(page, content)
-    await form.status.selectOption('done')
-    await form.note.fill('적어 둔 메모')
-    await form.save.click()
+    await form.status('반영 완료').click()
     await expect(errorToast(page)).toBeVisible()
+    await expect(form.status('새 의견')).toBeChecked()
+    await form.note.fill('적어 둔 메모')
+    await form.note.blur()
+    await expect(form.state).toHaveText(disconnect ? '메모 확인 필요' : '메모 저장 안 됨')
     await expect(successToast(page)).toHaveCount(0)
     expect(savedOpinion(content)).toEqual({ status: 'new', tags: ['글자'], admin_note: null })
-    await expect(form.save).toBeEnabled()
-    await expect(form.status).toHaveValue('done')
     await expect(form.tags).toHaveValue('글자')
     await expect(form.note).toHaveValue('적어 둔 메모')
+    await expect(form.retry).toBeEnabled()
   })
 }

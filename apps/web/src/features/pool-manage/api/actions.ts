@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { listRoles } from '@/entities/duty/api/queries'
 import { shortRoleName } from '@/entities/duty/model/grid'
 import { roleActiveOn } from '@/entities/duty/model/types'
+import type { SaveResult } from '@/shared/lib/use-row-saves'
 import { requireEditor } from '@durein/platform/viewer.server'
 import { addDays, seoulToday } from '@durein/platform/dates'
 import { formData as asFormData } from '@durein/platform/form-data'
@@ -11,7 +12,7 @@ import { createPublicClient } from '@durein/platform/supabase/server'
 import { candidateName, reorderIds } from '../model/candidates'
 import { listActiveCandidates } from './load-pools.server'
 
-type Result = { ok: boolean; message: string } | null
+const CANDIDATE_COLUMNS = 'id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to'
 
 export const loadPublicPools = createServerFn({ method: 'GET' }).handler(async () => {
   const supabase = createPublicClient()
@@ -34,7 +35,7 @@ export const loadPublicPools = createServerFn({ method: 'GET' }).handler(async (
 
 export const addCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
     const roleId = String(formData.get('role_id') ?? '')
     const kind = String(formData.get('kind') ?? '')
@@ -72,25 +73,50 @@ export const addCandidate = createServerFn({ method: 'POST' })
       .order('position', { ascending: false })
       .limit(1)
       .maybeSingle()
-    const { error } = await supabase
+    const { data: added, error } = await supabase
       .from('duty_role_candidates')
       .insert({ role_id: roleId, ...ref, position: (last?.position ?? -1) + 1, valid_from: seoulToday() })
-    return error ? { ok: false, message: '추가하지 못했어요.' } : { ok: true, message: `${name} 추가` }
+      .select('id')
+      .single()
+    return error
+      ? { ok: false, message: '추가하지 못했어요.' }
+      : { ok: true, message: `${name} 추가`, undoData: added.id }
   })
 
 export const endCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }) => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
     const id = String(formData.get('id') ?? '')
     const today = seoulToday()
-    const { data } = await supabase.from('duty_role_candidates').select('valid_from').eq('id', id).single()
-    if (data && data.valid_from >= today) await supabase.from('duty_role_candidates').delete().eq('id', id)
-    else
-      await supabase
-        .from('duty_role_candidates')
-        .update({ valid_to: addDays(today, -1) })
-        .eq('id', id)
+    const { data: row, error: readError } = await supabase
+      .from('duty_role_candidates')
+      .select(CANDIDATE_COLUMNS)
+      .eq('id', id)
+      .maybeSingle()
+    if (readError) return { ok: false, message: '빼지 못했어요.' }
+    if (!row || (row.valid_to && row.valid_to < today)) return { ok: false, message: '이미 빠져 있어요.' }
+    const candidates = supabase.from('duty_role_candidates')
+    const { error } =
+      row.valid_from >= today
+        ? await candidates.delete().eq('id', id)
+        : await candidates.update({ valid_to: addDays(today, -1) }).eq('id', id)
+    return error
+      ? { ok: false, message: '빼지 못했어요.' }
+      : { ok: true, message: '뺐어요.', undoData: JSON.stringify(row) }
+  })
+
+export const restoreCandidate = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const { id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to } = JSON.parse(
+      String(formData.get('row')),
+    )
+    const { error } = await supabase
+      .from('duty_role_candidates')
+      .upsert({ id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to })
+    return error ? { ok: false, message: '되돌리지 못했어요.' } : { ok: true, message: '되돌렸어요.' }
   })
 
 export const reorderCandidates = createServerFn({ method: 'POST' })

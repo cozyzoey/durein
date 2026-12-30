@@ -1,13 +1,13 @@
 import { Pencil, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import type { SaveChange } from '@/shared/lib/use-row-saves'
 import { toFormData } from '@durein/platform/form-data'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
 
 import { setMemberPerson } from '../api/actions'
 import type { Member } from '../model/member'
-import type { SaveChange } from '../model/use-member-saves'
 
 export function MemberName({
   member: { id, email, display_name: name },

@@ -1,9 +1,9 @@
+import type { Change, SaveChange } from '@/shared/lib/use-row-saves'
 import { grantableModules } from '@/shared/config/modules'
 import { Checkbox } from '@durein/ui/checkbox'
 
 import { setModuleRole } from '../api/actions'
 import { type Member, memberLabel } from '../model/member'
-import type { Change, SaveChange } from '../model/use-member-saves'
 
 const GRANTABLE = grantableModules()
 

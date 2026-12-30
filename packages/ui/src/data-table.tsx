@@ -4,7 +4,7 @@ import { useAxisLock } from './lib/use-axis-lock'
 import { cn } from './lib/utils'
 
 export const PAGE_TABLE =
-  'max-h-[calc(100dvh-12rem)] border-t max-md:-mx-4 max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:overscroll-auto'
+  'min-h-64 flex-1 overscroll-auto border-t max-md:-mx-4 max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
 
 export function DataTable({
   ref,

@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 
+import type { Change, SaveChange } from '@/shared/lib/use-row-saves'
 import { toFormData } from '@durein/platform/form-data'
 import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { Button } from '@durein/ui/button'
@@ -9,7 +10,6 @@ import { ToggleGroup, ToggleGroupItem } from '@durein/ui/toggle-group'
 import { setMemberRole } from '../api/actions'
 import { type Member, memberLabel } from '../model/member'
 import { ROLE_UNCONFIRMED } from '../model/member-role'
-import type { Change, SaveChange } from '../model/use-member-saves'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
 const DOUBLE_TAP_MS = 500
@@ -51,7 +51,9 @@ export function MemberRole({
       key: 'role',
       cell: '권한',
       save: (undoing) =>
-        setMemberRole({ data: toFormData({ id: member.id, role, seen, ...(undoing && { undoing }) }) }),
+        setMemberRole({
+          data: toFormData({ id: member.id, role, seen, ...(undoing?.savedAt && { undoing: undoing.savedAt }) }),
+        }),
       done: `${label} 계정을 ${ROLE_LABELS[role]}로 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }

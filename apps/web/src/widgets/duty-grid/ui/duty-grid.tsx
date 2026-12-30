@@ -1,6 +1,17 @@
 import { ArrowDown, ArrowUp, Download, ListOrdered, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
-import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import {
+  Fragment,
+  lazy,
+  memo,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react'
 
 import {
   actualDate,
@@ -25,6 +36,7 @@ import { Button } from '@durein/ui/button'
 import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'
 import { Input } from '@durein/ui/input'
 
+import { scrollToDate, stickyWidth } from '../lib/visible-date'
 import { FOCUS_MARGIN, showWhenFocusedByKeyboard } from './keyboard-focus'
 import type { CellTarget } from './cell-dialog'
 import type { PublishTarget } from './publish-dialog'
@@ -65,10 +77,12 @@ export type DutyGridProps = {
   mineOnly?: boolean
   onOpenPanel?: (panel: 'pools' | 'rules') => void
   onYearChange?: (year: number) => void
+  scroller?: RefObject<HTMLDivElement | null>
+  startDate?: string
 }
 
 function measureColumns(scroller: HTMLElement) {
-  const sticky = scroller.querySelector<HTMLElement>('[data-sticky-col]')?.offsetWidth ?? 0
+  const sticky = stickyWidth(scroller)
   return [...scroller.querySelectorAll<HTMLElement>('th[data-date]')].map((th) => ({
     right: th.offsetLeft + th.offsetWidth - sticky,
     year: Number(th.dataset.date?.slice(0, 4)),
@@ -114,7 +128,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [sending, setSending] = useState(false)
   const [publishing, setPublishing] = useState<PublishTarget | null>(null)
   const [blockingTaps, setBlockingTaps] = useState(false)
-  const scroller = useRef<HTMLDivElement>(null)
+  const ownScroller = useRef<HTMLDivElement>(null)
+  const scroller = props.scroller ?? ownScroller
+  const [startDate] = useState(props.startDate)
 
   useEffect(() => {
     if (!blockingTaps) return
@@ -179,11 +195,15 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
       target.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(frame)
     }
-  }, [onYearChange])
+  }, [onYearChange, scroller])
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0, left: 0 })
-  }, [mineOnly])
+  }, [mineOnly, scroller])
+
+  useEffect(() => {
+    if (scroller.current && startDate) scrollToDate(scroller.current, startDate)
+  }, [startDate, scroller])
 
   function valueAt(roleId: string, date: string) {
     return values.get(cellKey(roleId, date))?.value ?? ''
@@ -430,7 +450,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                   className="[&:not(:last-child)]:border-r-background min-w-[5.5rem] px-2 py-2 text-center font-normal whitespace-normal [&:not(:last-child)]:border-r"
                 >
                   {editing ? (
-                    <Suspense fallback={header}>
+                    <Suspense fallback={<div className="px-1 py-0.5">{header}</div>}>
                       <ColumnMenu
                         date={column.date}
                         header={header}

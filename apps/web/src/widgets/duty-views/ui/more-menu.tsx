@@ -1,5 +1,4 @@
-import { useRouter } from '@tanstack/react-router'
-import { Ellipsis, History, ListOrdered, Pencil } from 'lucide-react'
+import { Ellipsis, History, ListOrdered } from 'lucide-react'
 import { useRef } from 'react'
 
 import type { BoardId } from '@/entities/duty/model/types'
@@ -8,7 +7,6 @@ import { HistorySheet, type HistorySheetHandle } from '@/widgets/change-timeline
 import { RosterInfoDialog, type RosterInfoHandle, rosterInfoLabel } from '@/widgets/roster-panel/ui/roster-info-dialog'
 
 export function MoreMenu({ board }: { board: BoardId }) {
-  const router = useRouter()
   const info = useRef<RosterInfoHandle>(null)
   const history = useRef<HistorySheetHandle>(null)
 
@@ -25,10 +23,6 @@ export function MoreMenu({ board }: { board: BoardId }) {
           align="end"
           className="min-w-44 rounded-xl lg:hidden [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:gap-3 [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:text-base"
         >
-          <DropdownMenuItem onSelect={() => void router.navigate({ href: `/roster/${board}/edit` })}>
-            <Pencil className="size-5" aria-hidden />
-            편집
-          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => info.current?.open()}>
             <ListOrdered className="size-5" aria-hidden />
             {rosterInfoLabel(board)}

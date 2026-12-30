@@ -3,7 +3,7 @@ import { type ReactNode, useRef, useState } from 'react'
 
 import { Button } from '@durein/ui/button'
 
-type Chip = { id: string; label: string; removeLabel: string }
+type Chip = { id: string; label: string; hint?: string; removeLabel: string }
 
 export function ChipList({
   label,
@@ -34,7 +34,10 @@ export function ChipList({
     <ul ref={list} aria-label={label} className="flex min-w-0 flex-wrap items-center gap-1.5">
       {items.map((item) => (
         <li key={item.id} className="bg-secondary flex min-h-11 max-w-full items-center rounded-xl pl-3 text-base">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {item.label}
+            {item.hint && <span className="text-muted-foreground"> {item.hint}</span>}
+          </span>
           <Button
             type="button"
             variant="ghost"

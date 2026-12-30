@@ -4,6 +4,9 @@ import { cn } from './lib/utils'
 
 export const PAGE_X = 'px-4 md:px-8 lg:px-12'
 
+export const PAGE_FILL =
+  'flex h-dvh min-h-136 w-full flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:[&_:is(a,button,input,select,textarea)]:scroll-mb-28'
+
 export function PageHeader({
   title,
   description,

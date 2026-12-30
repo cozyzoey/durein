@@ -23,3 +23,21 @@ export function findPeople(people: Person[], query: string) {
 export function describePerson({ title, units }: { title: string | null; units: { name: string }[] }) {
   return [title, ...units.map((unit) => unit.name)].filter(Boolean).join(' · ')
 }
+
+export function sharedNames(people: { id: string; name: string }[]) {
+  const ids = new Map<string, string>()
+  const shared = new Set<string>()
+  for (const { id, name } of people) {
+    if ((ids.get(name) ?? id) !== id) shared.add(name)
+    ids.set(name, id)
+  }
+  return shared
+}
+
+export function describeNamesake({ title, units }: { title: string | null; units: { name: string }[] }) {
+  return describePerson({ title: title ?? '직분 없음', units })
+}
+
+export function callPerson({ name, hint }: { name: string; hint?: string }) {
+  return hint ? `${name}(${hint})` : name
+}

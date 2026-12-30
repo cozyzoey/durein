@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@durein/ui/dropdown-menu'
 
-export type MenuGroup = { title: string; items: { id: string; name: string }[] }
+export type MenuGroup = { title: string; items: { id: string; name: string; hint?: string }[] }
 
 export function AddMenu({
   text,
@@ -48,6 +48,7 @@ export function AddMenu({
               {group.items.map((item) => (
                 <DropdownMenuItem key={item.id} className="min-h-11 px-3 text-base" onSelect={() => onPick(item.id)}>
                   {item.name}
+                  {item.hint && <span className="text-muted-foreground">{item.hint}</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

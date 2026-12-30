@@ -9,7 +9,7 @@ import { RowStatus } from '@/shared/ui/row-status'
 import { toFormData } from '@durein/platform/form-data'
 import { Button } from '@durein/ui/button'
 import { BodyCell, CornerCell, DataTable, HeadCell, PAGE_TABLE } from '@durein/ui/data-table'
-import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
+import { EntityPicker } from '@durein/ui/entity-picker'
 import { cn } from '@durein/ui/lib/utils'
 
 import {
@@ -22,7 +22,8 @@ import {
   setLeader,
   setUnitParent,
 } from '../api/actions'
-import type { Unit } from '../api/load-units.server'
+import type { Unit, UnitCandidate } from '../api/load-units.server'
+import { callPerson } from '../model/person'
 import { SAVE_UNSURE } from '../model/save-unsure'
 import { KIND_LABELS, leaderLabel, type UnitKind } from '../model/unit'
 import { AddMenu } from './add-menu'
@@ -35,7 +36,7 @@ import { ChipCell, RowCell, RowName, STACKED_BODY, STACKED_HEAD, STACKED_ROW, ST
 
 const NEW_ROW = 'new'
 
-export function UnitsTable({ units, people }: { units: Unit[]; people: PickerOption[] }) {
+export function UnitsTable({ units, people }: { units: Unit[]; people: UnitCandidate[] }) {
   const ready = useHydrated()
   const { saves, save, tapsLocked } = useRowSaves({ latestNoticeOnly: true })
   const [kind, setKind] = useState<UnitKind>('team')
@@ -122,9 +123,6 @@ export function UnitsTable({ units, people }: { units: Unit[]; people: PickerOpt
             <HeadCell className="text-muted-foreground w-42">종류·상위 부서</HeadCell>
             <HeadCell className="text-muted-foreground w-36">팀장</HeadCell>
             <HeadCell className="text-muted-foreground">구성원</HeadCell>
-            <HeadCell className="text-muted-foreground w-38">
-              <span className="sr-only">저장 상태</span>
-            </HeadCell>
             <HeadCell className="text-muted-foreground w-14">
               <span className="sr-only">삭제</span>
             </HeadCell>
@@ -144,7 +142,7 @@ export function UnitsTable({ units, people }: { units: Unit[]; people: PickerOpt
           ))}
           {rows.length === 0 && (
             <tr className={STACKED_BODY}>
-              <BodyCell colSpan={6} className="text-muted-foreground px-4 py-10 max-xl:block">
+              <BodyCell colSpan={5} className="text-muted-foreground px-4 py-10 max-xl:block">
                 아직 팀·부서가 없어요. 위에 이름을 적고 만들기를 눌러 주세요.
               </BodyCell>
             </tr>
@@ -166,7 +164,7 @@ function UnitRow({
   unit: Unit
   indented: boolean
   departments: Unit[]
-  people: PickerOption[]
+  people: UnitCandidate[]
   state?: SaveState
   onSave: SaveChange
 }) {
@@ -174,6 +172,7 @@ function UnitRow({
   const send = useSeenValue()
   const leader = leaderLabel(kind)
   const taken = new Set(members.map((member) => member.personId))
+  const chips = members.map((member) => ({ ...member, label: member.name, called: callPerson(member) }))
 
   function rename(next: string, seen: string) {
     function change(seen: string, to: string, done: string): Change {
@@ -212,7 +211,7 @@ function UnitRow({
   }
 
   function lead(memberId: string, on: boolean) {
-    const person = members.find((member) => member.id === memberId)?.name
+    const person = chips.find((member) => member.id === memberId)?.called
     function change(to: boolean, done: string): Change {
       return {
         key: `leader:${memberId}`,
@@ -229,41 +228,42 @@ function UnitRow({
     })
   }
 
-  function join(person: PickerOption) {
+  function join(person: UnitCandidate) {
+    const called = callPerson({ name: person.name, hint: person.shared ? person.hint : undefined })
     return onSave({
       key: `member:${person.key}`,
       cell: '구성원',
       tap: true,
       save: () => addMember({ data: toFormData({ unit_id: id, person_id: person.key }) }),
-      done: `${name} · ${person.name} 님을 넣었어요`,
+      done: `${name} · ${called} 님을 넣었어요`,
       unsure: SAVE_UNSURE,
       undo: {
         key: `member:${person.key}`,
         cell: '구성원',
         tap: true,
         save: (added) => removeMember({ data: toFormData({ id: added?.undoData ?? '' }) }),
-        done: `${name} · ${person.name} 님 넣기를 되돌렸어요`,
+        done: `${name} · ${called} 님 넣기를 되돌렸어요`,
         unsure: SAVE_UNSURE,
       },
     })
   }
 
   function leave(memberId: string) {
-    const member = members.find((other) => other.id === memberId)
+    const member = chips.find((other) => other.id === memberId)
     return onSave({
       key: `member:${member?.personId}`,
       voids: `leader:${memberId}`,
       cell: '구성원',
       tap: true,
       save: () => removeMember({ data: toFormData({ id: memberId }) }),
-      done: `${name} · ${member?.name} 님을 뺐어요`,
+      done: `${name} · ${member?.called} 님을 뺐어요`,
       unsure: SAVE_UNSURE,
       undo: {
         key: `member:${member?.personId}`,
         cell: '구성원',
         tap: true,
         save: (removed) => restoreMember({ data: toFormData({ row: removed?.undoData ?? '' }) }),
-        done: `${name} · ${member?.name} 님 빼기를 되돌렸어요`,
+        done: `${name} · ${member?.called} 님 빼기를 되돌렸어요`,
         unsure: SAVE_UNSURE,
       },
     })
@@ -271,7 +271,7 @@ function UnitRow({
 
   return (
     <tr className={cn(STACKED_ROW, kind === 'department' && 'bg-muted/40')}>
-      <RowName className={cn(indented && 'max-xl:pl-3 xl:pl-5')}>
+      <RowName className={cn('max-xl:col-span-full max-xl:flex max-xl:gap-x-2', indented && 'max-xl:pl-3 xl:pl-5')}>
         <InlineInput
           value={name}
           required
@@ -280,6 +280,7 @@ function UnitRow({
           className="px-2.5 font-semibold text-ellipsis max-xl:-ml-2.5 max-xl:text-lg"
           onSave={rename}
         />
+        <RowStatus state={state} className="font-normal max-xl:ml-auto xl:h-auto xl:justify-start xl:px-2.5" />
       </RowName>
       <RowCell className="max-xl:order-2 max-xl:col-span-2">
         {kind === 'team' ? (
@@ -297,13 +298,9 @@ function UnitRow({
       <ChipCell title={leader} className="max-xl:order-4">
         <ChipList
           label={`${name} ${leader}`}
-          items={members
+          items={chips
             .filter((member) => member.leader)
-            .map((member) => ({
-              id: member.id,
-              label: member.name,
-              removeLabel: `${name} ${leader}에서 ${member.name} 빼기`,
-            }))}
+            .map((member) => ({ ...member, removeLabel: `${name} ${leader}에서 ${member.called} 빼기` }))}
           onRemove={(memberId) => lead(memberId, false)}
         >
           <AddMenu
@@ -317,19 +314,12 @@ function UnitRow({
       <ChipCell titleAbove title={`구성원 ${members.length}명`} className="max-xl:order-5">
         <ChipList
           label={`${name} 구성원`}
-          items={members.map((member) => ({
-            id: member.id,
-            label: member.name,
-            removeLabel: `${name}에서 ${member.name} 빼기`,
-          }))}
+          items={chips.map((member) => ({ ...member, removeLabel: `${name}에서 ${member.called} 빼기` }))}
           empty="아직 없어요"
           onRemove={leave}
         />
         <MemberPicker name={name} options={people.filter((person) => !taken.has(person.key))} onPick={join} />
       </ChipCell>
-      <RowCell className="max-xl:order-first max-xl:col-span-2 max-xl:col-start-2 max-xl:row-start-1">
-        <RowStatus state={state} />
-      </RowCell>
       <RowCell className="max-xl:order-3 xl:px-1">
         <DeleteRowButton
           name={name}
@@ -360,13 +350,13 @@ function MemberPicker({
   onPick,
 }: {
   name: string
-  options: PickerOption[]
-  onPick: (person: PickerOption) => Promise<boolean>
+  options: UnitCandidate[]
+  onPick: (person: UnitCandidate) => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
   const area = useRef<HTMLDivElement>(null)
 
-  async function pick(person: PickerOption) {
+  async function pick(person: UnitCandidate) {
     const ok = await onPick(person)
     if (ok) setTimeout(() => area.current?.querySelector('input')?.focus({ preventScroll: true }))
     return ok

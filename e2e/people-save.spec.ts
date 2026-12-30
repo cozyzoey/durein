@@ -173,6 +173,80 @@ for (const { name: size, use } of SIZES) {
       expect(savedUnits(people[1])).toEqual([{ unit: team, leader: true }])
     })
 
+    test('구성원이 칸의 폭을 다 채운 뒤 다음 줄로 넘어간다', async ({ page }) => {
+      const team = newName('넓은조')
+      runSql(
+        `with made as (insert into public.units (kind) values ('team') returning id),
+          named as (insert into public.unit_names (unit_id, name) select id, :'team' from made),
+          joined as (insert into public.people (name) select :'team' || n from generate_series(10, 21) n returning id)
+          insert into public.unit_members (unit_id, person_id) select made.id, joined.id from made cross join joined;`,
+        { team },
+      )
+      await open(page, '/people/units')
+      const list = rowOf(page, team).row.getByRole('list', { name: `${team} 구성원` })
+      const { spare, over } = await list.evaluate((element) => {
+        const chips = [...element.children].map((chip) => chip.getBoundingClientRect())
+        const firstLine = chips.filter((chip) => chip.top === chips[0].top)
+        const cell = element.closest('td')!.getBoundingClientRect()
+        const area = element.closest('table')!.parentElement!
+        return {
+          spare: (cell.right - firstLine.at(-1)!.right) / chips[0].width,
+          over: area.scrollWidth - area.clientWidth,
+        }
+      })
+      expect(spare, '첫 줄 끝에 남은 자리(구성원 수)').toBeLessThan(1.2)
+      expect(over).toBe(0)
+      if (use !== PHONE) {
+        const right = await list.evaluate((element) => element.closest('td')!.getBoundingClientRect().right)
+        const next = await rowOf(page, team)
+          .button(`${team} 삭제`)
+          .evaluate((element) => element.getBoundingClientRect().left)
+        expect(next - right, '구성원 칸과 삭제 단추 사이').toBeLessThan(44)
+      }
+    })
+
+    test('이름이 같은 두 사람을 직분과 다른 소속으로 구분해 넣고 뺀다', async ({ page }) => {
+      const name = addPerson(['예시 1팀'])
+      runSql(`update public.people set title = '권사' where name = :'name';`, { name })
+      runSql(`insert into public.people (name, title) values (:'name', '집사');`, { name })
+      await open(page, '/people/units')
+      const { row, button } = rowOf(page, '예시 2팀')
+      await button('예시 2팀 구성원 추가').click()
+      const search = row.getByRole('textbox', { name: '예시 2팀에 넣을 사람 찾기' })
+      await search.fill(name)
+      await expect(button(`${name} 권사 · 예시 1팀`)).toBeVisible()
+      await button(`${name} 집사`).click()
+      await expect(successToast(page).filter({ hasText: `${name}(집사) 님을 넣었어요` })).toBeVisible()
+      await search.fill(name)
+      await button(`${name} 권사 · 예시 1팀`).click()
+      const deacon = button(`예시 2팀에서 ${name}(집사) 빼기`)
+      await expect(deacon).toBeVisible()
+      await expect(button(`예시 2팀에서 ${name}(권사 · 예시 1팀) 빼기`)).toBeVisible()
+      await deacon.click()
+      await expect(deacon).toHaveCount(0)
+      const left = readJson<{ title: string }>(
+        `select p.title from public.unit_members m join public.people p on p.id = m.person_id
+          join public.unit_names n on n.unit_id = m.unit_id where p.name = :'name' and n.name = '예시 2팀'`,
+        { name },
+      )
+      expect(left).toEqual([{ title: '권사' }])
+    })
+
+    test('저장 알림이 떠 있어도 위쪽 탭과 하단 메뉴가 눌린다', async ({ page }) => {
+      const name = addPerson()
+      await open(page, `/people?q=${name}`)
+      await rowOf(page, name).row.getByRole('switch').click()
+      const toast = successToast(page)
+      await toast.getByRole('button', { name: '되돌리기', exact: true }).click({ trial: true })
+      if (use === PHONE) await page.getByRole('link', { name: '섬김표' }).click({ trial: true })
+      await page
+        .getByRole('navigation', { name: '사람·팀' })
+        .getByRole('link', { name: '팀·부서' })
+        .click({ timeout: 3_000 })
+      await expect(page).toHaveURL('/people/units')
+      await expect(toast).toBeVisible()
+    })
+
     test('표를 끝까지 내리면 마지막 사람이 보이고 옆으로 넘치지 않는다', async ({ page }) => {
       await open(page, '/people')
       const last = page

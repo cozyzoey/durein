@@ -675,6 +675,27 @@ test('처리한 의견이 200개를 넘어도 오래된 보류 의견을 찾을 
   }
 })
 
+for (const { name: size, use } of SIZES) {
+  test.describe(`받은 의견 ${size}`, () => {
+    test.use(use)
+
+    test('목록 안에서 끝까지 스크롤되고, 다른 상태를 고르면 처음부터 보인다', async ({ page }) => {
+      for (let count = 0; count < 12; count++) addOpinion({ status: count % 2 ? 'hold' : 'new' })
+      await openOpinions(page)
+      const filters = page.getByRole('navigation', { name: '상태로 골라 보기' })
+      const more = page.getByRole('button', { name: /^이전 의견 더 보기/ })
+      while (await more.isVisible()) await more.click()
+      await page.getByRole('main').getByRole('listitem').last().getByLabel('메모').click()
+      expect(await page.evaluate(() => scrollY)).toBe(0)
+      await expect(page.getByRole('heading', { name: '받은 의견', exact: true })).toBeInViewport({ ratio: 1 })
+      await filters.getByRole('link', { name: /^보류/ }).click()
+      await expect(page).toHaveURL('/settings/feedback?status=hold')
+      await expect(page.getByRole('heading', { name: /^보류 \d+개$/ })).toBeInViewport({ ratio: 1 })
+      await expect(filters).toBeInViewport({ ratio: 1 })
+    })
+  })
+}
+
 test('390px 받은 의견에서 탭 키로 옮겨 간 칸을 하단 메뉴가 가리지 않는다', async ({ page }) => {
   for (let count = 0; count < 5; count++) addOpinion()
   await page.setViewportSize(PHONE.viewport)

@@ -13,10 +13,10 @@ import { insertItem, removeItem } from '../../model/list'
 import { DragHandle, SortableList, sortableStyle, useSortableItem } from '../sortable'
 
 export const FIELD =
-  'h-11 rounded-[8px] border-neutral-300 bg-white shadow-none hover:border-neutral-400 focus-visible:border-primary px-3 text-base md:text-base'
+  'h-11 rounded-[8px] border-input bg-white shadow-none hover:border-muted-foreground/50 focus-visible:border-primary px-3 text-base md:text-base'
 
 export const AREA =
-  'min-h-11 rounded-[8px] border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-neutral-400 focus-visible:border-primary md:text-base'
+  'min-h-11 rounded-[8px] border-input bg-white px-3 py-2.5 text-base leading-relaxed shadow-none hover:border-muted-foreground/50 focus-visible:border-primary md:text-base'
 
 export function TextField({
   label,
@@ -34,7 +34,7 @@ export function TextField({
   const id = useId()
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id} className="text-base font-semibold text-neutral-700">
+      <Label htmlFor={id} className="text-secondary-foreground text-base font-semibold">
         {label}
       </Label>
       <Input
@@ -68,7 +68,7 @@ export function AreaField({
   const id = useId()
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id} className="text-base font-semibold text-neutral-700">
+      <Label htmlFor={id} className="text-secondary-foreground text-base font-semibold">
         {label}
       </Label>
       <Textarea
@@ -194,7 +194,7 @@ function SortableRow({
       style={sortableStyle(transform, transition)}
       data-row-index={index}
       className={cn(
-        'relative flex items-start gap-1 @max-xl:border-b @max-xl:border-neutral-100 @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
+        '@max-xl:border-border relative flex items-start gap-1 @max-xl:border-b @max-xl:pb-4 @max-xl:last-of-type:border-b-0',
         isDragging && 'bg-background z-10 shadow-lg',
       )}
     >
@@ -226,7 +226,7 @@ function RowCell<T>({
           'h-11 w-full rounded-[8px] border text-base font-semibold transition-colors',
           on
             ? 'bg-primary text-primary-foreground border-primary'
-            : 'text-muted-foreground border-neutral-300 bg-white hover:border-neutral-400',
+            : 'text-muted-foreground border-input hover:border-muted-foreground/50 bg-white',
         )}
       >
         {column.label}

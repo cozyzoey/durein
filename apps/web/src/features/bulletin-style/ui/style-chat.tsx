@@ -160,7 +160,7 @@ export function StyleChat({
               key={index}
               className={cn(
                 'flex max-w-[90%] flex-col gap-2 rounded-2xl px-3 py-2 text-base',
-                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-muted self-start',
+                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-secondary self-start',
               )}
             >
               {message.text &&

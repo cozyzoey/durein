@@ -344,7 +344,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         </div>
       )}
       {editing && (
-        <div className="bg-muted/50 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-6">
+        <div className="bg-muted flex flex-wrap items-center gap-2 border-y px-4 py-2 md:px-6">
           <span className="text-muted-foreground text-base">
             칸을 눌러 고치고, 날짜를 눌러 공개해요. 공개 전 주는 읽기 화면에 보이지 않아요.
           </span>
@@ -507,8 +507,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                     const mine = !canEdit && isMineCell(assignment, column.date, highlight, units)
                     const cellClass = cn(
                       'flex min-h-11 w-full items-center justify-center px-2 py-1 whitespace-pre-line',
-                      hit && 'bg-highlight text-highlight-foreground font-bold',
-                      mine && 'bg-highlight text-highlight-foreground font-bold',
+                      (hit || mine) && 'bg-mine text-mine-foreground font-bold',
                       editing && 'hover:bg-accent',
                       assignment?.out_of_pool && 'italic',
                     )

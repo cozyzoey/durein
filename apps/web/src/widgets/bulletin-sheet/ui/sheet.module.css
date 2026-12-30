@@ -15,7 +15,9 @@
   overflow-wrap: anywhere;
 }
 
+/* 인쇄면은 화면용 색을 따라가지 않는다. */
 .print {
+  --border: oklch(0.925 0.008 264);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -29,6 +31,15 @@
   overflow: hidden;
   font-size: calc(10pt * var(--scale, 1));
   background: #fff;
+}
+
+.screen {
+  --ink: #1e1c1a;
+  --muted: #4a4643;
+  --line: #bcb7b3;
+  --tint: #f5f3f1;
+  --pill: #2b2826;
+  --hairline: #97928d;
 }
 
 .screen .panel {
@@ -107,10 +118,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 0.2mm dashed #9ca3af;
-  color: #6b7280;
+  border: 0.2mm dashed #a39e99;
+  color: #67625d;
   font-weight: 600;
-  background: repeating-linear-gradient(-45deg, #f3f4f6 0 1.5mm, #fff 1.5mm 3mm);
+  background: repeating-linear-gradient(-45deg, #f5f3f1 0 1.5mm, #fff 1.5mm 3mm);
 }
 
 .frame .reserved {

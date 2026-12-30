@@ -576,6 +576,10 @@
 }
 
 .empty {
+  color: #67625d;
+}
+
+.printPage .empty {
   color: #a3a3a3;
 }
 

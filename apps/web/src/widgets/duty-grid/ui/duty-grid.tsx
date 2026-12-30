@@ -516,7 +516,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                         key={column.date}
                         className={cn(
                           'relative border-r border-b p-0 text-center last:border-r-0',
-                          searching && !hit && 'opacity-35',
+                          searching && !hit && 'text-muted-foreground',
                         )}
                       >
                         {editing ? (

@@ -156,7 +156,7 @@ export function BulletinDatePicker({ date, dates, actions }: { date: string; dat
                           )}
                         >
                           <span className="text-lg font-bold">{parts(item).d}일</span>
-                          {item === dates[0] && <span className="text-base opacity-85">최신</span>}
+                          {item === dates[0] && <span className="text-base">최신</span>}
                         </button>
                       )
                     })}

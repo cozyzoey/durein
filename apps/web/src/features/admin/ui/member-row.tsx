@@ -1,45 +1,16 @@
 import { useHydrated } from '@tanstack/react-router'
-import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
+import type { SaveChange, SaveState } from '@/shared/lib/use-row-saves'
+import { RowStatus } from '@/shared/ui/row-status'
 import { formatDay } from '@durein/platform/dates'
 import { ROLE_LABELS } from '@durein/platform/viewer'
 import type { PickerOption } from '@durein/ui/entity-picker'
-import { cn } from '@durein/ui/lib/utils'
 
 import type { Member } from '../model/member'
-import type { SaveChange, SaveState } from '../model/use-member-saves'
 import { MemberName } from './member-name'
 import { MemberRole } from './member-role'
 import { ModuleRoles } from './module-roles'
-
-const STEPS = {
-  saving: { text: '저장 중', icon: LoaderCircle },
-  saved: { text: '저장됨', icon: Check },
-  failed: { text: '저장 안 됨', icon: CircleAlert },
-  unsure: { text: '확인 필요', icon: CircleAlert },
-}
-
-function RowStatus({ state }: { state?: SaveState }) {
-  const step = state && STEPS[state.step]
-  const bad = state?.step === 'failed' || state?.step === 'unsure'
-  return (
-    <div
-      role="status"
-      className={cn(
-        'flex h-11 items-center justify-end gap-1 text-base whitespace-nowrap',
-        bad ? 'text-destructive font-semibold' : 'text-muted-foreground',
-      )}
-    >
-      {step && (
-        <>
-          <step.icon className={cn('size-4 shrink-0', state.step === 'saving' && 'animate-spin')} aria-hidden />
-          {state.cell} {step.text}
-        </>
-      )}
-    </div>
-  )
-}
 
 export function MemberRow({
   member,

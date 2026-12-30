@@ -194,7 +194,12 @@ function SortableRow({ candidate, index }: { candidate: CandidateRow; index: num
       </button>
       <span className="text-muted-foreground w-8 shrink-0 text-right tabular-nums">{index + 1}</span>
       <span className="min-w-0 flex-1 truncate px-2">{name}</span>
-      <form action={end}>
+      <form
+        action={async (data) => {
+          const { ok, message } = await end(data)
+          if (!ok) toast.error(message)
+        }}
+      >
         <input type="hidden" name="id" value={candidate.id} />
         <Button variant="ghost" size="icon" className="size-11" aria-label={`${name} 빼기`}>
           <X />

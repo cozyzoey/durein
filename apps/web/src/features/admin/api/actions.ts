@@ -4,8 +4,9 @@ import { requireAdmin } from '@durein/platform/viewer.server'
 import type { AppRole } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
+import type { SaveResult } from '@/shared/lib/use-row-saves'
 
-import { MAX_NOTE, MAX_TAGS, STATUS_LABELS } from '../model/feedback-status'
+import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
 import { saveMemberRole } from './save-member-role'
 
 const ROLES: AppRole[] = ['pending', 'editor', 'admin']
@@ -44,24 +45,52 @@ export const setMemberPerson = createServerFn({ method: 'POST' })
     return error ? { ok: false, message: '이름을 저장하지 못했어요.' } : { ok: true, message: '이름을 저장했어요.' }
   })
 
+const FEEDBACK_CHANGED = '그사이 값이 바뀌어 저장하지 않았어요. 지금 값을 확인해 주세요.'
+
+function feedbackChange(field: string, value: string) {
+  if (field === 'status') return Object.hasOwn(STATUS_LABELS, value) ? { status: value } : '없는 상태예요.'
+  if (field === 'tags') {
+    const tags = splitTags(value)
+    return tags.length > MAX_TAGS ? `태그는 ${MAX_TAGS}개까지 저장할 수 있어요.` : { tags }
+  }
+  if (field === 'note') {
+    return value.length > MAX_NOTE ? `메모는 ${MAX_NOTE}자까지 저장할 수 있어요.` : { admin_note: value || null }
+  }
+  return '의견을 저장하지 못했어요.'
+}
+
+function savedFeedback(row: Pick<Feedback, 'status' | 'tags' | 'admin_note'>, field: string) {
+  if (field === 'status') return row.status
+  return field === 'tags' ? joinTags(row.tags) : (row.admin_note ?? '').replaceAll('\r\n', '\n')
+}
+
 export const updateFeedback = createServerFn({ method: 'POST' })
   .validator(formData)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<SaveResult> => {
     const { supabase } = await requireAdmin()
-    const status = String(data.get('status'))
-    if (!Object.hasOwn(STATUS_LABELS, status)) return { ok: false, message: '없는 상태예요.' }
-    const tags = String(data.get('tags') ?? '')
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean)
-    if (tags.length > MAX_TAGS) return { ok: false, message: `태그는 ${MAX_TAGS}개까지 저장할 수 있어요.` }
-    const note = String(data.get('admin_note') ?? '').replaceAll('\r\n', '\n')
-    if (note.length > MAX_NOTE) return { ok: false, message: `메모는 ${MAX_NOTE}자까지 저장할 수 있어요.` }
-    const { error } = await supabase
-      .from('feedback')
-      .update({ status, tags, admin_note: note || null })
-      .eq('id', String(data.get('id')))
-      .select('id')
-      .single()
-    return error ? { ok: false, message: '의견을 저장하지 못했어요.' } : { ok: true, message: '의견을 저장했어요.' }
+    const id = String(data.get('id'))
+    const field = String(data.get('field'))
+    const value = String(data.get('value') ?? '').replaceAll('\r\n', '\n')
+    const seen = String(data.get('seen') ?? '').replaceAll('\r\n', '\n')
+    const change = feedbackChange(field, value)
+    if (typeof change === 'string') return { ok: false, message: change }
+
+    for (let tries = 0; tries < 3; tries++) {
+      const { data: row, error: readError } = await supabase
+        .from('feedback')
+        .select('status, tags, admin_note, xmin')
+        .eq('id', id)
+        .maybeSingle()
+      if (readError || !row) break
+      if (savedFeedback(row, field) !== seen) return { ok: false, message: FEEDBACK_CHANGED }
+      const { data: saved, error } = await supabase
+        .from('feedback')
+        .update(change)
+        .eq('id', id)
+        .eq('xmin', row.xmin)
+        .select('id')
+      if (error) break
+      if (saved.length > 0) return { ok: true, message: '의견을 저장했어요.' }
+    }
+    return { ok: false, message: '의견을 저장하지 못했어요.' }
   })

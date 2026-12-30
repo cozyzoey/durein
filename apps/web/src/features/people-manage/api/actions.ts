@@ -1,13 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { requireEditor } from '@durein/platform/viewer.server'
+import type { SaveResult } from '@/shared/lib/use-row-saves'
+import { seoulToday } from '@durein/platform/dates'
 import { formData as asFormData } from '@durein/platform/form-data'
+import { requireEditor } from '@durein/platform/viewer.server'
 
 import { isTitle } from '../model/titles'
-
-type Result = { ok: boolean; message: string } | null
+import { nameOn } from '../model/unit'
 
 const SINCE_ALWAYS = '1900-01-01'
+const CHANGED_BY_OTHER = '그사이 값이 바뀌어 저장하지 않았어요. 지금 값을 확인해 주세요.'
+const ALREADY_GONE = '이미 빠져 있어요.'
+const MEMBER_COLUMNS = 'id, unit_id, person_id, valid_from, valid_to, is_leader'
 
 function text(formData: FormData, key: string, max = 60) {
   return String(formData.get(key) ?? '')
@@ -15,159 +19,193 @@ function text(formData: FormData, key: string, max = 60) {
     .slice(0, max)
 }
 
-function done(message: string): Result {
-  return { ok: true, message }
+function fail(message: string): SaveResult {
+  return { ok: false, message }
 }
 
-export const savePerson = createServerFn({ method: 'POST' })
+function done(undoData?: string): SaveResult {
+  return { ok: true, message: '저장했어요.', undoData }
+}
+
+export const addPerson = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const name = text(formData, 'name', 30)
+    const title = text(formData, 'title', 20)
+    if (!name) return fail('이름을 입력해 주세요.')
+    if (title && !isTitle(title)) return fail('직분은 목록에서 골라 주세요.')
+    const { data, error } = await supabase
+      .from('people')
+      .insert({ name, title: title || null })
+      .select('id')
+      .single()
+    return error ? fail('추가하지 못했어요.') : done(data.id)
+  })
+
+export const updatePerson = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
     const id = text(formData, 'id', 40)
-    const name = text(formData, 'name', 30)
-    if (!name) return { ok: false, message: '이름을 입력해 주세요.' }
-    const title = text(formData, 'title', 20)
-    if (title && !isTitle(title)) return { ok: false, message: '직분은 목록에서 골라 주세요.' }
-    const row = { name, title: title || null, active: formData.get('active') !== 'off' }
-    const { error } = id
-      ? await supabase.from('people').update(row).eq('id', id)
-      : await supabase.from('people').insert(row)
-    return error ? { ok: false, message: '저장하지 못했어요.' } : done('저장했어요.')
-  })
-
-export const createUnit = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const name = text(formData, 'name', 30)
-    const kind = text(formData, 'kind', 20)
-    if (!name || !['team', 'department', 'group'].includes(kind))
-      return { ok: false, message: '이름과 종류를 확인해 주세요.' }
-    const parentId = kind === 'team' ? text(formData, 'parent_id', 40) || null : null
-    const { data, error } = await supabase.from('units').insert({ kind, parent_id: parentId }).select('id').single()
-    if (error) return { ok: false, message: '만들지 못했어요.' }
-    const { error: nameError } = await supabase
-      .from('unit_names')
-      .insert({ unit_id: data.id, name, valid_from: SINCE_ALWAYS })
-    return nameError ? { ok: false, message: '이름을 저장하지 못했어요.' } : done('만들었어요.')
-  })
-
-export const setUnitParent = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const unitId = text(formData, 'unit_id', 40)
-    const parentId = text(formData, 'parent_id', 40) || null
-    if (!unitId) return { ok: false, message: '팀을 확인해 주세요.' }
-    const { error } = await supabase.from('units').update({ parent_id: parentId }).eq('id', unitId)
-    return error ? { ok: false, message: '상위 부서를 바꾸지 못했어요.' } : done('상위 부서를 바꿨어요.')
-  })
-
-export const renameUnit = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const unitId = text(formData, 'unit_id', 40)
-    const name = text(formData, 'name', 30)
-    if (!unitId || !name) return { ok: false, message: '새 이름을 입력해 주세요.' }
-    const { error } = await supabase
-      .from('unit_names')
-      .upsert({ unit_id: unitId, name, valid_from: SINCE_ALWAYS }, { onConflict: 'unit_id,valid_from' })
-    if (error) return { ok: false, message: '바꾸지 못했어요.' }
-    await supabase.from('unit_names').delete().eq('unit_id', unitId).neq('valid_from', SINCE_ALWAYS)
-    return done('이름을 바꿨어요.')
-  })
-
-export const addMember = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const unitId = text(formData, 'unit_id', 40)
-    const personId = text(formData, 'person_id', 40)
-    const name = text(formData, 'person', 30)
-    if (!unitId || (!name && !personId)) return { ok: false, message: '이름을 입력해 주세요.' }
-    let { data: person } = personId
-      ? await supabase.from('people').select('id').eq('id', personId).maybeSingle()
-      : await supabase.from('people').select('id').eq('name', name).limit(1).maybeSingle()
-    if (!person && personId) return { ok: false, message: '등록된 사람이 아니에요.' }
-    if (!person) {
-      const created = await supabase.from('people').insert({ name }).select('id').single()
-      if (created.error) return { ok: false, message: '사람을 만들지 못했어요.' }
-      person = created.data
-    }
-    const { error } = await supabase.from('unit_members').insert({
-      unit_id: unitId,
-      person_id: person.id,
-      valid_from: SINCE_ALWAYS,
-    })
-    return error
-      ? { ok: false, message: '추가하지 못했어요.' }
-      : done(name ? `${name}을 추가했어요.` : '소속을 추가했어요.')
-  })
-
-export const removeMembership = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const { error } = await supabase
-      .from('unit_members')
-      .delete()
-      .eq('id', text(formData, 'id', 40))
-    return error ? { ok: false, message: '빼지 못했어요.' } : done('뺐어요.')
-  })
-
-export const setLeader = createServerFn({ method: 'POST' })
-  .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
-    const { supabase } = await requireEditor()
-    const { error } = await supabase
-      .from('unit_members')
-      .update({ is_leader: formData.get('leader') === 'on' })
-      .eq('id', text(formData, 'id', 40))
-    return error ? { ok: false, message: '바꾸지 못했어요.' } : done('바꿨어요.')
+    const field = text(formData, 'field')
+    const value = text(formData, 'value', 30)
+    const seen = String(formData.get('seen') ?? '')
+    const people = supabase.from('people')
+    let request
+    if (field === 'name') {
+      if (!value) return fail('이름을 입력해 주세요.')
+      request = people.update({ name: value }).eq('id', id).eq('name', seen)
+    } else if (field === 'title') {
+      if (value && !isTitle(value)) return fail('직분은 목록에서 골라 주세요.')
+      const update = people.update({ title: value || null }).eq('id', id)
+      request = seen ? update.eq('title', seen) : update.or('title.is.null,title.eq.""')
+    } else if (field === 'active') {
+      request = people
+        .update({ active: value === 'on' })
+        .eq('id', id)
+        .eq('active', seen === 'on')
+    } else return fail('저장하지 못했어요.')
+    const { data, error } = await request.select('id')
+    if (error) return fail('저장하지 못했어요.')
+    return data.length > 0 ? done() : fail(CHANGED_BY_OTHER)
   })
 
 export const deletePerson = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
     const { data, error } = await supabase
       .from('people')
       .delete()
       .eq('id', text(formData, 'id', 40))
       .select('id')
-    return error || !data?.length ? { ok: false, message: '지우지 못했어요.' } : done('지웠어요.')
+    return error || !data.length ? fail('지우지 못했어요.') : done()
+  })
+
+export const createUnit = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const name = text(formData, 'name', 30)
+    const kind = text(formData, 'kind', 20)
+    if (!name || !['team', 'department', 'group'].includes(kind)) return fail('이름과 종류를 확인해 주세요.')
+    const parentId = kind === 'team' ? text(formData, 'parent_id', 40) || null : null
+    const { data, error } = await supabase.from('units').insert({ kind, parent_id: parentId }).select('id').single()
+    if (error) return fail('만들지 못했어요.')
+    const { error: nameError } = await supabase
+      .from('unit_names')
+      .insert({ unit_id: data.id, name, valid_from: SINCE_ALWAYS })
+    if (!nameError) return done(data.id)
+    await supabase.from('units').delete().eq('id', data.id)
+    return fail('만들지 못했어요.')
+  })
+
+export const setUnitParent = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const seen = text(formData, 'seen', 40)
+    const update = supabase
+      .from('units')
+      .update({ parent_id: text(formData, 'parent_id', 40) || null })
+      .eq('id', text(formData, 'unit_id', 40))
+    const { data, error } = await (seen ? update.eq('parent_id', seen) : update.is('parent_id', null)).select('id')
+    if (error) return fail('상위 부서를 바꾸지 못했어요.')
+    return data.length > 0 ? done() : fail(CHANGED_BY_OTHER)
+  })
+
+export const renameUnit = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const unitId = text(formData, 'unit_id', 40)
+    const name = text(formData, 'name', 30)
+    const undoingId = text(formData, 'name_id', 40)
+    if (!unitId || !name) return fail('새 이름을 입력해 주세요.')
+    const unitNames = supabase.from('unit_names')
+    const { data: names, error: readError } = await unitNames.select('id, name, valid_from').eq('unit_id', unitId)
+    if (readError) return fail('이름을 바꾸지 못했어요.')
+    const target = undoingId ? names.find(({ id }) => id === undoingId) : nameOn(names, seoulToday())
+    if (!target && !undoingId) {
+      const added = await unitNames.insert({ unit_id: unitId, name, valid_from: SINCE_ALWAYS }).select('id').single()
+      return added.error ? fail('이름을 바꾸지 못했어요.') : done(added.data.id)
+    }
+    if (target?.name !== formData.get('seen')) return fail(CHANGED_BY_OTHER)
+    const { data, error } = await unitNames.update({ name }).eq('id', target.id).eq('name', target.name).select('id')
+    if (error) return fail('이름을 바꾸지 못했어요.')
+    return data.length > 0 ? done(target.id) : fail(CHANGED_BY_OTHER)
   })
 
 export const deleteUnit = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
     const { data, error } = await supabase
       .from('units')
       .delete()
       .eq('id', text(formData, 'id', 40))
       .select('id')
-    return error || !data?.length ? { ok: false, message: '지우지 못했어요.' } : done('지웠어요.')
+    return error || !data.length ? fail('지우지 못했어요.') : done()
   })
 
-export const setPersonUnit = createServerFn({ method: 'POST' })
+export const addMember = createServerFn({ method: 'POST' })
   .validator(asFormData)
-  .handler(async ({ data: formData }): Promise<Result> => {
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
     const { supabase } = await requireEditor()
-    const personId = text(formData, 'person_id', 40)
-    const kind = text(formData, 'kind', 20)
-    const unitId = text(formData, 'unit_id', 40)
-    if (!personId || !['team', 'department'].includes(kind)) return { ok: false, message: '바꾸지 못했어요.' }
-    const { data: units, error: unitsError } = await supabase.from('units').select('id').eq('kind', kind)
-    if (unitsError) return { ok: false, message: '바꾸지 못했어요.' }
-    const ids = (units ?? []).map((u) => u.id as string)
-    if (unitId && !ids.includes(unitId)) return { ok: false, message: '목록에 있는 곳만 고를 수 있어요.' }
-    const { error } = await supabase.from('unit_members').delete().eq('person_id', personId).in('unit_id', ids)
-    if (error) return { ok: false, message: '바꾸지 못했어요.' }
-    if (!unitId) return done('비웠어요.')
-    const { error: insertError } = await supabase
+    const member = { unit_id: text(formData, 'unit_id', 40), person_id: text(formData, 'person_id', 40) }
+    const today = seoulToday()
+    const { data: found, error: findError } = await supabase
       .from('unit_members')
-      .insert({ unit_id: unitId, person_id: personId, valid_from: SINCE_ALWAYS })
-    return insertError ? { ok: false, message: '바꾸지 못했어요.' } : done('바꿨어요.')
+      .select('id')
+      .match(member)
+      .lte('valid_from', today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .limit(1)
+    if (findError) return fail('추가하지 못했어요.')
+    if (found.length > 0) return fail('이미 들어 있어요.')
+    const { data, error } = await supabase
+      .from('unit_members')
+      .insert({ ...member, valid_from: SINCE_ALWAYS })
+      .select('id')
+      .single()
+    return error ? fail('추가하지 못했어요.') : done(data.id)
+  })
+
+export const removeMember = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const { data, error } = await supabase
+      .from('unit_members')
+      .delete()
+      .eq('id', text(formData, 'id', 40))
+      .select(MEMBER_COLUMNS)
+      .maybeSingle()
+    if (error) return fail('빼지 못했어요.')
+    return data ? done(JSON.stringify(data)) : fail(ALREADY_GONE)
+  })
+
+export const restoreMember = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const { id, unit_id, person_id, valid_from, valid_to, is_leader } = JSON.parse(String(formData.get('row')))
+    const { error } = await supabase
+      .from('unit_members')
+      .insert({ id, unit_id, person_id, valid_from, valid_to, is_leader })
+    return error ? fail('되돌리지 못했어요.') : done()
+  })
+
+export const setLeader = createServerFn({ method: 'POST' })
+  .validator(asFormData)
+  .handler(async ({ data: formData }): Promise<SaveResult> => {
+    const { supabase } = await requireEditor()
+    const { data, error } = await supabase
+      .from('unit_members')
+      .update({ is_leader: formData.get('leader') === 'on' })
+      .eq('id', text(formData, 'id', 40))
+      .select('id')
+    if (error) return fail('바꾸지 못했어요.')
+    return data.length > 0 ? done() : fail('그사이 구성원에서 빠졌어요.')
   })

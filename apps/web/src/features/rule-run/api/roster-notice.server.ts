@@ -87,6 +87,7 @@ export async function loadRosterNotice(
     .in('role_id', [...pools.keys()])
     .gt('valid_from', since)
     .lte('valid_from', today)
+    .or(`valid_to.is.null,valid_to.gte.${today}`)
   const added = [
     ...new Set(
       (fresh ?? []).map((row) => {

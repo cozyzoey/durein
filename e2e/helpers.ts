@@ -297,6 +297,23 @@ export async function expectEasyToTap(target: Locator) {
   expect(size.font, '글자 크기').toBeGreaterThanOrEqual(16)
 }
 
+export async function expectFocusAboveMenu(page: Page, stops: number) {
+  const covered: string[] = []
+  for (let stop = 0; stop < stops; stop++) {
+    await page.keyboard.press('Tab')
+    const hidden = await page.evaluate(() => {
+      const focused = document.activeElement
+      const menu = [...document.querySelectorAll('nav')].find((nav) => getComputedStyle(nav).position === 'fixed')
+      if (!focused || !menu || !document.querySelector('main')?.contains(focused)) return null
+      const box = focused.getBoundingClientRect()
+      const covers = box.bottom > menu.getBoundingClientRect().top
+      return covers ? (focused.getAttribute('aria-label') ?? focused.textContent) : null
+    })
+    if (hidden) covered.push(hidden)
+  }
+  expect(covered, '하단 메뉴에 가려진 칸').toEqual([])
+}
+
 export function addMyDutyThisWeek(person: string) {
   const today = readJson<{ date: string }>(
     `select d + (7 - extract(dow from d)::int) % 7 as date from (select (now() at time zone 'Asia/Seoul')::date as d) t`,

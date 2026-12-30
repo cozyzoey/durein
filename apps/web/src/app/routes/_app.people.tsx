@@ -16,7 +16,7 @@ const TABS = [
 function PeopleLayout() {
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
   return (
-    <main className="w-full pb-10">
+    <main className="flex h-dvh min-h-136 w-full flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:[&_:is(a,button,input,select,textarea)]:scroll-mb-28">
       <PageHeader
         title="사람·팀"
         actions={
@@ -27,7 +27,7 @@ function PeopleLayout() {
                 href={tab.href}
                 aria-current={pathname === tab.href ? 'page' : undefined}
                 className={cn(
-                  'press text-muted-foreground flex h-11 items-center rounded-[11px] px-5 text-base font-semibold',
+                  'press text-muted-foreground flex h-11 items-center rounded-[11px] px-5 text-base font-semibold whitespace-nowrap max-[15rem]:px-3',
                   pathname === tab.href && 'bg-background text-primary font-bold shadow-[0_1px_3px_rgb(25_31_40/0.12)]',
                 )}
               >
@@ -37,7 +37,7 @@ function PeopleLayout() {
           </nav>
         }
       />
-      <PageBody>
+      <PageBody className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </PageBody>
     </main>

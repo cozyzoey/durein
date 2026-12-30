@@ -63,7 +63,7 @@ function MineButton({ active, ...props }: ComponentProps<'button'> & { active: b
       {...props}
       className={cn(
         'press flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]',
-        active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
+        active ? 'bg-mine text-mine-foreground' : 'text-muted-foreground',
       )}
     >
       <UserRoundCheck className="size-5.5" aria-hidden />

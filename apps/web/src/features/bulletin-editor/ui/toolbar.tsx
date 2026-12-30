@@ -18,7 +18,7 @@ export function ToolButton({
       aria-pressed={active ?? undefined}
       className={cn(
         'hover:bg-accent inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-2.5 text-base font-semibold whitespace-nowrap disabled:opacity-40 [&_svg]:size-5',
-        active && 'bg-highlight text-primary',
+        active && 'bg-highlight text-highlight-foreground',
         danger && 'text-destructive',
         className,
       )}
@@ -46,7 +46,7 @@ export function ToolSelect({
       title={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="bg-muted h-11 rounded-xl px-2.5 text-base font-semibold"
+      className="bg-secondary h-11 rounded-xl px-2.5 text-base font-semibold"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

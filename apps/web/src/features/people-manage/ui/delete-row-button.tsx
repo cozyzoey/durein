@@ -46,7 +46,7 @@ export function DeleteRowButton({
         <AlertDialogFooter>
           <AlertDialogCancel className="h-11 text-base">취소</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive hover:bg-destructive/90 h-11 text-base text-white"
+            className="bg-destructive hover:bg-destructive-hover h-11 text-base text-white"
             onClick={async () => {
               setPending(true)
               await onDelete()

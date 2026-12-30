@@ -62,7 +62,7 @@ export function PreviewPane({
       <div
         ref={grid}
         className={cn(
-          'mx-auto flex w-fit shadow-[0_2px_6px_rgb(25_31_40/0.08),0_12px_40px_rgb(25_31_40/0.1)] ring-1 ring-neutral-200 [&_[data-block]]:cursor-pointer [&_[data-block]:hover]:outline [&_[data-block]:hover]:outline-1 [&_[data-block]:hover]:outline-sky-400/70 [&_[data-selected]]:outline [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-sky-500',
+          'ring-border mx-auto flex w-fit shadow-[0_2px_6px_rgb(31_28_25/0.08),0_12px_40px_rgb(31_28_25/0.1)] ring-1 [&_[data-block]]:cursor-pointer [&_[data-block]:hover]:outline [&_[data-block]:hover]:outline-1 [&_[data-block]:hover]:outline-sky-400/70 [&_[data-selected]]:outline [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-sky-500',
           !side && 'flex-col',
         )}
         onClick={(event) => {
@@ -76,8 +76,7 @@ export function PreviewPane({
             aria-label={PANEL_LABELS[panel]}
             className={cn(
               'relative overflow-hidden bg-white',
-              index > 0 &&
-                (side ? 'border-l border-dashed border-neutral-300' : 'border-t border-dashed border-neutral-300'),
+              index > 0 && (side ? 'border-input border-l border-dashed' : 'border-input border-t border-dashed'),
             )}
             style={{ width, height: PAGE_H * scale }}
           >

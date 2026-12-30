@@ -91,7 +91,7 @@ export function PoolEditor({
                 )}
               >
                 <span className="truncate">{r.name}</span>
-                <span className={r.id === role.id ? 'text-primary-foreground/80' : 'text-muted-foreground'}>
+                <span className={r.id === role.id ? 'text-primary-foreground' : 'text-muted-foreground'}>
                   {counts.get(r.id) ?? 0}
                 </span>
               </button>

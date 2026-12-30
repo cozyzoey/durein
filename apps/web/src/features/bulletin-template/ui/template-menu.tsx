@@ -79,7 +79,7 @@ export function TemplateMenu({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 rounded-2xl p-2">
-        <div role="tablist" className="bg-muted mb-2 grid grid-cols-2 gap-1 rounded-xl p-1">
+        <div role="tablist" className="bg-secondary mb-2 grid grid-cols-2 gap-1 rounded-xl p-1">
           {(['apply', 'save'] as const).map((key) => (
             <button
               key={key}

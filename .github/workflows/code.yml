@@ -20,44 +20,39 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: 같은 코드를 이미 통과했는지 확인
+      - name: PR에서 통과한 코드와 같은지 확인
         id: checked
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          api="repos/$GITHUB_REPOSITORY"
           tree=$(git rev-parse 'HEAD^{tree}')
-          api="repos/$GITHUB_REPOSITORY/actions"
-          runs=$(gh api "$api/artifacts?name=code-passed-$tree" --jq '.artifacts[].workflow_run.id') || runs=
-          for run in $runs; do
-            result=$(gh api "$api/runs/$run" --jq '.path + " " + .conclusion') || continue
-            if [ "$result" = '.github/workflows/code.yml success' ]; then
-              echo "이 코드($tree)는 $run 실행에서 이미 검사를 통과해서 다시 돌리지 않아요."
+          heads=$(gh api "$api/actions/workflows/code.yml/runs?event=pull_request&status=success&per_page=50" \
+            --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .head_sha") || heads=
+          for head in $heads; do
+            behind=$(gh api "$api/compare/$BEFORE...$head" --jq '.behind_by') || continue
+            if [ "$behind" = 0 ]; then
+              echo "PR의 $head 커밋에서 이미 통과한 코드라 다시 돌리지 않아요."
+              echo "passed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
-          echo "tree=$tree" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v6
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
       - uses: actions/setup-node@v7
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
       - run: pnpm exec eslint .
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
       - run: pnpm type
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
       - run: pnpm test
-        if: steps.checked.outputs.tree
+        if: steps.checked.outputs.passed != 'true'
       - run: pnpm build
-        if: steps.checked.outputs.tree
-      - run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/code-passed"
-        if: steps.checked.outputs.tree
-      - uses: actions/upload-artifact@v7
-        if: steps.checked.outputs.tree
-        with:
-          name: code-passed-${{ steps.checked.outputs.tree }}
-          path: ${{ runner.temp }}/code-passed
-          retention-days: 7
+        if: steps.checked.outputs.passed != 'true'

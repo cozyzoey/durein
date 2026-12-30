@@ -1,59 +1,96 @@
 import { useEffect, useRef, useState } from 'react'
 
+type Refused = { text: string; value: string }
+
 export function useAutosaveText(
   value: string,
   onSave: (next: string, seen: string) => Promise<boolean>,
   tidy = (text: string) => text,
 ) {
   const [edited, setEdited] = useState<string | null>(null)
-  const [refused, setRefused] = useState<{ text: string; value: string } | null>(null)
-  const saving = useRef<{ text: string; sent: string } | null>(null)
-  const base = useRef(value)
-  const commitLatest = useRef(() => {})
+  const [refused, setRefused] = useState<Refused | null>(null)
+  const live = useRef({
+    text: null as string | null,
+    base: value,
+    wanted: null as string | null,
+    refused: null as Refused | null,
+    saving: null as Promise<boolean> | null,
+  })
+  const latest = useRef({ onSave, commit: () => {} })
   const dirty = edited !== null && edited !== value
 
-  function setDraft(text: string) {
-    if (edited === null) base.current = saving.current?.sent ?? value
+  function edit(text: string | null) {
+    live.current.text = text
     setEdited(text)
   }
 
-  function reset(sent = edited) {
-    setRefused(null)
-    setEdited((current) => (current === sent ? null : current))
+  function refuse(next: Refused | null) {
+    live.current.refused = next
+    setRefused(next)
   }
 
-  async function commit({ again = false } = {}) {
-    if (edited === null || saving.current?.text === edited) return true
-    if (!saving.current && !dirty) {
-      reset()
-      return true
+  function setDraft(text: string) {
+    if (live.current.text === null && !live.current.saving) {
+      live.current.base = value
+      refuse(null)
     }
-    if (refused && !again && (refused.text === edited || refused.value !== value)) return false
-    const sent = tidy(edited)
-    const seen = refused ? value : base.current
-    const mine = { text: edited, sent }
-    saving.current = mine
-    base.current = sent
-    const ok = sent === seen || (await onSave(sent, seen))
-    const latest = saving.current === mine
-    if (latest) saving.current = null
-    if (!ok) setRefused({ text: mine.text, value: seen })
-    else if (latest) reset(mine.text)
+    edit(text)
+  }
+
+  function reset() {
+    live.current.wanted = null
+    refuse(null)
+    edit(null)
+  }
+
+  async function saveInOrder() {
+    const now = live.current
+    let ok = true
+    while (now.wanted !== null && now.wanted === now.text) {
+      const text = now.wanted
+      const seen = now.base
+      const sent = tidy(text)
+      now.wanted = null
+      ok = sent === seen || (await latest.current.onSave(sent, seen))
+      if (ok) now.base = sent
+      refuse(ok ? null : { text, value: seen })
+      if (now.text !== text) continue
+      now.wanted = null
+      if (ok) edit(null)
+    }
+    now.saving = null
     return ok
   }
 
+  async function commit({ again = false } = {}) {
+    const now = live.current
+    if (now.text === null) return now.saving ?? true
+    if (!now.saving) {
+      if (now.text === value) {
+        reset()
+        return true
+      }
+      const { refused: last } = now
+      if (last && !again && (last.text === now.text || last.value !== value)) return false
+      if (last) now.base = value
+    }
+    now.wanted = now.text
+    now.saving ??= saveInOrder()
+    return now.saving
+  }
+
   useEffect(() => {
-    commitLatest.current = () => void commit()
+    latest.current = { onSave, commit: () => void commit() }
   })
 
   useEffect(() => {
     if (edited === null) return
     function saveWhenHidden() {
-      if (document.visibilityState === 'hidden') commitLatest.current()
+      if (document.visibilityState === 'hidden') latest.current.commit()
     }
     function warn(event: BeforeUnloadEvent) {
-      if (!dirty && !saving.current) return
-      commitLatest.current()
+      if (!dirty && !live.current.saving) return
+      latest.current.commit()
       event.preventDefault()
     }
     document.addEventListener('visibilitychange', saveWhenHidden)
@@ -64,7 +101,7 @@ export function useAutosaveText(
     }
   }, [edited, dirty])
 
-  useEffect(() => () => commitLatest.current(), [])
+  useEffect(() => () => latest.current.commit(), [])
 
   return { draft: edited ?? value, setDraft, dirty, refused: refused !== null && dirty, commit, reset }
 }

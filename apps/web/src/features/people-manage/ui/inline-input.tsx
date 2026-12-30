@@ -26,8 +26,9 @@ export function InlineInput({
         {...props}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={async () => {
-          if (!draft.trim() || !(await commit())) reset()
+        onBlur={async ({ currentTarget: input }) => {
+          if (!draft.trim()) return reset()
+          if (!(await commit()) && input.value === draft) reset()
         }}
         onKeyDown={(e) => {
           const input = e.currentTarget

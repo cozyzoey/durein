@@ -693,16 +693,15 @@ test('휴대폰에서 의견 상태를 같은 자리에서 두 번 눌러도 되
   await page.evaluate(({ x, y }) => {
     addEventListener(
       'click',
-      () => {
-        const started = performance.now()
+      ({ timeStamp }) => {
         const again = () => {
           const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-action]')
-          if (target) {
-            document.body.dataset.secondTap = String(performance.now() - started < 450)
-            target.dispatchEvent(
-              new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }),
-            )
-          } else requestAnimationFrame(again)
+          if (!target) return requestAnimationFrame(again)
+          const options = { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }
+          const second = new MouseEvent('click', options)
+          Object.defineProperty(second, 'timeStamp', { value: timeStamp + 300 })
+          target.dispatchEvent(second)
+          document.body.dataset.secondTap = 'done'
         }
         requestAnimationFrame(again)
       },
@@ -710,7 +709,7 @@ test('휴대폰에서 의견 상태를 같은 자리에서 두 번 눌러도 되
     )
   }, spot)
   await page.mouse.click(spot.x, spot.y)
-  await expect(page.locator('body')).toHaveAttribute('data-second-tap', 'true')
+  await expect(page.locator('body')).toHaveAttribute('data-second-tap', 'done')
   await expect(state).toHaveText('상태 저장됨')
   await expect(done).toBeChecked()
   expect(savedOpinion(content).status).toBe('done')

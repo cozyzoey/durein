@@ -1,5 +1,6 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, useLocation } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { useRef } from 'react'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
@@ -14,6 +15,7 @@ import { pageHead } from '@durein/platform/head'
 import { ModeToggle } from '@durein/ui/mode-toggle'
 import { PageHeader } from '@durein/ui/page-header'
 import { HistoryButton, HistorySheet } from '@/widgets/change-timeline/ui/history-sheet'
+import { readLeftDate } from '@/widgets/duty-grid/lib/visible-date'
 import { BoardTitle, DutyGrid, useVisibleYear } from '@/widgets/duty-grid/ui/duty-grid'
 import {
   type RosterPanel,
@@ -61,6 +63,12 @@ function RosterEditPage() {
   const { redo } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [year, setYear] = useVisibleYear(data.columns, data.today)
+  const scroller = useRef<HTMLDivElement>(null)
+  const startDate = useLocation({ select: ({ state }) => state.rosterDate })
+
+  function getState() {
+    return { rosterDate: scroller.current ? readLeftDate(scroller.current) : undefined }
+  }
 
   function setPanel(panel: RosterPanel | undefined) {
     void navigate({ search: (prev) => ({ ...prev, panel, redo: undefined }), resetScroll: false })
@@ -70,16 +78,24 @@ function RosterEditPage() {
     <main className="flex min-h-0 w-full flex-1 flex-col md:h-dvh md:flex-none">
       <PageHeader
         title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
-        className="max-w-none flex-nowrap gap-x-1 md:gap-x-2 md:px-6"
+        className="max-w-none flex-nowrap gap-x-1 md:gap-x-2 md:px-6 lg:px-6"
         actions={
           <>
             <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
-            <ModeToggle editing href={`/roster/${data.boardId}`} />
+            <ModeToggle editing href={`/roster/${data.boardId}`} getState={getState} />
           </>
         }
       />
       {data.notice && <RosterNoticeBanner board={data.boardId} notice={data.notice} />}
-      <DutyGrid key={data.boardId} {...data} canEdit onOpenPanel={setPanel} onYearChange={setYear} />
+      <DutyGrid
+        key={data.boardId}
+        {...data}
+        canEdit
+        scroller={scroller}
+        startDate={startDate}
+        onOpenPanel={setPanel}
+        onYearChange={setYear}
+      />
       <RosterPanelDialog board={data.boardId} data={panelData} redo={!!redo} onClose={() => setPanel(undefined)} />
     </main>
   )

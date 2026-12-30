@@ -78,10 +78,13 @@ function RosterEditPage() {
     <main className="flex min-h-0 w-full flex-1 flex-col md:h-dvh md:flex-none">
       <PageHeader
         title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
-        className="max-w-none flex-nowrap gap-x-1 md:gap-x-2 md:px-6 lg:px-6"
+        className="max-w-none gap-x-1 min-[320px]:flex-nowrap md:gap-x-2 md:px-6 lg:px-6"
         actions={
           <>
-            <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
+            <HistorySheet
+              board={data.boardId}
+              trigger={<HistoryButton className="max-lg:order-last max-lg:w-11 max-lg:px-0 max-lg:[&>span]:sr-only" />}
+            />
             <ModeToggle editing href={`/roster/${data.boardId}`} getState={getState} />
           </>
         }

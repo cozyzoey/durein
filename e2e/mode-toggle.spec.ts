@@ -74,6 +74,20 @@ for (const { name, use } of SIZES) {
       })
     }
 
+    test('응답이 빨라도 같은 자리를 연달아 두 번 누르면 편집 화면에 머문다', async ({ page }) => {
+      await logInAs(page, { role: 'admin' })
+      await page.goto('/roster/serving')
+      await waitForReact(toggle(page, '편집'))
+      const box = await toggle(page, '편집').boundingBox()
+      const center = { x: (box?.x ?? NaN) + (box?.width ?? NaN) / 2, y: (box?.y ?? NaN) + (box?.height ?? NaN) / 2 }
+      await page.mouse.dblclick(center.x, center.y, { delay: 100 })
+      await expect(toggle(page, '완료')).toBeVisible()
+      await page.waitForTimeout(1_000)
+      await expect(toggle(page, '완료')).toBeVisible()
+      expect(await toggle(page, '완료').boundingBox()).toEqual(box)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
+
     test('응답이 느려도 누르는 즉시 진행 표시가 나오고, 두 번 눌러도 한 번만 옮겨 간다', async ({ page }) => {
       await logInAs(page, { role: 'admin' })
       await page.goto('/roster/serving')
@@ -136,6 +150,18 @@ test.describe('휴대폰', () => {
     await expect(toggle(page, '편집')).toBeVisible()
     await expect(dateHeader(page, week(26))).toHaveCount(0)
     await expect(dateHeader(page, week(24))).toBeInViewport({ ratio: 0.9 })
+  })
+
+  test('편집 기간 26주를 넘은 날짜를 보다가 편집을 눌러도 그 날짜가 왼쪽에 남는다', async ({ page }) => {
+    const [seen, ...after] = [30, 31, 32, 33, 34].map(week)
+    addWeeks([seen, ...after].map((date) => ({ date, status: 'published' as const, person: '교인 3' })))
+    await logInAs(page, { role: 'admin' })
+    await page.goto('/roster/serving')
+    await waitForReact(toggle(page, '편집'))
+    await scrollTo(page, seen)
+    await toggle(page, '편집').click()
+    await expect(toggle(page, '완료')).toBeVisible()
+    await expect.poll(() => gapFromLeft(page, seen)).toBeLessThanOrEqual(1)
   })
 
   test('키보드로 편집을 누르면 초점이 완료에, 완료를 누르면 편집에 있다', async ({ page }) => {

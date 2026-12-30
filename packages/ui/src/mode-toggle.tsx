@@ -10,6 +10,9 @@ declare module '@tanstack/react-router' {
   }
 }
 
+const DOUBLE_TAP_MS = 500
+let lastToggle = -DOUBLE_TAP_MS
+
 export function ModeToggle({
   editing,
   href,
@@ -31,6 +34,8 @@ export function ModeToggle({
   }, [router])
 
   async function toggle(event: MouseEvent) {
+    if (event.timeStamp - lastToggle < DOUBLE_TAP_MS) return
+    lastToggle = event.timeStamp
     const byKeyboard = event.detail === 0
     setPending(true)
     router.clearCache({ filter: ({ pathname }) => pathname.replace(/\/$/, '') === href })

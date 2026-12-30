@@ -68,6 +68,7 @@ for (const { name, use } of SIZES) {
         await expect.poll(() => gapFromLeft(page, SEEN)).toBeLessThanOrEqual(1)
 
         await scrollTo(page, SEEN_NEXT)
+        await page.waitForTimeout(500)
         await toggle(page, '완료').click()
         await expect(toggle(page, '편집')).toBeVisible()
         await expect.poll(() => gapFromLeft(page, SEEN_NEXT)).toBeLessThanOrEqual(1)
@@ -162,6 +163,25 @@ test.describe('휴대폰', () => {
     await toggle(page, '편집').click()
     await expect(toggle(page, '완료')).toBeVisible()
     await expect.poll(() => gapFromLeft(page, seen)).toBeLessThanOrEqual(1)
+  })
+
+  test('26주 뒤의 마지막 배정을 비워도 그 날짜 열이 남아 다시 넣을 수 있다', async ({ page }) => {
+    const last = week(30)
+    addWeeks([{ date: last, status: 'published', person: '교인 3' }])
+    await logInAs(page, { role: 'admin' })
+    await page.goto('/roster/serving/edit')
+    await waitForReact(page.getByRole('table'))
+    const cell = (await firstRoleCell(page, last)).getByRole('button')
+    await cell.click()
+    await page.getByRole('dialog').getByRole('button', { name: '칸 비우기' }).click()
+    await expect(cell).toHaveText('')
+    await page.reload()
+    await expect(dateHeader(page, last)).toHaveCount(1)
+    await waitForReact(cell)
+    await cell.click()
+    await page.getByRole('dialog').getByLabel('담당', { exact: true }).fill('교인 4')
+    await page.getByRole('dialog').getByRole('button', { name: '저장', exact: true }).click()
+    await expect(cell).toHaveText('교인 4')
   })
 
   test('키보드로 편집을 누르면 초점이 완료에, 완료를 누르면 편집에 있다', async ({ page }) => {

@@ -34,9 +34,9 @@ export function ModeToggle({
   }, [router])
 
   async function toggle(event: MouseEvent) {
-    if (event.timeStamp - lastToggle < DOUBLE_TAP_MS) return
-    lastToggle = event.timeStamp
     const byKeyboard = event.detail === 0
+    if (!byKeyboard && event.timeStamp - lastToggle < DOUBLE_TAP_MS) return
+    lastToggle = event.timeStamp
     setPending(true)
     router.clearCache({ filter: ({ pathname }) => pathname.replace(/\/$/, '') === href })
     try {
@@ -51,6 +51,7 @@ export function ModeToggle({
       ref={button}
       variant={editing ? 'default' : 'secondary'}
       pending={pending}
+      onKeyDown={(event) => event.repeat && event.preventDefault()}
       onClick={(event) => void toggle(event)}
       className="press h-11 gap-1.5 rounded-xl text-base font-semibold has-[>svg]:px-3.5 max-[359px]:w-11 max-[359px]:has-[>svg]:px-0 md:h-12 md:gap-2 md:text-[17px] md:has-[>svg]:px-4 md:[&_svg:not([class*='size-'])]:size-5"
     >

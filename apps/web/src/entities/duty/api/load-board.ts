@@ -14,14 +14,14 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
   const roles = await listRoles(supabase, board)
   const range = boardRange(today, 52, Math.max(0, ...roles.map((r) => r.day_offset)))
   const roleIds = roles.map((r) => r.id)
-  const [allDates, assignments, changed, candidates] = await Promise.all([
+  const [dates, assignments, changed, candidates] = await Promise.all([
     listDates(supabase, board, range.from, range.to),
     listAssignments(supabase, roleIds, range.from, range.to),
     listChangedCells(supabase, board, range.from, range.to),
     mode === 'edit' ? listCandidateNames(supabase, roleIds, today) : Promise.resolve([]),
   ])
-  const to = mode === 'read' ? range.to : lastDate([boardRange(today, 26).to, ...assignedDates(assignments)])
-  const dates = allDates.filter((d) => d.date <= to)
+  const known = [...dates.map((d) => d.date), ...assignedDates(assignments)]
+  const to = mode === 'read' ? range.to : lastDate([boardRange(today, 26).to, ...known])
   const suggestions: Record<string, string[]> = {}
   for (const c of candidates) {
     const name = c.people?.name ?? c.label

@@ -28,3 +28,17 @@ test('편집자가 섬김표 칸의 담당을 저장하면 새로고침해도 �
   await page.reload()
   await expect(cell).toHaveText(newValue)
 })
+
+test('단추, 표의 칸, 메뉴 항목 위에서 커서가 손가락 모양이다', async ({ page }) => {
+  const email = 'cursor@example.com'
+  await logIn(page, email)
+  makeEditor(email)
+
+  await page.goto('/roster/serving/edit')
+  await expect(page.getByRole('cell').getByRole('button').first()).toHaveCSS('cursor', 'pointer')
+  const menuButton = page.getByRole('columnheader').locator('[aria-haspopup=menu]').first()
+  await expect(menuButton).toHaveCSS('cursor', 'pointer')
+  await waitForReact(menuButton)
+  await menuButton.click()
+  await expect(page.getByRole('menuitem').first()).toHaveCSS('cursor', 'pointer')
+})

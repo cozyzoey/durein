@@ -3,34 +3,31 @@ import { useState } from 'react'
 
 import { useRowSaves } from '@/shared/lib/use-row-saves'
 import { AppLink } from '@durein/ui/app-link'
+import { Button } from '@durein/ui/button'
 import { cn } from '@durein/ui/lib/utils'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
 
 import { type Feedback, isOpen, keepFeedbackOrder, orderFeedback, STATUS_LABELS } from '../model/feedback'
 import { FeedbackRow } from './feedback-row'
 
+const CLOSED_STEP = 50
+
 function startFilter(items: Feedback[], status?: string) {
   return { status, ids: new Set(items.filter((item) => item.status === status).map(({ id }) => id)) }
 }
 
-export function FeedbackList({
-  items,
-  closedLimit,
-  status,
-}: {
-  items: Feedback[]
-  closedLimit: number | null
-  status?: string
-}) {
+export function FeedbackList({ items, status }: { items: Feedback[]; status?: string }) {
   const ready = useHydrated()
   const { saves, save } = useRowSaves({ latestNoticeOnly: true })
   const [order, setOrder] = useState(() => orderFeedback(items))
   const [filter, setFilter] = useState(() => startFilter(items, status))
+  const [closedShown, setClosedShown] = useState(CLOSED_STEP)
   const kept = keepFeedbackOrder(order, items)
   if (kept !== order) setOrder(kept)
   if (filter.status !== status) {
     setFilter(startFilter(items, status))
     setOrder(orderFeedback(items))
+    setClosedShown(CLOSED_STEP)
   }
 
   const byId = new Map(items.map((item) => [item.id, item]))
@@ -56,7 +53,7 @@ export function FeedbackList({
   ]
 
   return (
-    <main className="w-full pb-10">
+    <main className="w-full pb-10 max-md:[&_:is(a,button,input,select,textarea)]:scroll-mb-28">
       <PageHeader
         title="받은 의견"
         description={<span className="break-keep">상태는 누르면, 메모와 태그는 칸 밖을 누르면 저장돼요.</span>}
@@ -89,7 +86,7 @@ export function FeedbackList({
                       : `${title} ${count}개${movedCount > 0 ? ` · ${moved} ${movedCount}개` : ''}`}
                   </h2>
                   <ul>
-                    {ids.map((id) => (
+                    {(open ? ids : ids.slice(0, closedShown)).map((id) => (
                       <FeedbackRow
                         key={id}
                         item={byId.get(id)!}
@@ -98,8 +95,15 @@ export function FeedbackList({
                       />
                     ))}
                   </ul>
-                  {!open && closedLimit !== null && (
-                    <p className="text-muted-foreground pt-3 text-base">처리한 의견은 최근 {closedLimit}개만 보여요.</p>
+                  {!open && ids.length > closedShown && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3 h-11 text-base"
+                      onClick={() => setClosedShown(closedShown + CLOSED_STEP)}
+                    >
+                      이전 의견 더 보기 ({ids.length - closedShown}개 남음)
+                    </Button>
                   )}
                 </section>
               ),

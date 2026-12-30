@@ -2,6 +2,7 @@ import '@tanstack/react-start/server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { describePerson } from '../model/person'
 import { unitTree } from '../model/unit-tree'
 import { activeOn, currentName, type UnitKind, type UnitName } from '../model/unit'
 
@@ -54,13 +55,15 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
         .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })),
     }),
   )
+  const joined = new Map(rows.map((unit) => [unit.id, new Set(unit.members.map((member) => member.personId))]))
   return {
     today,
     units: unitTree(rows).map(({ unit }) => unit),
     people: (people.data as { id: string; name: string; title: string | null }[]).map((p) => ({
       key: p.id,
       name: p.name,
-      hint: p.title ?? undefined,
+      hint:
+        describePerson({ title: p.title, units: rows.filter((unit) => joined.get(unit.id)?.has(p.id)) }) || undefined,
     })),
   }
 }

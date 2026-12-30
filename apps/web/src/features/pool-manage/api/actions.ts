@@ -91,14 +91,14 @@ export const endCandidate = createServerFn({ method: 'POST' })
     const today = seoulToday()
     const { data: row, error: readError } = await supabase
       .from('duty_role_candidates')
-      .select(CANDIDATE_COLUMNS)
+      .select(`${CANDIDATE_COLUMNS}, candidate_absences(id)`)
       .eq('id', id)
       .maybeSingle()
     if (readError) return { ok: false, message: '빼지 못했어요.' }
     if (!row || (row.valid_to && row.valid_to < today)) return { ok: false, message: '이미 빠져 있어요.' }
     const candidates = supabase.from('duty_role_candidates')
     const { error } =
-      row.valid_from >= today
+      row.valid_from >= today && row.candidate_absences.length === 0
         ? await candidates.delete().eq('id', id)
         : await candidates.update({ valid_to: addDays(today, -1) }).eq('id', id)
     return error

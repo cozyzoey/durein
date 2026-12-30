@@ -5,6 +5,7 @@ import {
   errorToast,
   expect,
   expectEasyToTap,
+  expectFocusAboveMenu,
   logInAs,
   PHONE,
   readJson,
@@ -66,7 +67,10 @@ async function open(page: Page, path: string) {
 }
 
 async function undo(page: Page) {
-  await successToast(page).getByRole('button', { name: '되돌리기', exact: true }).click()
+  await successToast(page)
+    .and(page.locator('[data-removed="false"]'))
+    .getByRole('button', { name: '되돌리기', exact: true })
+    .click()
 }
 
 for (const { name: size, use } of SIZES) {
@@ -199,3 +203,87 @@ test('그사이 다른 사람이 바꾼 이름은 덮어쓰지 않고 지금 값
   await expect(rowOf(page, changed).row.getByRole('textbox', { name: `${changed} 이름` })).toHaveValue(changed)
   expect(runSql(`select count(*) from public.people where name = '덮어쓸 이름';`)).toBe('0')
 })
+
+test('이름을 저장하는 중에 원래 이름으로 다시 고치면 마지막에 쓴 이름이 남는다', async ({ page }) => {
+  const name = addPerson()
+  await open(page, `/people?q=${name}`)
+  const { row, state } = rowOf(page, name)
+  const input = row.getByRole('textbox')
+  const names: string[] = []
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/_serverFn/**', async (route) => {
+    const body = route.request().postData() ?? ''
+    if (route.request().method() === 'POST') names.push(body)
+    if (names.length === 1) await held
+    await route.fallback()
+  })
+  const box = await input.elementHandle()
+  await box!.fill(`${name}바뀜`)
+  await box!.press('Enter')
+  await expect(state).toHaveText('이름 저장 중')
+  await box!.fill(name)
+  await box!.press('Enter')
+  release()
+  await expect(state).toHaveText('이름 저장됨')
+  await expect.poll(() => names.length).toBe(2)
+  await expect(rowOf(page, name).state).toHaveText('이름 저장됨')
+  expect(runSql(`select count(*) from public.people where name = :'name';`, { name })).toBe('1')
+})
+
+test('팀 이름을 고치고 되돌려도 지난 이름과 예약된 이름이 남는다', async ({ page }) => {
+  const word = newName('기록조')
+  const unit = runSql(`insert into public.units (kind) values ('team') returning id;`)
+  runSql(
+    `insert into public.unit_names (unit_id, name, valid_from)
+      values (:'unit', :'word' || '옛', '1900-01-01'), (:'unit', :'word', '2020-01-01'), (:'unit', :'word' || '새', '2999-01-01');`,
+    { unit, word },
+  )
+  const saved = () =>
+    readJson<{ name: string }>(`select name from public.unit_names where unit_id = :'unit' order by valid_from`, {
+      unit,
+    }).map(({ name }) => name)
+  await open(page, '/people/units')
+  const input = rowOf(page, word).row.getByRole('textbox', { name: `${word} 이름`, exact: true })
+  await input.fill(`${word}고침`)
+  await input.press('Enter')
+  await expect.poll(saved).toEqual([`${word}옛`, `${word}고침`, `${word}새`])
+  await undo(page)
+  await expect.poll(saved).toEqual([`${word}옛`, word, `${word}새`])
+})
+
+test('오늘 받은 역할을 뺐다가 되돌려도 봉사할 수 없는 기간이 남는다', async ({ page }) => {
+  const name = addPerson()
+  runSql(
+    `with added as (
+      insert into public.duty_role_candidates (role_id, person_id, valid_from)
+        select r.id, p.id, (now() at time zone 'Asia/Seoul')::date from public.duty_roles r cross join public.people p
+        where r.name = '기도인도' and r.group_name = '금요심야' and p.name = :'name' returning id)
+      insert into public.candidate_absences (candidate_id, date_from, date_to, note)
+        select id, '2999-01-01', '2999-02-01', :'name' from added;`,
+    { name },
+  )
+  await open(page, `/people?q=${name}`)
+  const chip = rowOf(page, name).button(`${name} 금요심야 기도인도 역할 빼기`)
+  await chip.click()
+  await expect(chip).toHaveCount(0)
+  expect(savedDuties(name)).toEqual([])
+  await undo(page)
+  await expect(chip).toBeVisible()
+  expect(savedDuties(name)).toEqual(['금요심야 기도인도'])
+  expect(runSql(`select count(*) from public.candidate_absences where note = :'name';`, { name })).toBe('1')
+})
+
+for (const { size, path, stops } of [
+  { size: PHONE.viewport, path: '/people', stops: 60 },
+  { size: { width: 195, height: 422 }, path: '/people', stops: 40 },
+  { size: PHONE.viewport, path: '/people/units', stops: 60 },
+]) {
+  test(`${size.width}px ${path}에서 탭 키로 옮겨 간 칸을 하단 메뉴가 가리지 않는다`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page, path)
+    const add = page.getByRole('button', { name: '사람 추가', exact: true })
+    if (await add.isVisible()) await add.click()
+    await expectFocusAboveMenu(page, stops)
+  })
+}

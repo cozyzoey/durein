@@ -176,19 +176,22 @@ function UnitRow({
   const taken = new Set(members.map((member) => member.personId))
 
   function rename(next: string) {
-    function change(to: string, done: string): Change {
+    function change(seen: string, to: string, done: string): Change {
       return {
         key: 'name',
         cell: '이름',
-        save: () => renameUnit({ data: toFormData({ unit_id: id, name: to }) }),
+        save: (undoing) =>
+          renameUnit({ data: toFormData({ unit_id: id, name: to, seen, name_id: undoing?.undoData ?? '' }) }),
         done,
         unsure: SAVE_UNSURE,
       }
     }
-    return onSave({
-      ...change(next, `이름을 바꿨어요: ${name} → ${next}`),
-      undo: change(name, `이름을 되돌렸어요: ${name}`),
-    })
+    return send('name', name, next, (seen) =>
+      onSave({
+        ...change(seen, next, `이름을 바꿨어요: ${seen} → ${next}`),
+        undo: change(next, seen, `이름을 되돌렸어요: ${seen}`),
+      }),
+    )
   }
 
   function move(next: string) {

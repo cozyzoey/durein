@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useBlocker } from '@tanstack/react-router'
+import { type FocusEvent, useState } from 'react'
 
 import { activeHref, NAV_ITEMS } from '@/shared/config/nav'
 import { useAutosaveText } from '@/shared/lib/use-autosave-text'
@@ -27,6 +28,10 @@ function pageName(url: string | null) {
 function shorten(content: string) {
   const line = content.trim().replace(/\s+/g, ' ')
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH)}…` : line
+}
+
+function showWhole({ currentTarget }: FocusEvent<HTMLElement>) {
+  currentTarget.scrollIntoView({ block: 'nearest' })
 }
 
 export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: SaveState; onSave: SaveChange }) {
@@ -71,7 +76,16 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
   const tagsField = useAutosaveText(tags, (next) => saveText('tags', '태그', tags, joinTags(splitTags(next))))
   const unsaved = noteField.dirty ? '메모' : tagsField.dirty ? '태그' : null
   const shownState = unsaved && (!state || state.step === 'saved') ? { cell: unsaved, step: 'editing' as const } : state
-  const failed = state?.step === 'failed' || state?.step === 'unsure'
+  const refused = [
+    { label: '메모', saved: note, field: noteField },
+    { label: '태그', saved: tags, field: tagsField },
+  ].filter(({ field }) => field.refused)
+
+  useBlocker({
+    disabled: refused.length === 0,
+    enableBeforeUnload: false,
+    shouldBlockFn: () => !window.confirm(`저장하지 못한 ${refused[0].label}가 있어요. 버리고 나갈까요?`),
+  })
 
   return (
     <li className="grid gap-x-8 gap-y-2 border-b py-3 lg:grid-cols-[minmax(0,1fr)_27rem]">
@@ -109,6 +123,7 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
           <Textarea
             value={noteField.draft}
             onChange={(event) => noteField.setDraft(event.target.value)}
+            onFocus={showWhole}
             onBlur={() => void noteField.commit()}
             placeholder="메모"
             aria-label="메모"
@@ -118,6 +133,7 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
           <Textarea
             value={tagsField.draft}
             onChange={(event) => tagsField.setDraft(event.target.value.replaceAll('\n', ''))}
+            onFocus={showWhole}
             onBlur={() => void tagsField.commit()}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur()
@@ -128,19 +144,26 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
             className="min-h-11 resize-none text-base md:text-base"
           />
         </div>
-        {failed && unsaved && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 self-start text-base"
-            onClick={() => {
-              void noteField.commit()
-              void tagsField.commit()
-            }}
-          >
-            {unsaved} 다시 저장
-          </Button>
-        )}
+        {refused.map(({ label, saved, field }) => (
+          <div key={label} role="group" aria-label={`저장하지 못한 ${label}`} className="flex flex-col gap-2">
+            <p className="text-base [overflow-wrap:anywhere] whitespace-pre-wrap">
+              지금 저장된 {label}: {saved || '없음'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 text-base"
+                onClick={() => void field.commit({ again: true })}
+              >
+                {label} 다시 저장
+              </Button>
+              <Button type="button" variant="ghost" className="h-11 text-base" onClick={() => field.reset()}>
+                내가 쓴 {label} 버리기
+              </Button>
+            </div>
+          </div>
+        ))}
       </div>
     </li>
   )

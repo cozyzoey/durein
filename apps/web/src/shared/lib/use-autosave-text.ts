@@ -2,24 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 
 export function useAutosaveText(value: string, onSave: (next: string) => Promise<boolean>) {
   const [edited, setEdited] = useState<string | null>(null)
-  const saving = useRef<string | null>(null)
+  const [refused, setRefused] = useState<{ text: string; value: string } | null>(null)
+  const saving = useRef<{ text: string } | null>(null)
   const commitLatest = useRef(() => {})
   const dirty = edited !== null && edited !== value
 
   function reset(sent = edited) {
+    setRefused(null)
     setEdited((current) => (current === sent ? null : current))
   }
 
-  async function commit() {
-    if (edited === null || saving.current === edited) return true
-    if (!dirty) {
+  async function commit({ again = false } = {}) {
+    if (edited === null || saving.current?.text === edited) return true
+    if (!saving.current && !dirty) {
       reset()
       return true
     }
-    saving.current = edited
+    if (refused && !again && (refused.text === edited || refused.value !== value)) return false
+    const mine = { text: edited }
+    saving.current = mine
     const ok = await onSave(edited)
-    if (saving.current === edited) saving.current = null
-    if (ok) reset()
+    const latest = saving.current === mine
+    if (latest) saving.current = null
+    if (!ok) setRefused({ text: mine.text, value })
+    else if (latest) reset(mine.text)
     return ok
   }
 
@@ -28,11 +34,12 @@ export function useAutosaveText(value: string, onSave: (next: string) => Promise
   })
 
   useEffect(() => {
-    if (!dirty) return
+    if (edited === null) return
     function saveWhenHidden() {
       if (document.visibilityState === 'hidden') commitLatest.current()
     }
     function warn(event: BeforeUnloadEvent) {
+      if (!dirty && !saving.current) return
       commitLatest.current()
       event.preventDefault()
     }
@@ -42,9 +49,9 @@ export function useAutosaveText(value: string, onSave: (next: string) => Promise
       document.removeEventListener('visibilitychange', saveWhenHidden)
       window.removeEventListener('beforeunload', warn)
     }
-  }, [dirty])
+  }, [edited, dirty])
 
   useEffect(() => () => commitLatest.current(), [])
 
-  return { draft: edited ?? value, setDraft: setEdited, dirty, commit, reset }
+  return { draft: edited ?? value, setDraft: setEdited, dirty, refused: refused !== null && dirty, commit, reset }
 }

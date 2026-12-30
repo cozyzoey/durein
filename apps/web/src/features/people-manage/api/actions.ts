@@ -5,8 +5,8 @@ import { seoulToday } from '@durein/platform/dates'
 import { formData as asFormData } from '@durein/platform/form-data'
 import { requireEditor } from '@durein/platform/viewer.server'
 
-import { SAVE_UNSURE } from '../model/save-unsure'
 import { isTitle } from '../model/titles'
+import { nameOn } from '../model/unit'
 
 const SINCE_ALWAYS = '1900-01-01'
 const CHANGED_BY_OTHER = '그사이 값이 바뀌어 저장하지 않았어요. 지금 값을 확인해 주세요.'
@@ -121,17 +121,20 @@ export const renameUnit = createServerFn({ method: 'POST' })
     const { supabase } = await requireEditor()
     const unitId = text(formData, 'unit_id', 40)
     const name = text(formData, 'name', 30)
+    const undoingId = text(formData, 'name_id', 40)
     if (!unitId || !name) return fail('새 이름을 입력해 주세요.')
-    const { error } = await supabase
-      .from('unit_names')
-      .upsert({ unit_id: unitId, name, valid_from: SINCE_ALWAYS }, { onConflict: 'unit_id,valid_from' })
+    const unitNames = supabase.from('unit_names')
+    const { data: names, error: readError } = await unitNames.select('id, name, valid_from').eq('unit_id', unitId)
+    if (readError) return fail('이름을 바꾸지 못했어요.')
+    const target = undoingId ? names.find(({ id }) => id === undoingId) : nameOn(names, seoulToday())
+    if (!target && !undoingId) {
+      const added = await unitNames.insert({ unit_id: unitId, name, valid_from: SINCE_ALWAYS }).select('id').single()
+      return added.error ? fail('이름을 바꾸지 못했어요.') : done(added.data.id)
+    }
+    if (target?.name !== formData.get('seen')) return fail(CHANGED_BY_OTHER)
+    const { data, error } = await unitNames.update({ name }).eq('id', target.id).eq('name', target.name).select('id')
     if (error) return fail('이름을 바꾸지 못했어요.')
-    const { error: oldError } = await supabase
-      .from('unit_names')
-      .delete()
-      .eq('unit_id', unitId)
-      .neq('valid_from', SINCE_ALWAYS)
-    return oldError ? fail(SAVE_UNSURE) : done()
+    return data.length > 0 ? done(target.id) : fail(CHANGED_BY_OTHER)
   })
 
 export const deleteUnit = createServerFn({ method: 'POST' })

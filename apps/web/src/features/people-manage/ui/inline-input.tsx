@@ -16,7 +16,7 @@ export function InlineInput({
 }) {
   const { draft, setDraft, commit, reset } = useAutosaveText(value, async (text) => {
     const next = text.trim()
-    return !next || next === value || onSave(next)
+    return !next || onSave(next)
   })
 
   return (

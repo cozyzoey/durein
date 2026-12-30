@@ -1,31 +1,30 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { CLOSED_STATUSES, type Feedback, OPEN_STATUSES, STATUS_LABELS } from '@/features/admin/model/feedback'
+import { type Feedback, STATUS_LABELS } from '@/features/admin/model/feedback'
 import { FeedbackList } from '@/features/admin/ui/feedback-list'
 import { pageHead } from '@durein/platform/head'
 import { guardPage } from '@durein/platform/viewer.server'
 
 const COLUMNS = 'id, content, page_url, status, tags, admin_note, created_at, user_id'
-const CLOSED_LIMIT = 200
+const PAGE_SIZE = 1000
 
 const loadFeedback = createServerFn().handler(async () => {
   const { supabase } = await guardPage('/settings/feedback', 'admin')
-  const newestFirst = { ascending: false }
-  const [open, closed] = await Promise.all([
-    supabase.from('feedback').select(COLUMNS).in('status', OPEN_STATUSES).order('created_at', newestFirst),
-    supabase
+  const items: Feedback[] = []
+  let page: Feedback[]
+  do {
+    const { data, error } = await supabase
       .from('feedback')
       .select(COLUMNS)
-      .in('status', CLOSED_STATUSES)
-      .order('created_at', newestFirst)
-      .limit(CLOSED_LIMIT + 1),
-  ])
-  if (open.error || closed.error) throw new Error('의견을 불러오지 못했어요.')
-  return {
-    items: [...open.data, ...closed.data.slice(0, CLOSED_LIMIT)] as Feedback[],
-    closedLimit: closed.data.length > CLOSED_LIMIT ? CLOSED_LIMIT : null,
-  }
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(items.length, items.length + PAGE_SIZE - 1)
+    if (error) throw new Error('의견을 불러오지 못했어요.')
+    page = data
+    items.push(...page)
+  } while (page.length === PAGE_SIZE)
+  return [...new Map(items.map((item) => [item.id, item])).values()]
 })
 
 export const Route = createFileRoute('/_app/settings/feedback')({
@@ -38,5 +37,5 @@ export const Route = createFileRoute('/_app/settings/feedback')({
 
 function FeedbackPage() {
   const { status } = Route.useSearch()
-  return <FeedbackList {...Route.useLoaderData()} status={status} />
+  return <FeedbackList items={Route.useLoaderData()} status={status} />
 }

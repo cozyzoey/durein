@@ -3,8 +3,10 @@ import type { Page } from '@playwright/test'
 import {
   errorToast,
   expect,
+  expectFocusAboveMenu,
   logInAs,
   newEmail,
+  PHONE,
   readJson,
   runSql,
   SIZES,
@@ -597,3 +599,85 @@ for (const { reason, disconnect } of FAILURES) {
     await expect(form.retry).toBeEnabled()
   })
 }
+
+test('그사이 다른 사람이 바꾼 메모는 화면을 떠나도 덮어쓰지 않고, 지금 값을 보고 다시 저장할 수 있다', async ({
+  page,
+}) => {
+  const content = addOpinion({ note: '처음 메모' })
+  await openOpinions(page)
+  const form = opinionForm(page, content)
+  runSql(`update public.feedback set admin_note = '다른 사람 메모' where content = :'content';`, { content })
+  await form.note.fill('내 메모')
+  await form.note.blur()
+  await expect(form.row.getByText('지금 저장된 메모: 다른 사람 메모')).toBeVisible()
+  const questions: string[] = []
+  page.once('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void dialog.dismiss()
+  })
+  await page.getByRole('link', { name: '섬김표', exact: true }).click()
+  await expect.poll(() => questions.length).toBe(1)
+  await expect(form.note).toHaveValue('내 메모')
+  expect(savedOpinion(content).admin_note).toBe('다른 사람 메모')
+
+  await form.retry.click()
+  await expect(form.state).toHaveText('메모 저장됨')
+  expect(savedOpinion(content).admin_note).toBe('내 메모')
+
+  runSql(`update public.feedback set admin_note = '또 바뀐 메모' where content = :'content';`, { content })
+  await form.note.fill('버릴 메모')
+  await form.note.blur()
+  await expect(form.retry).toBeVisible()
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('link', { name: '섬김표', exact: true }).click()
+  await expect(page).toHaveURL(/roster/)
+  expect(savedOpinion(content).admin_note).toBe('또 바뀐 메모')
+})
+
+test('두 사람이 같은 메모를 동시에 저장하면 한 사람만 저장되고 다른 사람은 알게 된다', async ({ page, context }) => {
+  const content = addOpinion()
+  await openOpinions(page)
+  const other = await context.newPage()
+  await openOpinions(other)
+  const forms = [opinionForm(page, content), opinionForm(other, content)]
+  await forms[0].note.fill('첫째 메모')
+  await forms[1].note.fill('둘째 메모')
+  await Promise.all(forms.map((form) => form.note.blur()))
+  await expect(forms[0].state).toHaveText(/메모 저장(됨| 안 됨)/)
+  await expect(forms[1].state).toHaveText(/메모 저장(됨| 안 됨)/)
+  const states = await Promise.all(forms.map((form) => form.state.innerText()))
+  expect(states.map((state) => state.trim()).sort()).toEqual(['메모 저장 안 됨', '메모 저장됨'])
+  const winner = states[0].includes('안 됨') ? '둘째 메모' : '첫째 메모'
+  expect(savedOpinion(content).admin_note).toBe(winner)
+})
+
+test('처리한 의견이 200개를 넘어도 오래된 보류 의견을 찾을 수 있다', async ({ page }) => {
+  const old = addOpinion({ status: 'hold' })
+  runSql(`update public.feedback set created_at = '2001-01-01' where content = :'old';`, { old })
+  const many = `많은 의견 ${Date.now()}`
+  runSql(
+    `insert into public.feedback (content, status) select :'many' || ' ' || n, 'done' from generate_series(1, 205) n;`,
+    { many },
+  )
+  try {
+    await openOpinions(page, '?status=hold')
+    const { row } = opinionForm(page, old)
+    const more = page.getByRole('button', { name: /^이전 의견 더 보기/ })
+    while (await more.isVisible()) await more.click()
+    await expect(row).toBeVisible()
+    await page.getByRole('navigation', { name: '상태로 골라 보기' }).getByRole('link', { name: /^전체/ }).click()
+    await expect(row).toHaveCount(0)
+    await expect(more).toBeVisible()
+    while (await more.isVisible()) await more.click()
+    await expect(row).toBeVisible()
+  } finally {
+    runSql(`delete from public.feedback where content like :'many' || ' %';`, { many })
+  }
+})
+
+test('390px 받은 의견에서 탭 키로 옮겨 간 칸을 하단 메뉴가 가리지 않는다', async ({ page }) => {
+  for (let count = 0; count < 5; count++) addOpinion()
+  await page.setViewportSize(PHONE.viewport)
+  await openOpinions(page)
+  await expectFocusAboveMenu(page, 40)
+})

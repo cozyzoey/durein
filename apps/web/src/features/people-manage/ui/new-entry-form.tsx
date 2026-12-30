@@ -38,7 +38,7 @@ export function NewEntryForm({
     const ok = await onAdd(data)
     setPending(false)
     if (!ok) return
-    setName('')
+    setName((current) => (current.trim() === wanted ? '' : current))
     setAskedName(null)
     input.current?.focus()
   }

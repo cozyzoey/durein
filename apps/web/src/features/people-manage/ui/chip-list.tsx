@@ -39,7 +39,7 @@ export function ChipList({
             type="button"
             variant="ghost"
             size="icon"
-            className="text-muted-foreground size-11 shrink-0 rounded-xl"
+            className="text-muted-foreground size-11 shrink-0 rounded-xl text-base"
             aria-label={item.removeLabel}
             disabled={removing.includes(item.id)}
             onClick={() => void remove(item.id)}

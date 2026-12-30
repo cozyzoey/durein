@@ -20,6 +20,6 @@ export function findPeople(people: Person[], query: string) {
   return term ? people.filter((person) => person.name.includes(term)) : people
 }
 
-export function describePerson({ title, units }: Pick<Person, 'title' | 'units'>) {
+export function describePerson({ title, units }: { title: string | null; units: { name: string }[] }) {
   return [title, ...units.map((unit) => unit.name)].filter(Boolean).join(' · ')
 }

@@ -16,7 +16,7 @@ const TABS = [
 function PeopleLayout() {
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
   return (
-    <main className="flex h-dvh min-h-136 w-full flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+    <main className="flex h-dvh min-h-136 w-full flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:[&_:is(a,button,input,select,textarea)]:scroll-mb-28">
       <PageHeader
         title="사람·팀"
         actions={

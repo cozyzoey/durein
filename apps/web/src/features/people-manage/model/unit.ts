@@ -10,9 +10,13 @@ export function leaderLabel(kind: UnitKind) {
   return kind === 'department' ? '부서장' : '팀장'
 }
 
-export function currentName(names: UnitName[], on: string) {
+export function nameOn<T extends UnitName>(names: T[], on: string) {
   const sorted = [...names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))
-  return (sorted.find((n) => n.valid_from <= on) ?? sorted.at(-1))?.name ?? '이름 없음'
+  return sorted.find((n) => n.valid_from <= on) ?? sorted.at(-1)
+}
+
+export function currentName(names: UnitName[], on: string) {
+  return nameOn(names, on)?.name ?? '이름 없음'
 }
 
 export function activeOn({ valid_from, valid_to }: { valid_from: string; valid_to: string | null }, on: string) {

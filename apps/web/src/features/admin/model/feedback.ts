@@ -2,7 +2,6 @@ export const MAX_TAGS = 10
 export const MAX_NOTE = 2000
 
 export const OPEN_STATUSES = ['new', 'reviewing', 'planned']
-export const CLOSED_STATUSES = ['done', 'hold']
 
 export const STATUS_LABELS: Record<string, string> = {
   new: '새 의견',

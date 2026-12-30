@@ -13,6 +13,7 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.spec.ts',
   forbidOnly: Boolean(process.env.CI),
+  fullyParallel: true,
   workers: 1,
   retries: 0,
   reporter: 'list',

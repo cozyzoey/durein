@@ -354,6 +354,9 @@ function PersonRow({
           )}
           onSave={rename}
         />
+        {person.order && (
+          <span className="text-muted-foreground block pb-1 text-base font-normal xl:px-2.5">{person.order}</span>
+        )}
       </RowName>
       <ChipCell title="소속">
         <ChipList

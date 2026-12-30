@@ -675,6 +675,71 @@ test('처리한 의견이 200개를 넘어도 오래된 보류 의견을 찾을 
   }
 })
 
+test('휴대폰에서 의견 상태를 같은 자리에서 두 번 눌러도 되돌아가지 않고, 되돌리기는 눌린다', async ({ page }) => {
+  for (let count = 0; count < 6; count++) addOpinion()
+  const content = addOpinion()
+  runSql(`update public.feedback set created_at = now() - interval '1 second' where content = :'content';`, { content })
+  await page.setViewportSize(PHONE.viewport)
+  await openOpinions(page)
+  const { state, status } = opinionForm(page, content)
+  const done = status('반영 완료')
+  await done.evaluate((element) => {
+    let area = element.parentElement!
+    while (getComputedStyle(area).overflowY !== 'auto') area = area.parentElement!
+    area.scrollTop += element.getBoundingClientRect().top - 697
+  })
+  const box = (await done.boundingBox())!
+  const spot = { x: box.x + box.width - 10, y: box.y + box.height / 2 }
+  await page.evaluate(({ x, y }) => {
+    addEventListener(
+      'click',
+      ({ timeStamp }) => {
+        const again = () => {
+          const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-action]')
+          if (!target) return requestAnimationFrame(again)
+          const options = { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }
+          const second = new MouseEvent('click', options)
+          Object.defineProperty(second, 'timeStamp', { value: timeStamp + 300 })
+          target.dispatchEvent(second)
+          document.body.dataset.secondTap = 'done'
+        }
+        requestAnimationFrame(again)
+      },
+      { once: true },
+    )
+  }, spot)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(page.locator('body')).toHaveAttribute('data-second-tap', 'done')
+  await expect(state).toHaveText('상태 저장됨')
+  await expect(done).toBeChecked()
+  expect(savedOpinion(content).status).toBe('done')
+  await page.waitForTimeout(500)
+  await undo(page, '상태를 바꿨어요')
+  await expect(status('새 의견')).toBeChecked()
+  expect(savedOpinion(content).status).toBe('new')
+})
+
+for (const { name: size, use } of SIZES) {
+  test.describe(`받은 의견 ${size}`, () => {
+    test.use(use)
+
+    test('목록 안에서 끝까지 스크롤되고, 다른 상태를 고르면 처음부터 보인다', async ({ page }) => {
+      for (let count = 0; count < 12; count++) addOpinion({ status: count % 2 ? 'hold' : 'new' })
+      await openOpinions(page)
+      const filters = page.getByRole('navigation', { name: '상태로 골라 보기' })
+      const more = page.getByRole('button', { name: /^이전 의견 더 보기/ })
+      while (await more.isVisible()) await more.click()
+      await page.getByRole('main').getByRole('listitem').last().getByLabel('메모').click()
+      expect(await page.evaluate(() => scrollY)).toBe(0)
+      await expect(page.getByRole('heading', { name: '받은 의견', exact: true })).toBeInViewport({ ratio: 1 })
+      await filters.getByRole('link', { name: /^보류/ }).click()
+      await expect(page).toHaveURL('/settings/feedback?status=hold')
+      await expect(page.getByRole('heading', { name: /^보류 \d+개$/ })).toBeInViewport({ ratio: 1 })
+      await expect(filters).toBeInViewport({ ratio: 1 })
+    })
+  })
+}
+
 test('390px 받은 의견에서 탭 키로 옮겨 간 칸을 하단 메뉴가 가리지 않는다', async ({ page }) => {
   for (let count = 0; count < 5; count++) addOpinion()
   await page.setViewportSize(PHONE.viewport)

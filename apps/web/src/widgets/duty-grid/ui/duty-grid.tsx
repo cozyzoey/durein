@@ -29,7 +29,7 @@ import {
 import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@durein/platform/dates'
-import { notify } from '@durein/platform/notify'
+import { currentTap, notify } from '@durein/platform/notify'
 import { cn } from '@durein/ui/lib/utils'
 import { Badge } from '@durein/ui/badge'
 import { Button } from '@durein/ui/button'
@@ -243,6 +243,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   async function publishFilled(dates: string[]) {
+    const startedBy = currentTap()
     setSending(true)
     try {
       const result = await (await mutations()).publishFilledDates(boardId, dates, { from, to })
@@ -254,6 +255,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
         void notify('success', `${dates.length}주를 공개했어요.`, {
           label: '되돌리기',
           onClick: () => void undoPublish(dates, result.publishedAt),
+          startedBy,
         })
       } else {
         void notify('error', '그사이 표가 바뀌어 공개하지 않았어요. 날짜를 다시 확인해 주세요.')
@@ -289,12 +291,14 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   }
 
   async function setHidden(date: string, hidden: boolean) {
+    const startedBy = currentTap()
     try {
       await (await mutations()).upsertDate(boardId, date, { skip: hidden })
       if (hidden) {
         void notify('success', `${shortDate(date)} 열을 숨겼어요`, {
           label: '되돌리기',
           onClick: () => void setHidden(date, false),
+          startedBy,
         })
       } else {
         void notify('success', `${shortDate(date)} 열을 다시 보여요`)

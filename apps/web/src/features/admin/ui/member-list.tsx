@@ -46,7 +46,7 @@ export function MemberList({
   })
 
   return (
-    <main className="w-full pb-10">
+    <main className="w-full pb-10 max-md:pb-24">
       <PageHeader
         title="계정과 권한"
         description={

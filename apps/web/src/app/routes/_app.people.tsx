@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 
 import { cn } from '@durein/ui/lib/utils'
 import { AppLink } from '@durein/ui/app-link'
-import { PageBody, PageHeader } from '@durein/ui/page-header'
+import { PAGE_FILL, PageBody, PageHeader } from '@durein/ui/page-header'
 
 export const Route = createFileRoute('/_app/people')({
   component: PeopleLayout,
@@ -16,7 +16,7 @@ const TABS = [
 function PeopleLayout() {
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
   return (
-    <main className="flex h-dvh min-h-136 w-full flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:[&_:is(a,button,input,select,textarea)]:scroll-mb-28">
+    <main className={PAGE_FILL}>
       <PageHeader
         title="사람·팀"
         actions={

@@ -1,5 +1,11 @@
-type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean }
+import type { MouseEvent as ReactMouseEvent } from 'react'
 
+type Tap = { x: number; y: number; at: number }
+
+type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean; startedBy?: Tap }
+
+const DOUBLE_TAP_MS = 500
+const DOUBLE_TAP_PX = 30
 const TYPING = 'input, textarea, [contenteditable="true"]'
 
 function focusAction() {
@@ -7,11 +13,42 @@ function focusAction() {
   document.querySelector<HTMLElement>('[data-sonner-toast][data-front="true"] [data-action]')?.focus()
 }
 
+let lastTap: Tap | undefined
+
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    ({ clientX, clientY, timeStamp }) => {
+      lastTap = { x: clientX, y: clientY, at: timeStamp }
+    },
+    true,
+  )
+}
+
+export function currentTap() {
+  return lastTap
+}
+
+function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent, firstTap: Tap) {
+  const near = Math.hypot(clientX - firstTap.x, clientY - firstTap.y) < DOUBLE_TAP_PX
+  return detail > 0 && near && timeStamp - firstTap.at < DOUBLE_TAP_MS
+}
+
+export function skipSecondTap(startedBy: Tap | undefined, run: () => void) {
+  return (event: ReactMouseEvent) => {
+    if (startedBy && isSecondTap(event.nativeEvent, startedBy)) event.preventDefault()
+    else run()
+  }
+}
+
 export async function notify(kind: 'success' | 'error' | 'warning', message: string, action?: NotifyAction) {
   const { toast } = await import('sonner')
   const id = toast[kind](
     message,
-    action && { action: { label: action.label, onClick: action.onClick }, duration: 10_000 },
+    action && {
+      action: { label: action.label, onClick: skipSecondTap(action.startedBy, action.onClick) },
+      duration: 10_000,
+    },
   )
   if (action && !action.keepFocus) setTimeout(focusAction, 100)
   return id

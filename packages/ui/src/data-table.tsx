@@ -3,8 +3,10 @@ import { type ComponentProps, type RefObject, useEffect, useRef } from 'react'
 import { useAxisLock } from './lib/use-axis-lock'
 import { cn } from './lib/utils'
 
-export const PAGE_TABLE =
-  'min-h-64 flex-1 overscroll-auto border-t max-md:-mx-4 max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+export const PAGE_SCROLL =
+  'min-h-64 flex-1 overscroll-auto max-md:-mx-4 max-md:pb-[calc(11rem+env(safe-area-inset-bottom))]'
+
+export const PAGE_TABLE = `${PAGE_SCROLL} border-t`
 
 export function DataTable({
   ref,

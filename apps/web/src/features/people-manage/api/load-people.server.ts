@@ -7,8 +7,9 @@ import { shortRoleName } from '@/entities/duty/model/grid'
 import { roleActiveOn } from '@/entities/duty/model/types'
 import { listActiveCandidates } from '@/features/pool-manage/api/load-pools.server'
 
-import type { DutyChoice, Person, UnitChoice } from '../model/person'
+import { type DutyChoice, orderNamesakes, type Person, type UnitChoice } from '../model/person'
 import { activeOn, byKindAndName, currentName, type UnitKind, type UnitName } from '../model/unit'
+import { listPeople } from './list-people.server'
 
 type UnitRow = {
   id: string
@@ -19,14 +20,14 @@ type UnitRow = {
 
 export async function loadPeople(supabase: SupabaseClient, today: string) {
   const [people, units, roles] = await Promise.all([
-    supabase.from('people').select('id, name, title, active').order('name').limit(1000),
+    listPeople(supabase),
     supabase
       .from('units')
       .select('id, kind, unit_names(name, valid_from), unit_members(id, person_id, valid_from, valid_to, is_leader)')
       .or(`active_to.is.null,active_to.gte.${today}`),
     listRoles(supabase, 'serving'),
   ])
-  if (people.error || units.error) throw new Error('사람 목록을 불러오지 못했어요.')
+  if (units.error) throw new Error('사람 목록을 불러오지 못했어요.')
 
   const duties: DutyChoice[] = roles
     .filter((role) => roleActiveOn(role, today))
@@ -40,10 +41,14 @@ export async function loadPeople(supabase: SupabaseClient, today: string) {
     today,
   )
 
-  const rows = (people.data as Pick<Person, 'id' | 'name' | 'title' | 'active'>[]).sort((a, b) =>
-    a.name.localeCompare(b.name, 'ko', { numeric: true }),
+  const rows = people.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+  const orders = orderNamesakes(rows)
+  const byId = new Map<string, Person>(
+    rows.map(({ id, name, title, active }) => [
+      id,
+      { id, name, title, active, order: orders.get(id), units: [], duties: [] },
+    ]),
   )
-  const byId = new Map<string, Person>(rows.map((row) => [row.id, { ...row, units: [], duties: [] }]))
   const choices: UnitChoice[] = []
   for (const { id: unitId, kind, unit_names, unit_members } of units.data as unknown as UnitRow[]) {
     const name = currentName(unit_names, today)

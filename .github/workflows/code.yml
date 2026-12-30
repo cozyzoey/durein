@@ -6,6 +6,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -19,13 +20,40 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: 같은 코드를 이미 통과했는지 확인
+        id: checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=code-passed-$tree" --jq '.total_count' || echo 0)
+          if [ "$passed" -gt 0 ]; then
+            echo "이 코드($tree)는 이미 검사를 통과해서 다시 돌리지 않아요."
+          else
+            echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@v6
+        if: steps.checked.outputs.tree
       - uses: actions/setup-node@v7
+        if: steps.checked.outputs.tree
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.checked.outputs.tree
       - run: pnpm exec eslint .
+        if: steps.checked.outputs.tree
       - run: pnpm type
+        if: steps.checked.outputs.tree
       - run: pnpm test
+        if: steps.checked.outputs.tree
       - run: pnpm build
+        if: steps.checked.outputs.tree
+      - run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/code-passed"
+        if: steps.checked.outputs.tree
+      - uses: actions/upload-artifact@v7
+        if: steps.checked.outputs.tree
+        with:
+          name: code-passed-${{ steps.checked.outputs.tree }}
+          path: ${{ runner.temp }}/code-passed
+          retention-days: 7

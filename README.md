@@ -85,15 +85,17 @@ pnpm dev
 Docker만 켜고 실행한다. E2E 전용 로컬 DB와 개발 서버를 띄우고, 끝나면 지운다. 개발용 로컬 DB는 바뀌지 않는다.
 
 ```bash
-pnpm test:e2e
+pnpm test:e2e read.spec.ts
 pnpm test:e2e read.spec.ts -g '섬김표를 읽는다'
 ```
 
+- 맥에서는 바뀐 부분의 시험만 돌린다. 전체 시험은 PR을 올리면 GitHub이 기계 두 대(`E2E 1/2`, `E2E 2/2`)에 나눠 돌린다.
+- 시험은 앞 시험이 남긴 데이터에 기대지 않게 쓴다. 두 기계의 DB는 따로이고, 시험이 늘면 나뉘는 자리가 바뀐다.
 - 시험은 `e2e/*.spec.ts`에 쓰고, `test`와 `expect`는 `e2e/helpers.ts`에서 가져온다. 이 `test`는 앱과 E2E 전용 DB 밖으로 나가는 요청을 막고 시험을 실패시킨다.
 - 한 컴퓨터에서 한 번에 하나만 실행한다. 실행 중에는 소스와 `.env*`를 고치지 않는다.
 - 미공개 화면은 운영처럼 닫혀 있으므로 관리자 계정으로 시험한다.
 - `release`가 `dev`인 메뉴는 관리자 계정으로도 E2E에서 열리지 않는다.
-- 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 `E2E` 검사의 `e2e-trace`를 3일 안에 내려받는다.
+- 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 실패한 `E2E` 검사의 `e2e-trace-<번호>`를 3일 안에 내려받는다.
 - PR 검사는 결과만 보여 주고 병합을 막지 않는다.
 
 ## 리뷰용 앱
@@ -105,7 +107,7 @@ pnpm review:start
 pnpm review:stop
 ```
 
-- **표나 함수를 바꾸는 작업**: 이 앱을 쓰지 않는다. `durein-dev`에 병합 전 마이그레이션을 넣지 않고, 로컬에서 E2E를 먼저 돌린 뒤 로컬 DB에 붙인 앱으로 리뷰받는다. `supabase/migrations`가 `origin/main`과 다르면 `review:start`가 멈춘다.
+- **표나 함수를 바꾸는 작업**: 이 앱을 쓰지 않는다. `durein-dev`에 병합 전 마이그레이션을 넣지 않고, 로컬에서 관련 E2E를 먼저 돌린 뒤 로컬 DB에 붙인 앱으로 리뷰받는다. `supabase/migrations`가 `origin/main`과 다르면 `review:start`가 멈춘다.
 - **로그인**: `review:start`가 만들고 경로를 알려 주는 역할별 로그인 파일(`admin.json`, `editor.json`, `pending.json`)을 Playwright의 `storageState`로 쓴다. 계정은 `review-<역할>@example.com`이다. 로그인이 풀리면 `review:start`를 다시 실행한다.
 - **앱 기록**: `e2e/.review/app.log`
 - `release`가 `dev`인 메뉴는 운영처럼 닫혀 있다. 그 메뉴는 `pnpm dev`와 로컬 DB로 리뷰받는다.

@@ -14,9 +14,13 @@ concurrency:
 
 jobs:
   e2e:
-    name: E2E
+    name: E2E ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -34,11 +38,11 @@ jobs:
           CRON_SECRET=e2e-blocked
           VITE_E2E_UNKNOWN=e2e-blocked-new
           EOF
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-trace
+          name: e2e-trace-${{ matrix.shard }}
           path: test-results
           if-no-files-found: ignore
           retention-days: 3

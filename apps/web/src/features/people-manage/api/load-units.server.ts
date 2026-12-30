@@ -7,6 +7,7 @@ import type { PickerOption } from '@durein/ui/entity-picker'
 import { describeNamesakes, describePerson } from '../model/person'
 import { unitTree } from '../model/unit-tree'
 import { activeOn, currentName, type UnitKind, type UnitName } from '../model/unit'
+import { listPeople } from './list-people.server'
 
 type UnitRow = {
   id: string
@@ -31,8 +32,6 @@ export type Unit = {
   members: { id: string; personId: string; name: string; leader: boolean; hint?: string }[]
 }
 
-type PersonRow = { id: string; name: string; title: string | null; active: boolean; created_at: string }
-
 export type UnitCandidate = PickerOption & { shared?: boolean }
 
 export async function loadUnits(supabase: SupabaseClient, today: string) {
@@ -46,17 +45,11 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
       .order('kind')
       .order('sort')
       .order('created_at'),
-    supabase
-      .from('people')
-      .select('id, name, title, active, created_at')
-      .order('name')
-      .order('created_at')
-      .order('id')
-      .limit(1000),
+    listPeople(supabase),
   ])
-  if (units.error || people.error) throw new Error('팀·부서 목록을 불러오지 못했어요.')
+  if (units.error) throw new Error('팀·부서 목록을 불러오지 못했어요.')
   const found = units.data as unknown as UnitRow[]
-  const active = (people.data as PersonRow[]).filter((person) => person.active)
+  const active = people.filter((person) => person.active)
   const rows = found.map(({ id, kind, parent_id, unit_names, unit_members }) => ({
     id,
     kind,
@@ -64,7 +57,7 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
     name: currentName(unit_names, today),
     members: unit_members.filter((member) => activeOn(member, today)),
   }))
-  const namesakes = describeNamesakes(people.data as PersonRow[])
+  const namesakes = describeNamesakes(people)
   const joined = new Map(rows.map((unit) => [unit.id, new Set(unit.members.map((member) => member.person_id))]))
   const unitsOf = (personId: string) => rows.filter((unit) => joined.get(unit.id)?.has(personId))
   const named: Unit[] = rows.map((unit) => ({

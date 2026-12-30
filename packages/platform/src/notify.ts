@@ -16,23 +16,23 @@ let lastTap = { x: 0, y: 0, at: -Infinity }
 if (typeof document !== 'undefined') {
   document.addEventListener(
     'pointerdown',
-    ({ target, clientX, clientY, timeStamp }) => {
-      if (target instanceof Element && target.closest('[data-sonner-toast]')) return
+    ({ clientX, clientY, timeStamp }) => {
       lastTap = { x: clientX, y: clientY, at: timeStamp }
     },
     true,
   )
 }
 
-function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent) {
-  const near = Math.hypot(clientX - lastTap.x, clientY - lastTap.y) < DOUBLE_TAP_PX
-  return detail > 0 && near && timeStamp - lastTap.at < DOUBLE_TAP_MS
+function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent, firstTap: typeof lastTap) {
+  const near = Math.hypot(clientX - firstTap.x, clientY - firstTap.y) < DOUBLE_TAP_PX
+  return detail > 0 && near && timeStamp - firstTap.at < DOUBLE_TAP_MS
 }
 
 export async function notify(kind: 'success' | 'error' | 'warning', message: string, action?: NotifyAction) {
   const { toast } = await import('sonner')
+  const tapBefore = lastTap
   function press(event: ReactMouseEvent) {
-    if (isSecondTap(event.nativeEvent)) event.preventDefault()
+    if (isSecondTap(event.nativeEvent, tapBefore)) event.preventDefault()
     else action?.onClick()
   }
   const id = toast[kind](message, action && { action: { label: action.label, onClick: press }, duration: 10_000 })

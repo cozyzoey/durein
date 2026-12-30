@@ -675,6 +675,51 @@ test('처리한 의견이 200개를 넘어도 오래된 보류 의견을 찾을 
   }
 })
 
+test('휴대폰에서 의견 상태를 같은 자리에서 두 번 눌러도 되돌아가지 않고, 되돌리기는 눌린다', async ({ page }) => {
+  for (let count = 0; count < 6; count++) addOpinion()
+  const content = addOpinion()
+  runSql(`update public.feedback set created_at = now() - interval '1 second' where content = :'content';`, { content })
+  await page.setViewportSize(PHONE.viewport)
+  await openOpinions(page)
+  const { state, status } = opinionForm(page, content)
+  const done = status('반영 완료')
+  await done.evaluate((element) => {
+    let area = element.parentElement!
+    while (getComputedStyle(area).overflowY !== 'auto') area = area.parentElement!
+    area.scrollTop += element.getBoundingClientRect().top - 697
+  })
+  const box = (await done.boundingBox())!
+  const spot = { x: box.x + box.width - 10, y: box.y + box.height / 2 }
+  await page.evaluate(({ x, y }) => {
+    addEventListener(
+      'click',
+      () => {
+        const started = performance.now()
+        const again = () => {
+          const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-action]')
+          if (target) {
+            document.body.dataset.secondTap = String(performance.now() - started < 450)
+            target.dispatchEvent(
+              new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }),
+            )
+          } else requestAnimationFrame(again)
+        }
+        requestAnimationFrame(again)
+      },
+      { once: true },
+    )
+  }, spot)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(page.locator('body')).toHaveAttribute('data-second-tap', 'true')
+  await expect(state).toHaveText('상태 저장됨')
+  await expect(done).toBeChecked()
+  expect(savedOpinion(content).status).toBe('done')
+  await page.waitForTimeout(500)
+  await undo(page, '상태를 바꿨어요')
+  await expect(status('새 의견')).toBeChecked()
+  expect(savedOpinion(content).status).toBe('new')
+})
+
 for (const { name: size, use } of SIZES) {
   test.describe(`받은 의견 ${size}`, () => {
     test.use(use)

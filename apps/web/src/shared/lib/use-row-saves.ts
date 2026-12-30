@@ -87,7 +87,7 @@ export function useRowSaves({
 
   function save(id: string, change: Change) {
     if (change.tap) lockTaps()
-    const startedBy = change.tap ? currentTap() : undefined
+    const startedBy = currentTap()
     const before = queue.current.get(id)
     const run = before ? before.then(() => apply(id, change, startedBy)) : apply(id, change, startedBy)
     queue.current.set(id, run)

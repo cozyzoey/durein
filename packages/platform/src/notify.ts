@@ -34,13 +34,22 @@ function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent, firstT
   return detail > 0 && near && timeStamp - firstTap.at < DOUBLE_TAP_MS
 }
 
+export function skipSecondTap(startedBy: Tap | undefined, run: () => void) {
+  return (event: ReactMouseEvent) => {
+    if (startedBy && isSecondTap(event.nativeEvent, startedBy)) event.preventDefault()
+    else run()
+  }
+}
+
 export async function notify(kind: 'success' | 'error' | 'warning', message: string, action?: NotifyAction) {
   const { toast } = await import('sonner')
-  function press(event: ReactMouseEvent) {
-    if (action?.startedBy && isSecondTap(event.nativeEvent, action.startedBy)) event.preventDefault()
-    else action?.onClick()
-  }
-  const id = toast[kind](message, action && { action: { label: action.label, onClick: press }, duration: 10_000 })
+  const id = toast[kind](
+    message,
+    action && {
+      action: { label: action.label, onClick: skipSecondTap(action.startedBy, action.onClick) },
+      duration: 10_000,
+    },
+  )
   if (action && !action.keepFocus) setTimeout(focusAction, 100)
   return id
 }

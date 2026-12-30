@@ -24,6 +24,7 @@ import {
   type PanelKey,
 } from '@/entities/bulletin/model/types'
 import { useHistory } from '@/shared/lib/use-history'
+import { currentTap, skipSecondTap } from '@durein/platform/notify'
 import { cn } from '@durein/ui/lib/utils'
 import { AppLink } from '@durein/ui/app-link'
 import { Button } from '@durein/ui/button'
@@ -164,7 +165,7 @@ export function BulletinEditor({
       },
       remove: () => {
         setDoc((d) => removeBlock(d, block.id))
-        toast('블록을 지웠어요', { action: { label: '되돌리기', onClick: undo } })
+        toast('블록을 지웠어요', { action: { label: '되돌리기', onClick: skipSecondTap(currentTap(), undo) } })
       },
     }
   }

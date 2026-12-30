@@ -12,12 +12,13 @@ export function InlineInput({
   ...props
 }: Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'onBlur' | 'onKeyDown'> & {
   value: string
-  onSave: (next: string) => Promise<boolean>
+  onSave: (next: string, seen: string) => Promise<boolean>
 }) {
-  const { draft, setDraft, commit, reset } = useAutosaveText(value, async (text) => {
-    const next = text.trim()
-    return !next || onSave(next)
-  })
+  const { draft, setDraft, commit, reset } = useAutosaveText(
+    value,
+    async (next, seen) => !next || onSave(next, seen),
+    (text) => text.trim(),
+  )
 
   return (
     <label className="flex max-w-full min-w-0 cursor-text items-center">
@@ -26,7 +27,7 @@ export function InlineInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={async () => {
-          if (!(await commit())) reset()
+          if (!draft.trim() || !(await commit())) reset()
         }}
         onKeyDown={(e) => {
           const input = e.currentTarget

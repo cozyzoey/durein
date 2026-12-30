@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useAutosaveText(value: string, onSave: (next: string) => Promise<boolean>) {
+export function useAutosaveText(
+  value: string,
+  onSave: (next: string, seen: string) => Promise<boolean>,
+  tidy = (text: string) => text,
+) {
   const [edited, setEdited] = useState<string | null>(null)
   const [refused, setRefused] = useState<{ text: string; value: string } | null>(null)
-  const saving = useRef<{ text: string } | null>(null)
+  const saving = useRef<{ text: string; sent: string } | null>(null)
+  const base = useRef(value)
   const commitLatest = useRef(() => {})
   const dirty = edited !== null && edited !== value
+
+  function setDraft(text: string) {
+    if (edited === null) base.current = saving.current?.sent ?? value
+    setEdited(text)
+  }
 
   function reset(sent = edited) {
     setRefused(null)
@@ -19,12 +29,15 @@ export function useAutosaveText(value: string, onSave: (next: string) => Promise
       return true
     }
     if (refused && !again && (refused.text === edited || refused.value !== value)) return false
-    const mine = { text: edited }
+    const sent = tidy(edited)
+    const seen = refused ? value : base.current
+    const mine = { text: edited, sent }
     saving.current = mine
-    const ok = await onSave(edited)
+    base.current = sent
+    const ok = sent === seen || (await onSave(sent, seen))
     const latest = saving.current === mine
     if (latest) saving.current = null
-    if (!ok) setRefused({ text: mine.text, value })
+    if (!ok) setRefused({ text: mine.text, value: seen })
     else if (latest) reset(mine.text)
     return ok
   }
@@ -53,5 +66,5 @@ export function useAutosaveText(value: string, onSave: (next: string) => Promise
 
   useEffect(() => () => commitLatest.current(), [])
 
-  return { draft: edited ?? value, setDraft: setEdited, dirty, refused: refused !== null && dirty, commit, reset }
+  return { draft: edited ?? value, setDraft, dirty, refused: refused !== null && dirty, commit, reset }
 }

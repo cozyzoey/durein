@@ -51,13 +51,11 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
     }
   }
 
-  function saveText(field: 'tags' | 'note', cell: string, shown: string, value: string) {
-    return send(field, shown, value, (seen) =>
-      onSave({
-        ...change(field, cell, seen, value, `${cell}를 저장했어요`),
-        undo: change(field, cell, value, seen, `${cell}를 되돌렸어요`),
-      }),
-    )
+  function saveText(field: 'tags' | 'note', cell: string, seen: string, value: string) {
+    return onSave({
+      ...change(field, cell, seen, value, `${cell}를 저장했어요`),
+      undo: change(field, cell, value, seen, `${cell}를 되돌렸어요`),
+    })
   }
 
   async function saveStatus(value: string) {
@@ -72,8 +70,12 @@ export function FeedbackRow({ item, state, onSave }: { item: Feedback; state?: S
     setPicked((current) => (current === value ? null : current))
   }
 
-  const noteField = useAutosaveText(note, (next) => saveText('note', '메모', note, next))
-  const tagsField = useAutosaveText(tags, (next) => saveText('tags', '태그', tags, joinTags(splitTags(next))))
+  const noteField = useAutosaveText(note, (next, seen) => saveText('note', '메모', seen, next))
+  const tagsField = useAutosaveText(
+    tags,
+    (next, seen) => saveText('tags', '태그', seen, next),
+    (text) => joinTags(splitTags(text)),
+  )
   const unsaved = noteField.dirty ? '메모' : tagsField.dirty ? '태그' : null
   const shownState = unsaved && (!state || state.step === 'saved') ? { cell: unsaved, step: 'editing' as const } : state
   const refused = [

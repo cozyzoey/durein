@@ -215,13 +215,11 @@ function PersonRow({
     }
   }
 
-  function rename(next: string) {
-    return send('name', name, next, (seen) =>
-      onSave({
-        ...edit('name', '이름', seen, next, `이름을 바꿨어요: ${seen} → ${next}`),
-        undo: edit('name', '이름', next, seen, `이름을 되돌렸어요: ${seen}`),
-      }),
-    )
+  function rename(next: string, seen: string) {
+    return onSave({
+      ...edit('name', '이름', seen, next, `이름을 바꿨어요: ${seen} → ${next}`),
+      undo: edit('name', '이름', next, seen, `이름을 되돌렸어요: ${seen}`),
+    })
   }
 
   function saveTitle(next: string) {

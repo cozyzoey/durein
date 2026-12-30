@@ -681,3 +681,28 @@ test('390px 받은 의견에서 탭 키로 옮겨 간 칸을 하단 메뉴가 �
   await openOpinions(page)
   await expectFocusAboveMenu(page, 40)
 })
+
+test('메모를 쓰는 동안 목록이 새로 읽혀도 다른 사람이 바꾼 메모를 덮어쓰지 않는다', async ({ page }) => {
+  const other = addOpinion()
+  const content = addOpinion({ note: '처음 메모' })
+  await openOpinions(page)
+  const form = opinionForm(page, content)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(SERVER_FUNCTIONS, async (route) => {
+    if (route.request().method() === 'POST') await held
+    await route.fallback()
+  })
+  await opinionForm(page, other).status('검토 중').click()
+  await form.note.fill('내 메모')
+  runSql(`update public.feedback set admin_note = '다른 사람 메모' where content = :'content';`, { content })
+  release()
+  await expect(opinionForm(page, other).state).toHaveText('상태 저장됨')
+  await form.note.blur()
+  await expect(form.row.getByText('지금 저장된 메모: 다른 사람 메모')).toBeVisible()
+  await expect(form.note).toHaveValue('내 메모')
+  expect(savedOpinion(content).admin_note).toBe('다른 사람 메모')
+  await form.retry.click()
+  await expect(form.state).toHaveText('메모 저장됨')
+  expect(savedOpinion(content).admin_note).toBe('내 메모')
+})

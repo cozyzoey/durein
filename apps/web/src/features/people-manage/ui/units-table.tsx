@@ -175,7 +175,7 @@ function UnitRow({
   const leader = leaderLabel(kind)
   const taken = new Set(members.map((member) => member.personId))
 
-  function rename(next: string) {
+  function rename(next: string, seen: string) {
     function change(seen: string, to: string, done: string): Change {
       return {
         key: 'name',
@@ -186,12 +186,10 @@ function UnitRow({
         unsure: SAVE_UNSURE,
       }
     }
-    return send('name', name, next, (seen) =>
-      onSave({
-        ...change(seen, next, `이름을 바꿨어요: ${seen} → ${next}`),
-        undo: change(next, seen, `이름을 되돌렸어요: ${seen}`),
-      }),
-    )
+    return onSave({
+      ...change(seen, next, `이름을 바꿨어요: ${seen} → ${next}`),
+      undo: change(next, seen, `이름을 되돌렸어요: ${seen}`),
+    })
   }
 
   function move(next: string) {

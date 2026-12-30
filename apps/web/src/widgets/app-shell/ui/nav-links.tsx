@@ -27,7 +27,7 @@ export function NavLinks({ items }: { items: ShellNavItem[] }) {
       key={item.href}
       href={item.href}
       aria-current={item.href === active ? 'page' : undefined}
-      className={cn(RAIL_ITEM, item.href === active && 'bg-highlight text-primary')}
+      className={cn(RAIL_ITEM, item.href === active && 'bg-highlight text-highlight-foreground')}
     >
       {item.icon}
       {item.label}

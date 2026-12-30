@@ -160,7 +160,7 @@ export function StyleChat({
               key={index}
               className={cn(
                 'flex max-w-[90%] flex-col gap-2 rounded-2xl px-3 py-2 text-base',
-                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-muted self-start',
+                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-secondary self-start',
               )}
             >
               {message.text &&
@@ -169,7 +169,7 @@ export function StyleChat({
                 ) : (
                   <>
                     {message.target && (
-                      <span className="flex items-center gap-1.5 text-base opacity-80">
+                      <span className="flex items-center gap-1.5 text-base">
                         <MousePointerClick className="size-4" /> {message.target}
                       </span>
                     )}
@@ -228,14 +228,14 @@ export function StyleChat({
 
       {selected ? (
         <div className="flex items-center gap-2">
-          <span className="bg-primary/10 text-primary flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-base font-semibold">
+          <span className="bg-highlight text-highlight-foreground flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-base font-semibold">
             <MousePointerClick className="size-4 shrink-0" />
             <span className="truncate">{selected.label}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="text-primary hover:bg-primary/10 size-11 shrink-0 rounded-full"
+              className="text-highlight-foreground hover:bg-primary/10 size-11 shrink-0 rounded-full"
               aria-label="고른 블록 풀기"
               onClick={clearSelected}
             >

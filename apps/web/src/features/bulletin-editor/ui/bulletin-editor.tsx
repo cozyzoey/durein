@@ -188,7 +188,7 @@ export function BulletinEditor({
 
   return (
     <div className="bg-background flex h-dvh flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-1.5 bg-neutral-50 px-3 py-2 lg:border-b lg:border-neutral-200 lg:px-4">
+      <header className="bg-muted lg:border-border flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-2 lg:border-b lg:px-4">
         <Button asChild variant="ghost" size="icon" className="press size-11 rounded-xl" aria-label="목록으로">
           <AppLink href={backHref}>
             <ArrowLeft className="size-6" />
@@ -228,8 +228,8 @@ export function BulletinEditor({
         {toolbar?.({ flush, saveState, doc, replaceDoc })}
       </header>
 
-      <div className="flex shrink-0 gap-2 border-b border-neutral-200 bg-neutral-50 px-3 pb-2 lg:hidden">
-        <div role="tablist" aria-label="보기" className="bg-muted flex flex-1 gap-1 rounded-2xl p-1">
+      <div className="border-border bg-muted flex shrink-0 gap-2 border-b px-3 pb-2 lg:hidden">
+        <div role="tablist" aria-label="보기" className="bg-secondary flex flex-1 gap-1 rounded-2xl p-1">
           {(['form', 'preview'] as const).map((key) => (
             <button
               key={key}
@@ -239,7 +239,7 @@ export function BulletinEditor({
               onClick={() => setView(key)}
               className={cn(
                 'h-11 flex-1 rounded-xl text-base font-bold',
-                view === key ? 'bg-card shadow-[0_1px_2px_rgb(25_31_40/0.1)]' : 'text-muted-foreground',
+                view === key ? 'bg-card shadow-[0_1px_2px_rgb(31_28_25/0.1)]' : 'text-muted-foreground',
               )}
             >
               {key === 'form' ? '입력' : '미리보기'}
@@ -293,7 +293,7 @@ export function BulletinEditor({
                   onClick={() => setSideIndex(index)}
                   className={cn(
                     'relative h-11 rounded-full px-4 text-base font-semibold whitespace-nowrap transition-colors max-sm:flex-1',
-                    index === sideIndex ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted',
+                    index === sideIndex ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-accent',
                   )}
                 >
                   {x.label}

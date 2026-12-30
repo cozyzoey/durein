@@ -20,7 +20,7 @@ function PeopleLayout() {
       <PageHeader
         title="사람·팀"
         actions={
-          <nav className="bg-muted flex gap-1 rounded-[14px] p-1" aria-label="사람·팀">
+          <nav className="bg-secondary flex gap-1 rounded-[14px] p-1" aria-label="사람·팀">
             {TABS.map((tab) => (
               <AppLink
                 key={tab.href}
@@ -28,7 +28,7 @@ function PeopleLayout() {
                 aria-current={pathname === tab.href ? 'page' : undefined}
                 className={cn(
                   'press text-muted-foreground flex h-11 items-center rounded-[11px] px-5 text-base font-semibold whitespace-nowrap max-[15rem]:px-3',
-                  pathname === tab.href && 'bg-background text-primary font-bold shadow-[0_1px_3px_rgb(25_31_40/0.12)]',
+                  pathname === tab.href && 'bg-background text-primary font-bold shadow-[0_1px_3px_rgb(31_28_25/0.12)]',
                 )}
               >
                 {tab.label}

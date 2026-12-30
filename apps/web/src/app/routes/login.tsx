@@ -24,7 +24,7 @@ function LoginPage() {
       </AppLink>
       <h1 className="text-xl font-bold">로그인</h1>
       {error && (
-        <p className="bg-destructive/10 text-destructive rounded-md p-3 text-base">
+        <p className="border-destructive/40 text-destructive rounded-md border p-3 text-base">
           로그인하지 못했어요. 다시 시도해 주세요.
         </p>
       )}

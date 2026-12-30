@@ -26,12 +26,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=code-passed-$tree" --jq '.total_count' || echo 0)
-          if [ "$passed" -gt 0 ]; then
-            echo "이 코드($tree)는 이미 검사를 통과해서 다시 돌리지 않아요."
-          else
-            echo "tree=$tree" >> "$GITHUB_OUTPUT"
-          fi
+          api="repos/$GITHUB_REPOSITORY/actions"
+          runs=$(gh api "$api/artifacts?name=code-passed-$tree" --jq '.artifacts[].workflow_run.id') || runs=
+          for run in $runs; do
+            result=$(gh api "$api/runs/$run" --jq '.path + " " + .conclusion') || continue
+            if [ "$result" = '.github/workflows/code.yml success' ]; then
+              echo "이 코드($tree)는 $run 실행에서 이미 검사를 통과해서 다시 돌리지 않아요."
+              exit 0
+            fi
+          done
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v6
         if: steps.checked.outputs.tree
       - uses: actions/setup-node@v7

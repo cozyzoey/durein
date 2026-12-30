@@ -6,7 +6,7 @@ import { expect, SUPABASE_URL, test, waitForReact } from './helpers.ts'
 
 test('비로그인으로 첫 화면을 열면 섬김표를 읽는다', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveURL('/roster/serving')
+  await expect(page).toHaveURL('/roster/broken-on-purpose')
   await expect(
     page
       .getByRole('table')

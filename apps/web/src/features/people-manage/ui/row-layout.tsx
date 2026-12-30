@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { BodyCell, NameCell } from '@durein/ui/data-table'
 import { cn } from '@durein/ui/lib/utils'
 
-export const STACKED_TABLE = 'max-xl:block xl:min-w-225 xl:table-fixed'
+export const STACKED_TABLE = 'max-xl:block xl:w-full xl:min-w-225 xl:table-fixed'
 export const STACKED_HEAD = 'max-xl:hidden'
 export const STACKED_BODY = 'max-xl:block'
 export const STACKED_ROW =

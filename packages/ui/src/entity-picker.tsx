@@ -56,7 +56,7 @@ export function EntityPicker<T extends PickerOption>({
               key={option.key}
               type="button"
               variant="outline"
-              className="h-11 text-base"
+              className="h-auto min-h-11 max-w-full shrink flex-wrap justify-start gap-y-0 py-1.5 text-left text-base whitespace-normal"
               disabled={disabled}
               onClick={() => void pick(option)}
             >

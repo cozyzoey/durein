@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { PickerOption } from '@durein/ui/entity-picker'
 
-import { describeNamesake, describePerson, sharedNames } from '../model/person'
+import { describeNamesakes, describePerson } from '../model/person'
 import { unitTree } from '../model/unit-tree'
 import { activeOn, currentName, type UnitKind, type UnitName } from '../model/unit'
 
@@ -19,7 +19,7 @@ type UnitRow = {
     valid_from: string
     valid_to: string | null
     is_leader: boolean
-    people: { name: string; title: string | null } | null
+    people: { name: string } | null
   }[]
 }
 
@@ -31,7 +31,7 @@ export type Unit = {
   members: { id: string; personId: string; name: string; leader: boolean; hint?: string }[]
 }
 
-type PersonRow = { id: string; name: string; title: string | null }
+type PersonRow = { id: string; name: string; title: string | null; active: boolean; created_at: string }
 
 export type UnitCandidate = PickerOption & { shared?: boolean }
 
@@ -40,17 +40,23 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
     supabase
       .from('units')
       .select(
-        'id, kind, parent_id, unit_names(name, valid_from), unit_members(id, person_id, valid_from, valid_to, is_leader, people(name, title))',
+        'id, kind, parent_id, unit_names(name, valid_from), unit_members(id, person_id, valid_from, valid_to, is_leader, people(name))',
       )
       .or(`active_to.is.null,active_to.gte.${today}`)
       .order('kind')
       .order('sort')
       .order('created_at'),
-    supabase.from('people').select('id, name, title').eq('active', true).order('name').limit(1000),
+    supabase
+      .from('people')
+      .select('id, name, title, active, created_at')
+      .order('name')
+      .order('created_at')
+      .order('id')
+      .limit(1000),
   ])
   if (units.error || people.error) throw new Error('팀·부서 목록을 불러오지 못했어요.')
   const found = units.data as unknown as UnitRow[]
-  const active = people.data as PersonRow[]
+  const active = (people.data as PersonRow[]).filter((person) => person.active)
   const rows = found.map(({ id, kind, parent_id, unit_names, unit_members }) => ({
     id,
     kind,
@@ -58,10 +64,7 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
     name: currentName(unit_names, today),
     members: unit_members.filter((member) => activeOn(member, today)),
   }))
-  const shared = sharedNames([
-    ...active,
-    ...rows.flatMap(({ members }) => members.map((m) => ({ id: m.person_id, name: m.people?.name ?? '' }))),
-  ])
+  const namesakes = describeNamesakes(people.data as PersonRow[])
   const joined = new Map(rows.map((unit) => [unit.id, new Set(unit.members.map((member) => member.person_id))]))
   const unitsOf = (personId: string) => rows.filter((unit) => joined.get(unit.id)?.has(personId))
   const named: Unit[] = rows.map((unit) => ({
@@ -72,13 +75,12 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
         personId: person_id,
         name: person?.name ?? '이름 없음',
         leader: is_leader,
-        hint:
-          person && shared.has(person.name)
-            ? describeNamesake({
-                title: person.title,
-                units: unitsOf(person_id).filter((other) => other.id !== unit.id),
-              })
-            : undefined,
+        hint: namesakes.has(person_id)
+          ? describePerson({
+              title: namesakes.get(person_id)!,
+              units: unitsOf(person_id).filter((other) => other.id !== unit.id),
+            })
+          : undefined,
       }))
       .sort(
         (a, b) =>
@@ -88,11 +90,11 @@ export async function loadUnits(supabase: SupabaseClient, today: string) {
   return {
     today,
     units: unitTree(named).map(({ unit }) => unit),
-    people: active.map(({ id, name, title }): UnitCandidate => {
-      const person = { title, units: unitsOf(id) }
-      return shared.has(name)
-        ? { key: id, name, hint: describeNamesake(person), shared: true }
-        : { key: id, name, hint: describePerson(person) || undefined }
-    }),
+    people: active.map(({ id, name, title }): UnitCandidate => ({
+      key: id,
+      name,
+      hint: describePerson({ title: namesakes.get(id) ?? title, units: unitsOf(id) }) || undefined,
+      shared: namesakes.has(id),
+    })),
   }
 }

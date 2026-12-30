@@ -57,7 +57,11 @@ function savedDuties(name: string) {
 
 function rowOf(page: Page, name: string) {
   const row = page.getByRole('row').filter({ has: page.getByRole('textbox', { name: `${name} 이름`, exact: true }) })
-  return { row, state: row.getByRole('status'), button: (label: string) => row.getByRole('button', { name: label }) }
+  return {
+    row,
+    state: row.getByRole('status'),
+    button: (label: string | RegExp) => row.getByRole('button', { name: label }),
+  }
 }
 
 async function open(page: Page, path: string) {
@@ -232,6 +236,39 @@ for (const { name: size, use } of SIZES) {
       expect(left).toEqual([{ title: '권사' }])
     })
 
+    test('이름, 직분, 소속이 같은 두 사람을 등록한 순서로 구분하고, 긴 소속도 넘치지 않는다', async ({ page }) => {
+      const units = ['예시 1팀', '예시 2팀', '예시 3팀', '예시 4팀']
+      const name = addPerson()
+      runSql(`insert into public.people (name) values (:'name');`, { name })
+      runSql(
+        `insert into public.unit_members (unit_id, person_id) select n.unit_id, p.id from public.unit_names n
+          cross join public.people p where p.name = :'name' and n.name = any(:'units'::text[]);`,
+        { name, units: `{${units.join(',')}}` },
+      )
+      const ids = runSql(`select id from public.people where name = :'name' order by created_at;`, { name }).split('\n')
+      await open(page, '/people/units')
+      const { row, button } = rowOf(page, '예시 5팀')
+      await button('예시 5팀 구성원 추가').click()
+      await row.getByRole('textbox', { name: '예시 5팀에 넣을 사람 찾기' }).fill(name)
+      const second = button(new RegExp(`^${name} 직분 없음 · 2번째 등록`))
+      await expect(second).toHaveCount(1)
+      await expectEasyToTap(second)
+      const over = await page
+        .getByRole('table')
+        .evaluate(({ parentElement }) => parentElement!.scrollWidth - parentElement!.clientWidth)
+      expect(over, '옆으로 넘친 폭').toBe(0)
+      await second.click()
+      await expect(button(new RegExp(`^예시 5팀에서 ${name}\\(직분 없음 · 2번째 등록`))).toBeVisible()
+      const added = runSql(
+        `select m.person_id from public.unit_members m join public.unit_names n on n.unit_id = m.unit_id
+          join public.people p on p.id = m.person_id where p.name = :'name' and n.name = '예시 5팀';`,
+        { name },
+      )
+      expect(added).toBe(ids[1])
+      await page.goto(`/people?q=${name}`)
+      await expect(page.getByText('2번째 등록', { exact: true })).toBeVisible()
+    })
+
     test('저장 알림이 떠 있어도 위쪽 탭과 하단 메뉴가 눌린다', async ({ page }) => {
       const name = addPerson()
       await open(page, `/people?q=${name}`)
@@ -244,7 +281,8 @@ for (const { name: size, use } of SIZES) {
         .getByRole('link', { name: '팀·부서' })
         .click({ timeout: 3_000 })
       await expect(page).toHaveURL('/people/units')
-      await expect(toast).toBeVisible()
+      await toast.getByRole('button', { name: '되돌리기', exact: true }).click()
+      await expect.poll(() => runSql(`select active from public.people where name = :'name';`, { name })).toBe('t')
     })
 
     test('표를 끝까지 내리면 마지막 사람이 보이고 옆으로 넘치지 않는다', async ({ page }) => {

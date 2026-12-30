@@ -287,3 +287,17 @@ for (const { size, path, stops } of [
     await expectFocusAboveMenu(page, stops)
   })
 }
+
+test('이름 끝에 공백만 넣고 나온 뒤에도 다음에 고친 이름이 저장된다', async ({ page }) => {
+  const name = addPerson()
+  await open(page, `/people?q=${name}`)
+  const input = page.getByRole('row').last().getByRole('textbox')
+  await input.fill(`${name} `)
+  await input.press('Enter')
+  await expect(input).toHaveValue(name)
+  await input.fill(`${name}고침`)
+  await input.press('Enter')
+  await expect(rowOf(page, `${name}고침`).state).toHaveText('이름 저장됨')
+  await page.reload()
+  await expect(input).toHaveValue(`${name}고침`)
+})

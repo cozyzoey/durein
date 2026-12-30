@@ -44,6 +44,7 @@ export function useAutosaveText(
   }
 
   async function saveInOrder() {
+    await Promise.resolve()
     const now = live.current
     let ok = true
     while (now.wanted !== null && now.wanted === now.text) {

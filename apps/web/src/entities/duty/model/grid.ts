@@ -52,11 +52,19 @@ export function hiddenDates(dates: DutyDate[]): HiddenDate[] {
   return dates.filter((d) => d.skip).map(({ date, label }) => ({ date, label }))
 }
 
+export function assignedDates(assignments: Pick<DutyAssignment, 'date' | 'value'>[]) {
+  return assignments.filter((a) => a.value).map((a) => a.date)
+}
+
+export function lastDate(dates: string[]) {
+  return dates.reduce((a, b) => (a > b ? a : b))
+}
+
 export function assignedColumns(columns: GridColumn[], assignments: Pick<DutyAssignment, 'date' | 'value'>[]) {
-  const dates = assignments.filter((a) => a.value).map((a) => a.date)
+  const dates = assignedDates(assignments)
   if (dates.length === 0) return []
   const first = dates.reduce((a, b) => (a < b ? a : b))
-  const last = dates.reduce((a, b) => (a > b ? a : b))
+  const last = lastDate(dates)
   return columns.filter((c) => c.date >= first && c.date <= last)
 }
 

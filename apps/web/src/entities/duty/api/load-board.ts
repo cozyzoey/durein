@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { addDays, sundayOnOrBefore } from '@durein/platform/dates'
 
-import { assignedColumns, buildColumns, hiddenDates } from '../model/grid'
+import { assignedColumns, assignedDates, buildColumns, hiddenDates, lastDate } from '../model/grid'
 import { type BoardId, cellKey } from '../model/types'
 import { listAssignments, listCandidateNames, listChangedCells, listDates, listRoles } from './queries'
 
@@ -12,7 +12,7 @@ export function boardRange(today: string, weeksAhead: number, lookbackDays = 0) 
 
 export async function loadBoard(supabase: SupabaseClient, board: BoardId, today: string, mode: 'read' | 'edit') {
   const roles = await listRoles(supabase, board)
-  const range = boardRange(today, mode === 'read' ? 52 : 26, Math.max(0, ...roles.map((r) => r.day_offset)))
+  const range = boardRange(today, 52, Math.max(0, ...roles.map((r) => r.day_offset)))
   const roleIds = roles.map((r) => r.id)
   const [dates, assignments, changed, candidates] = await Promise.all([
     listDates(supabase, board, range.from, range.to),
@@ -20,12 +20,14 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
     listChangedCells(supabase, board, range.from, range.to),
     mode === 'edit' ? listCandidateNames(supabase, roleIds, today) : Promise.resolve([]),
   ])
+  const known = [...dates.map((d) => d.date), ...assignedDates(assignments)]
+  const to = mode === 'read' ? range.to : lastDate([boardRange(today, 26).to, ...known])
   const suggestions: Record<string, string[]> = {}
   for (const c of candidates) {
     const name = c.people?.name ?? c.label
     if (name) (suggestions[c.role_id] ??= []).push(name)
   }
-  const all = buildColumns(range.from, range.to, dates, board === 'serving')
+  const all = buildColumns(range.from, to, dates, board === 'serving')
   const columns = mode === 'read' ? assignedColumns(all, assignments) : all
   return {
     boardId: board,
@@ -36,7 +38,7 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
     suggestions,
     today,
     from: columns[0]?.date ?? range.from,
-    to: columns.at(-1)?.date ?? range.to,
+    to: columns.at(-1)?.date ?? to,
     ...(mode === 'edit' && { hiddenDates: hiddenDates(dates) }),
   }
 }

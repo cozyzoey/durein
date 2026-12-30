@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, use
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { useViewer } from '@durein/platform/use-viewer'
+import { cn } from '@durein/ui/lib/utils'
 import { notify } from '@durein/platform/notify'
 import { Button } from '@durein/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@durein/ui/sheet'
@@ -84,12 +85,15 @@ export function HistorySheet({
   )
 }
 
-export function HistoryButton(props: ComponentProps<'button'>) {
+export function HistoryButton({ className, ...props }: ComponentProps<'button'>) {
   return (
     <button
       type="button"
       {...props}
-      className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
+      className={cn(
+        'press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]',
+        className,
+      )}
     >
       <History className="size-5.5" aria-hidden />
       <span className="max-md:sr-only">변경 이력</span>

@@ -87,15 +87,13 @@ Docker만 켜고 실행한다. E2E 전용 로컬 DB와 개발 서버를 띄우�
 ```bash
 pnpm test:e2e
 pnpm test:e2e read.spec.ts -g '섬김표를 읽는다'
-pnpm test:e2e --shard=1/3
 ```
 
 - 시험은 `e2e/*.spec.ts`에 쓰고, `test`와 `expect`는 `e2e/helpers.ts`에서 가져온다. 이 `test`는 앱과 E2E 전용 DB 밖으로 나가는 요청을 막고 시험을 실패시킨다.
 - 한 컴퓨터에서 한 번에 하나만 실행한다. 실행 중에는 소스와 `.env*`를 고치지 않는다.
 - 미공개 화면은 운영처럼 닫혀 있으므로 관리자 계정으로 시험한다.
 - `release`가 `dev`인 메뉴는 관리자 계정으로도 E2E에서 열리지 않는다.
-- 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 실패한 `E2E` 검사의 `e2e-trace-<조각 번호>`를 3일 안에 내려받는다.
-- 전체 시험은 8분 안에 끝나야 한다. PR 검사는 세 조각으로 나눠 동시에 돌린다. 로컬에서 8분에 걸리면 `--shard=1/3`부터 `3/3`까지 차례로 돌린다.
+- 실패하면 `pnpm exec playwright show-trace test-results/<시험>/trace.zip`으로 본다. PR에서는 `E2E` 검사의 `e2e-trace`를 3일 안에 내려받는다.
 - PR 검사는 결과만 보여 주고 병합을 막지 않는다.
 
 ## 리뷰용 앱

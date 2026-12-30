@@ -31,7 +31,7 @@ jobs:
           api="repos/$GITHUB_REPOSITORY"
           tree=$(git rev-parse 'HEAD^{tree}')
           runs=$(gh api "$api/actions/workflows/code.yml/runs?event=pull_request&status=success&per_page=50" \
-            --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .head_sha + \" \" + .head_branch") || runs=
+            --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\") | .head_sha + \" \" + .head_branch") || runs=
           only_main() {
             prs=$(gh api -X GET "$api/pulls" -f state=all -f head="${GITHUB_REPOSITORY%/*}:$1" -F per_page=100 \
               --jq '.[] | "\(.number) \(.base.ref)"') || return 1

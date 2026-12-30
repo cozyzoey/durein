@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { startTransition, useEffect, useRef, useState } from 'react'
 
-import { dismissNotice, notify } from '@durein/platform/notify'
+import { currentTap, dismissNotice, notify } from '@durein/platform/notify'
 
 const DOUBLE_TAP_MS = 500
 
@@ -48,7 +48,7 @@ export function useRowSaves({
     undoNotices.current.delete(noticeKey)
   }
 
-  async function apply(id: string, change: Change) {
+  async function apply(id: string, change: Change, startedBy: ReturnType<typeof currentTap>) {
     const { cell, undo } = change
     const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
     const noticeKey = `${id}:${change.key}`
@@ -71,6 +71,7 @@ export function useRowSaves({
               label: '되돌리기',
               onClick: () => void save(id, { ...undo, save: () => undo.save(result) }),
               keepFocus: true,
+              startedBy,
             }
           : undefined,
       )
@@ -86,8 +87,9 @@ export function useRowSaves({
 
   function save(id: string, change: Change) {
     if (change.tap) lockTaps()
+    const startedBy = change.tap ? currentTap() : undefined
     const before = queue.current.get(id)
-    const run = before ? before.then(() => apply(id, change)) : apply(id, change)
+    const run = before ? before.then(() => apply(id, change, startedBy)) : apply(id, change, startedBy)
     queue.current.set(id, run)
     void run.then(() => {
       if (queue.current.get(id) === run) queue.current.delete(id)

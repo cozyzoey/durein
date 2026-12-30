@@ -1,6 +1,8 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
 
-type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean }
+type Tap = { x: number; y: number; at: number }
+
+type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean; startedBy?: Tap }
 
 const DOUBLE_TAP_MS = 500
 const DOUBLE_TAP_PX = 30
@@ -11,7 +13,7 @@ function focusAction() {
   document.querySelector<HTMLElement>('[data-sonner-toast][data-front="true"] [data-action]')?.focus()
 }
 
-let lastTap = { x: 0, y: 0, at: -Infinity }
+let lastTap: Tap | undefined
 
 if (typeof document !== 'undefined') {
   document.addEventListener(
@@ -23,16 +25,19 @@ if (typeof document !== 'undefined') {
   )
 }
 
-function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent, firstTap: typeof lastTap) {
+export function currentTap() {
+  return lastTap
+}
+
+function isSecondTap({ detail, clientX, clientY, timeStamp }: MouseEvent, firstTap: Tap) {
   const near = Math.hypot(clientX - firstTap.x, clientY - firstTap.y) < DOUBLE_TAP_PX
   return detail > 0 && near && timeStamp - firstTap.at < DOUBLE_TAP_MS
 }
 
 export async function notify(kind: 'success' | 'error' | 'warning', message: string, action?: NotifyAction) {
   const { toast } = await import('sonner')
-  const tapBefore = lastTap
   function press(event: ReactMouseEvent) {
-    if (isSecondTap(event.nativeEvent, tapBefore)) event.preventDefault()
+    if (action?.startedBy && isSecondTap(event.nativeEvent, action.startedBy)) event.preventDefault()
     else action?.onClick()
   }
   const id = toast[kind](message, action && { action: { label: action.label, onClick: press }, duration: 10_000 })

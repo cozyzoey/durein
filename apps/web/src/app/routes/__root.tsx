@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import { lazy, type ReactNode, Suspense } from 'react'
 
-import { useMomentumTapGuard } from '@durein/ui/lib/tap-guard'
+import { useTapGuard } from '@durein/ui/lib/tap-guard'
 
 import styles from '../styles.css?url'
 
@@ -32,7 +32,7 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
-  useMomentumTapGuard()
+  useTapGuard()
 
   return (
     <html lang="ko">

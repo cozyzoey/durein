@@ -33,7 +33,14 @@ export function DataTable({
       ref={scroller}
       className={cn('relative overflow-auto overscroll-contain pointer-coarse:[scrollbar-width:none]', className)}
     >
-      <table className={cn('min-w-full border-separate border-spacing-0 text-base', tableClassName)}>{children}</table>
+      <table
+        className={cn(
+          '[&_:is(tr,td)]:border-table-line min-w-full border-separate border-spacing-0 text-base',
+          tableClassName,
+        )}
+      >
+        {children}
+      </table>
     </div>
   )
 }
@@ -42,7 +49,7 @@ export function HeadCell({ className, ...props }: ComponentProps<'th'>) {
   return (
     <th
       className={cn(
-        'bg-border border-foreground/15 sticky top-0 z-20 h-11 border-b-2 px-3 text-left font-semibold whitespace-nowrap',
+        'bg-table-head border-foreground/15 sticky top-0 z-20 h-11 border-b-2 px-3 text-left font-semibold whitespace-nowrap',
         className,
       )}
       {...props}
@@ -59,7 +66,7 @@ export function NameCell({ className, ...props }: ComponentProps<'th'>) {
     <th
       scope="row"
       className={cn(
-        'bg-muted border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap',
+        'bg-table-side border-foreground/15 sticky left-0 z-10 border-r-2 border-b px-3 py-1 text-left font-semibold whitespace-nowrap',
         className,
       )}
       {...props}

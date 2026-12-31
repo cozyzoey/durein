@@ -1,5 +1,7 @@
 import { type RefObject, useEffect } from 'react'
 
+import { createTapGuard } from './tap-guard'
+
 const SLOP = 6
 const FRICTION = 0.998
 const MIN_SPEED = 0.02
@@ -16,7 +18,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
     let velocity = 0
     let frame = 0
     let position = 0
-    let swallowClick = false
+    const guard = createTapGuard(target)
     let chained = false
 
     function scrollAlong(delta: number) {
@@ -40,7 +42,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       })
     }
     function onStart(e: TouchEvent) {
-      swallowClick = frame !== 0
+      guard.block(frame !== 0)
       cancelAnimationFrame(frame)
       frame = 0
       const t = e.touches[0]
@@ -58,6 +60,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
         const dy = Math.abs(t.clientY - origin.y)
         if (Math.max(dx, dy) < SLOP) return
         axis = dx > dy ? 'x' : 'y'
+        guard.block(true)
         position = axis === 'x' ? target.scrollLeft : target.scrollTop
         chained = getComputedStyle(target).overscrollBehaviorY === 'auto'
       }
@@ -68,15 +71,10 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       last = { x: t.clientX, y: t.clientY, t: e.timeStamp }
     }
     function onEnd(e: TouchEvent) {
+      guard.end(e)
       if (!axis || e.touches.length > 0) return
       if (e.timeStamp - last.t < STALE_MS) glide(performance.now())
       origin = null
-    }
-    function onClick(e: MouseEvent) {
-      if (!swallowClick) return
-      swallowClick = false
-      e.preventDefault()
-      e.stopPropagation()
     }
 
     target.style.touchAction = 'pinch-zoom'
@@ -84,15 +82,14 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
     target.addEventListener('touchmove', onMove, { passive: false })
     target.addEventListener('touchend', onEnd, { passive: true })
     target.addEventListener('touchcancel', onEnd, { passive: true })
-    target.addEventListener('click', onClick, true)
     return () => {
       cancelAnimationFrame(frame)
+      guard.remove()
       target.style.touchAction = ''
       target.removeEventListener('touchstart', onStart)
       target.removeEventListener('touchmove', onMove)
       target.removeEventListener('touchend', onEnd)
       target.removeEventListener('touchcancel', onEnd)
-      target.removeEventListener('click', onClick, true)
     }
   }, [ref])
 }

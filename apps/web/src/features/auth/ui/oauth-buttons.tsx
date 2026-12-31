@@ -22,7 +22,7 @@ const providers = [
     id: 'google',
     label: 'Google로 계속하기',
     Logo: GoogleLogo,
-    className: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-muted',
+    className: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-neutral-50',
   },
 ] as const satisfies { id: Provider; label: string; Logo: typeof KakaoLogo; className: string }[]
 

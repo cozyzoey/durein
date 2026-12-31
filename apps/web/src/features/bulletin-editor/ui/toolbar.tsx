@@ -46,7 +46,7 @@ export function ToolSelect({
       title={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="bg-secondary h-11 rounded-xl px-2.5 text-base font-semibold"
+      className="bg-muted h-11 rounded-xl px-2.5 text-base font-semibold"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

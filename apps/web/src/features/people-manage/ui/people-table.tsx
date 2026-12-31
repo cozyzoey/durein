@@ -341,7 +341,7 @@ function PersonRow({
 
   const leading = person.units.filter((unit) => unit.leader)
   return (
-    <tr className={cn(STACKED_ROW, 'hover:bg-muted')}>
+    <tr className={cn(STACKED_ROW, 'hover:bg-muted/30')}>
       <RowName>
         <InlineInput
           value={name}

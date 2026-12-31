@@ -116,7 +116,7 @@ export function BulletinReader({
         <button
           type="button"
           onClick={() => setMode(mode === 'flow' ? 'a4' : 'flow')}
-          className="press bg-secondary ml-auto hidden h-12 rounded-[14px] px-4 text-base font-semibold lg:block"
+          className="press bg-muted ml-auto hidden h-12 rounded-[14px] px-4 text-base font-semibold lg:block"
         >
           {mode === 'flow' ? 'A4 펼침면' : '한 줄 보기'}
         </button>
@@ -127,7 +127,7 @@ export function BulletinReader({
           <div
             ref={panel}
             key={current?.key}
-            className="divide-canvas mx-auto flex w-full max-w-xl scroll-mt-32 flex-col divide-y-12 md:max-w-none md:scroll-mt-22 lg:hidden"
+            className="divide-muted mx-auto flex w-full max-w-xl scroll-mt-32 flex-col divide-y-12 md:max-w-none md:scroll-mt-22 lg:hidden"
           >
             {current && <ScreenBlocks blocks={current.blocks} />}
           </div>
@@ -156,7 +156,7 @@ export function BulletinReader({
 }
 
 const DUTY_ROW =
-  'press enter flex w-full items-center gap-3.5 border-b border-border px-4 py-5 text-left md:min-w-0 md:rounded-[20px] md:border-0 md:bg-card md:px-5 md:py-4 md:shadow-[0_1px_2px_rgb(31_28_25/0.04),0_8px_24px_rgb(31_28_25/0.08)]'
+  'press enter flex w-full items-center gap-3.5 border-b border-muted px-4 py-5 text-left md:min-w-0 md:rounded-[20px] md:border-0 md:bg-card md:px-5 md:py-4 md:shadow-[0_1px_2px_rgb(25_31_40/0.04),0_8px_24px_rgb(25_31_40/0.08)]'
 
 function dutyWhen(latest: boolean, sunday: string, today: string) {
   if (!latest) return '이 주'
@@ -190,7 +190,7 @@ function MyDutyRows({ duties, when, sunday }: { duties: ReaderDuty[]; when: stri
     if (items.length === 0) return null
     return (
       <AppLink key={board} href={`/roster/${board}`} className={DUTY_ROW}>
-        <span className="bg-mine text-mine-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl">
+        <span className="bg-highlight text-primary flex size-11 shrink-0 items-center justify-center rounded-2xl">
           {board === 'serving' ? <Heart className="size-5.5" /> : <HandHeart className="size-5.5" />}
         </span>
         <span className="flex flex-1 flex-col gap-0.5">

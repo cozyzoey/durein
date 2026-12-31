@@ -74,7 +74,7 @@ function ServiceCard({ header, order }: { header?: HeaderBlock; order?: OrderBlo
               key={row.id}
               className={cn(
                 'col-span-full grid min-h-12 grid-cols-subgrid items-center py-2 text-base md:min-h-14 md:text-[17px]',
-                (header || i > 0) && 'border-t',
+                (header || i > 0) && 'border-muted border-t',
               )}
             >
               <span className="w-18 font-semibold">{row.name}</span>
@@ -134,7 +134,7 @@ function NewsCard({ block }: { block: NewsBlock }) {
           const sub = rest.join('\n').trim()
           return (
             <li key={item.id} className="flex gap-3 text-[17px] leading-[1.55]">
-              <span className="bg-secondary text-muted-foreground mt-px flex size-6.5 shrink-0 items-center justify-center rounded-full text-base font-bold">
+              <span className="bg-muted text-muted-foreground mt-px flex size-6.5 shrink-0 items-center justify-center rounded-full text-base font-bold">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">

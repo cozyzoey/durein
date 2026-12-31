@@ -65,7 +65,7 @@ function HistoryRow({ board }: { board: BoardId }) {
       board={board}
       trigger={
         <button type="button" className={ROW}>
-          <RowIcon tone="bg-secondary text-muted-foreground">
+          <RowIcon tone="bg-muted text-muted-foreground">
             <History />
           </RowIcon>
           <span className="flex-1">{BOARD_LABELS[board]} 변경 이력</span>
@@ -116,7 +116,7 @@ function MorePage() {
             />
           )}
           {modules.length > 0 && (
-            <section className="enter border-canvas border-t-12 py-2 md:border-t-0">
+            <section className="enter border-muted border-t-12 py-2 md:border-t-0">
               <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">메뉴</h2>
               {modules.map(({ id, name, icon: Icon }) => (
                 <LinkRow
@@ -130,7 +130,7 @@ function MorePage() {
             </section>
           )}
           {viewer.isEditor && (
-            <section className="enter border-canvas border-t-12 py-2 md:border-t-0">
+            <section className="enter border-muted border-t-12 py-2 md:border-t-0">
               <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">편집</h2>
               {showUnreleased && (
                 <LinkRow
@@ -158,17 +158,17 @@ function MorePage() {
               {showUnreleased && <HistoryRow board="volunteer" />}
               {viewer.isAdmin && (
                 <>
-                  <LinkRow href="/people" icon={<Users />} tone="bg-secondary text-muted-foreground" label="사람·팀" />
+                  <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
                   <LinkRow
                     href="/settings/members"
                     icon={<ShieldCheck />}
-                    tone="bg-secondary text-muted-foreground"
+                    tone="bg-muted text-muted-foreground"
                     label="계정과 권한"
                   />
                   <LinkRow
                     href="/settings/feedback"
                     icon={<MessagesSquare />}
-                    tone="bg-secondary text-muted-foreground"
+                    tone="bg-muted text-muted-foreground"
                     label="받은 의견"
                   />
                 </>
@@ -176,7 +176,7 @@ function MorePage() {
             </section>
           )}
         </div>
-        <section className="enter border-canvas border-t-12 py-2 md:border-t-0">
+        <section className="enter border-muted border-t-12 py-2 md:border-t-0">
           <h2 className="text-muted-foreground hidden px-4 pt-3 pb-1 text-base font-bold md:block">도움</h2>
           <FeedbackSheet
             trigger={
@@ -193,7 +193,7 @@ function MorePage() {
             (viewer.userId ? (
               <form action="/auth/signout" method="post">
                 <button type="submit" className={ROW}>
-                  <RowIcon tone="bg-secondary text-muted-foreground">
+                  <RowIcon tone="bg-muted text-muted-foreground">
                     <LogOut />
                   </RowIcon>
                   <span className="flex-1">로그아웃</span>
@@ -201,7 +201,7 @@ function MorePage() {
               </form>
             ) : (
               <AppLink href="/login" className={ROW}>
-                <RowIcon tone="bg-secondary text-muted-foreground">
+                <RowIcon tone="bg-muted text-muted-foreground">
                   <LogIn />
                 </RowIcon>
                 <span className="flex-1">로그인</span>

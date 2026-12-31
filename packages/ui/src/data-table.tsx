@@ -42,7 +42,7 @@ export function HeadCell({ className, ...props }: ComponentProps<'th'>) {
   return (
     <th
       className={cn(
-        'bg-table-head border-foreground/15 sticky top-0 z-20 h-11 border-b-2 px-3 text-left font-semibold whitespace-nowrap',
+        'bg-border border-foreground/15 sticky top-0 z-20 h-11 border-b-2 px-3 text-left font-semibold whitespace-nowrap',
         className,
       )}
       {...props}

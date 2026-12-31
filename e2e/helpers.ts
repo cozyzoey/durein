@@ -152,6 +152,18 @@ export function readJson<T>(query: string, values: Record<string, string> = {}) 
   return JSON.parse(runSql(`select coalesce(json_agg(found), '[]') from (${query}) found;`, values)) as T[]
 }
 
+export async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
+  const client = await page.context().newCDPSession(page)
+  const steps = 10
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+  for (let step = 1; step <= steps; step++) {
+    const point = { x: from.x + (by.x * step) / steps, y: from.y + (by.y * step) / steps }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await client.detach()
+}
+
 type Role = 'pending' | 'editor' | 'admin'
 type Account = { role: Role; displayName?: string }
 

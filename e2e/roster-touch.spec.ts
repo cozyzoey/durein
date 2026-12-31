@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   addRoles,
   addWeeks,
+  drag,
   expect,
   logInAs,
   PHONE,
@@ -37,18 +38,6 @@ for (const board of ['serving', 'volunteer']) {
     }).toPass({ timeout: 10_000, intervals: [100] })
     await expect(page.locator('th[data-date]').first()).toBeInViewport({ ratio: 1 })
   })
-}
-
-async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
-  const client = await page.context().newCDPSession(page)
-  const steps = 10
-  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
-  for (let step = 1; step <= steps; step++) {
-    const point = { x: from.x + (by.x * step) / steps, y: from.y + (by.y * step) / steps }
-    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
-  }
-  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await client.detach()
 }
 
 function measure(page: Page) {

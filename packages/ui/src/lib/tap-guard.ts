@@ -4,6 +4,10 @@ const DRAG_PX = 10
 const MOMENTUM_GAP_MS = 100
 const CLICK_AFTER_TOUCH_MS = 500
 
+function holds(outer: EventTarget | null, inner: EventTarget | null) {
+  return outer instanceof Node && inner instanceof Node && outer.contains(inner)
+}
+
 export function useTapGuard() {
   useEffect(() => {
     const listening = new AbortController()
@@ -12,19 +16,22 @@ export function useTapGuard() {
     let touching = false
     let blocked = false
     let endedAt = -Infinity
-    let dragged: EventTarget | null = null
+    let pressed: EventTarget | null = null
+    let moved = false
+    let glider: EventTarget | null = null
     let glidedAt = -Infinity
 
     function checkDistance(e: TouchEvent) {
       const { clientX, clientY } = e.changedTouches[0]
-      if (Math.hypot(clientX - origin.x, clientY - origin.y) >= DRAG_PX) blocked = true
+      if (Math.hypot(clientX - origin.x, clientY - origin.y) >= DRAG_PX) moved = blocked = true
     }
     function onTouchStart(e: TouchEvent) {
-      const gliding = dragged instanceof Node && dragged.contains(e.target as Node)
-      blocked = e.touches.length > 1 || (gliding && e.timeStamp - glidedAt < MOMENTUM_GAP_MS)
+      blocked = e.touches.length > 1 || (holds(glider, e.target) && e.timeStamp - glidedAt < MOMENTUM_GAP_MS)
       origin = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY }
       touching = true
-      dragged = null
+      pressed = e.target
+      moved = false
+      glider = null
       glidedAt = -Infinity
     }
     function onTouchEnd(e: TouchEvent) {
@@ -33,11 +40,10 @@ export function useTapGuard() {
       endedAt = e.timeStamp
     }
     function onScroll(e: Event) {
-      if (touching) dragged = e.target
-      else if (e.target === dragged) {
-        if (e.timeStamp - Math.max(endedAt, glidedAt) < MOMENTUM_GAP_MS) glidedAt = e.timeStamp
-        else dragged = null
-      }
+      if (touching || !moved || !holds(e.target, pressed)) return
+      if (e.timeStamp - Math.max(endedAt, glidedAt) >= MOMENTUM_GAP_MS) return
+      glider = e.target
+      glidedAt = e.timeStamp
     }
     function onOtherInput(e: PointerEvent | KeyboardEvent) {
       if (e instanceof KeyboardEvent || e.pointerType === 'mouse') blocked = false

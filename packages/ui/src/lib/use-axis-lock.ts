@@ -16,7 +16,6 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
     let velocity = 0
     let frame = 0
     let position = 0
-    let swallowClick = false
     let chained = false
 
     function scrollAlong(delta: number) {
@@ -40,7 +39,6 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       })
     }
     function onStart(e: TouchEvent) {
-      swallowClick = frame !== 0
       cancelAnimationFrame(frame)
       frame = 0
       const t = e.touches[0]
@@ -72,19 +70,12 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       if (e.timeStamp - last.t < STALE_MS) glide(performance.now())
       origin = null
     }
-    function onClick(e: MouseEvent) {
-      if (!swallowClick) return
-      swallowClick = false
-      e.preventDefault()
-      e.stopPropagation()
-    }
 
     target.style.touchAction = 'pinch-zoom'
     target.addEventListener('touchstart', onStart, { passive: true })
     target.addEventListener('touchmove', onMove, { passive: false })
     target.addEventListener('touchend', onEnd, { passive: true })
     target.addEventListener('touchcancel', onEnd, { passive: true })
-    target.addEventListener('click', onClick, true)
     return () => {
       cancelAnimationFrame(frame)
       target.style.touchAction = ''
@@ -92,7 +83,6 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       target.removeEventListener('touchmove', onMove)
       target.removeEventListener('touchend', onEnd)
       target.removeEventListener('touchcancel', onEnd)
-      target.removeEventListener('click', onClick, true)
     }
   }, [ref])
 }

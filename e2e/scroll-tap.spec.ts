@@ -10,6 +10,7 @@ import {
   PHONE,
   readJson,
   resetBoards,
+  runSql,
   test,
   waitForReact,
   week,
@@ -112,12 +113,13 @@ test.describe('휴대폰 390x844 저장과 다른 입력', () => {
   test.use(PHONE)
 
   test('활동 스위치와 팀장 정하기 위를 밀면 저장하지 않는다', async ({ page }) => {
-    const writes: string[] = []
-    page.on('request', (request) => {
-      if (/^(POST|PATCH|DELETE|PUT)$/.test(request.method()) && request.url().includes('/rest/v1/')) {
-        writes.push(request.url())
-      }
-    })
+    const saved = () =>
+      runSql(
+        `select md5(concat(
+          (select json_agg(p order by p.id) from public.people p),
+          (select json_agg(m order by m.unit_id, m.person_id) from public.unit_members m)));`,
+      )
+    const before = saved()
     await logInAs(page, { role: 'admin' })
     await page.goto('/people')
     const active = page.getByRole('switch', { name: /활동$/ }).nth(2)
@@ -125,7 +127,7 @@ test.describe('휴대폰 390x844 저장과 다른 입력', () => {
     await expect(active).toBeChecked()
     await page.goto('/people/units')
     await expectScrollOnly(page, page.getByRole('button', { name: /팀장 정하기$/ }).first())
-    expect(writes, '저장 요청').toEqual([])
+    expect(saved(), '저장된 사람과 팀').toBe(before)
   })
 
   test('손을 멈췄다 뗀 화면은 바로 눌러도 한 번에 열린다', async ({ page }) => {
@@ -167,6 +169,58 @@ test.describe('휴대폰 390x844 저장과 다른 입력', () => {
     }
   })
 })
+
+for (const { name, use } of [
+  { name: '휴대폰 390x844', use: PHONE },
+  { name: '터치 컴퓨터 1440x900', use: { ...DESKTOP, hasTouch: true } },
+]) {
+  test.describe(`관성 멈추기 ${name}`, () => {
+    test.use(use)
+
+    test('관성으로 움직이는 표를 멈추면 칸이 열리지 않고, 다음 마우스와 키보드 입력은 한 번에 연다', async ({
+      page,
+    }) => {
+      await logInAs(page, { role: 'admin' })
+      await page.goto('/roster/serving/edit')
+      const cell = page.locator('td button').nth(3)
+      const dialog = page.getByRole('dialog')
+      await waitForReact(cell)
+      const scroller = page.locator('div:has(> table)')
+      const left = () => scroller.evaluate((element) => element.scrollLeft)
+      for (const input of ['마우스', '키보드']) {
+        await scroller.evaluate((element) => element.scrollTo({ left: 0 }))
+        const from = await center(cell)
+        await cell.evaluate((element) => (element as HTMLElement).focus({ preventScroll: true }))
+        await scroller.evaluate((element) => {
+          const seen = { atEnd: NaN, atStop: NaN }
+          Object.assign(window, { seen })
+          element.addEventListener('touchend', () => (seen.atEnd = element.scrollLeft), { once: true })
+        })
+        await drag(page, from, { x: -100, y: 0 })
+        await scroller.evaluate((element) => {
+          const { seen } = window as unknown as { seen: { atStop: number } }
+          element.addEventListener('touchstart', () => (seen.atStop = element.scrollLeft), { once: true })
+        })
+        await page.waitForTimeout(60)
+        await page.touchscreen.tap(from.x, from.y)
+        const seen = await page.evaluate(
+          () => (window as unknown as { seen: { atEnd: number; atStop: number } }).seen,
+        )
+        expect(seen.atStop, '손을 뗀 뒤 관성으로 더 움직인 자리').toBeGreaterThan(seen.atEnd)
+        const stopped = await left()
+        await page.waitForTimeout(700)
+        expect(await left(), '멈춘 자리').toBe(stopped)
+        await expect(dialog).toHaveCount(0)
+
+        if (input === '마우스') await page.mouse.click(from.x, from.y)
+        else await page.keyboard.press('Enter')
+        await expect(dialog, `${input} 첫 입력`).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(0)
+      }
+    })
+  })
+}
 
 test.describe('터치 태블릿 820x1180', () => {
   test.use({ viewport: { width: 820, height: 1180 } })

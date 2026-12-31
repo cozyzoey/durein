@@ -14,7 +14,7 @@ export function ChoiceTabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn('bg-secondary grid gap-1 rounded-[14px] p-1', className)}
+      className={cn('bg-muted grid gap-1 rounded-[14px] p-1', className)}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => {
@@ -28,7 +28,7 @@ export function ChoiceTabs<T extends string>({
             onClick={() => onChange(item.key)}
             className={cn(
               'press text-muted-foreground h-11 rounded-[11px] text-base font-semibold transition-[color,background-color,box-shadow,transform] duration-200',
-              active && 'bg-background text-primary font-bold shadow-[0_1px_3px_rgb(31_28_25/0.12)]',
+              active && 'bg-background text-primary font-bold shadow-[0_1px_3px_rgb(25_31_40/0.12)]',
             )}
           >
             {item.label}

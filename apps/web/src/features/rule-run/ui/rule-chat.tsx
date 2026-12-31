@@ -129,7 +129,7 @@ export function RuleChat({
               key={index}
               className={cn(
                 'flex max-w-[90%] flex-col gap-2 rounded-lg px-3 py-2 text-base',
-                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-secondary self-start',
+                message.role === 'user' ? 'bg-primary text-primary-foreground self-end' : 'bg-muted self-start',
               )}
             >
               {message.text &&

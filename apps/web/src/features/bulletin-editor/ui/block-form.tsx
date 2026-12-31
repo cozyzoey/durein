@@ -95,7 +95,7 @@ export function PanelForm({
   const over = fill > 100
   return (
     <section aria-label={PANEL_LABELS[panel]} className="flex flex-col">
-      <div className="bg-background border-border sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-4 pt-8 pb-4 shadow-[0_2px_6px_-2px_rgb(0_0_0_/0.08)] lg:-mx-10 lg:px-10">
+      <div className="bg-background sticky top-0 z-20 -mx-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-neutral-200 px-4 pt-8 pb-4 shadow-[0_2px_6px_-2px_rgb(0_0_0_/0.08)] lg:-mx-10 lg:px-10">
         <h2 className="text-3xl font-extrabold tracking-tight">{PANEL_LABELS[panel]}</h2>
         <span className="text-primary text-base font-bold">
           {PANEL_KEYS.indexOf(panel) + 1}면 · {sideLabel(panel)}
@@ -106,7 +106,7 @@ export function PanelForm({
           </span>
         )}
       </div>
-      <div className="[&>section]:border-border flex flex-col [&>section]:border-b [&>section]:py-8">
+      <div className="flex flex-col [&>section]:border-b [&>section]:border-neutral-200 [&>section]:py-8">
         {visible.map((block) => (
           <BlockSection
             key={block.id}
@@ -126,7 +126,7 @@ export function PanelForm({
         trigger={
           <Button
             variant="outline"
-            className="text-muted-foreground border-input mt-8 h-11 rounded-[8px] border-dashed bg-transparent text-base font-semibold shadow-none"
+            className="text-muted-foreground mt-8 h-11 rounded-[8px] border-dashed border-neutral-300 bg-transparent text-base font-semibold shadow-none"
           >
             <Plus /> {PANEL_LABELS[panel]}에 항목 추가
           </Button>
@@ -181,7 +181,7 @@ function BlockSection({
               <div
                 role="tablist"
                 aria-label="입력 방식"
-                className="border-input mr-1 flex overflow-hidden rounded-[8px] border"
+                className="mr-1 flex overflow-hidden rounded-[8px] border border-neutral-300"
               >
                 {(
                   [
@@ -198,8 +198,8 @@ function BlockSection({
                     className={cn(
                       'h-11 px-3 text-base font-semibold transition-colors',
                       block.type === key
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-accent bg-white',
+                        ? 'bg-neutral-900 text-white'
+                        : 'text-muted-foreground hover:bg-muted bg-white',
                     )}
                   >
                     {label}

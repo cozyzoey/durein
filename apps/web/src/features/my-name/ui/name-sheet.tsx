@@ -44,7 +44,7 @@ export function NameSheet({ trigger, onSaved }: { trigger: ReactNode; onSaved?: 
             onChange={(e) => setDraft(e.target.value)}
             placeholder="섬김표에 적힌 이름"
             aria-label="이름"
-            className="bg-secondary h-14 rounded-xl border-0 px-4 text-lg shadow-none"
+            className="bg-muted h-14 rounded-xl border-0 px-4 text-lg shadow-none"
           />
           <Button type="submit" className="press h-14 rounded-2xl text-[17px] font-bold">
             확인

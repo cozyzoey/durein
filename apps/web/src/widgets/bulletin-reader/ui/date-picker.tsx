@@ -56,7 +56,7 @@ export function BulletinDatePicker({ date, dates, actions }: { date: string; dat
                 onClick={() => go(older)}
                 disabled={!older}
                 aria-label="이전 주보"
-                className="press bg-secondary disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
+                className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
               >
                 <ChevronLeft className="size-5.5" />
               </button>
@@ -70,7 +70,7 @@ export function BulletinDatePicker({ date, dates, actions }: { date: string; dat
                       onClick={() => go(item)}
                       aria-current={active ? 'date' : undefined}
                       className={cn(
-                        'press bg-secondary text-muted-foreground h-12 min-w-19 shrink-0 rounded-[14px] px-3.5 text-[17px] font-semibold',
+                        'press bg-muted text-muted-foreground h-12 min-w-19 shrink-0 rounded-[14px] px-3.5 text-[17px] font-semibold',
                         active &&
                           'bg-highlight text-highlight-foreground font-bold shadow-[inset_0_0_0_2px_var(--color-primary)]',
                       )}
@@ -85,7 +85,7 @@ export function BulletinDatePicker({ date, dates, actions }: { date: string; dat
                 onClick={() => go(newer)}
                 disabled={!newer}
                 aria-label="다음 주보"
-                className="press bg-secondary disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
+                className="press bg-muted disabled:text-muted-foreground/40 flex size-12 shrink-0 items-center justify-center rounded-[14px]"
               >
                 <ChevronRight className="size-5.5" />
               </button>
@@ -151,12 +151,12 @@ export function BulletinDatePicker({ date, dates, actions }: { date: string; dat
                           onClick={() => go(item)}
                           aria-current={active ? 'date' : undefined}
                           className={cn(
-                            'press bg-secondary flex h-16 flex-col items-center justify-center rounded-2xl',
+                            'press bg-muted flex h-16 flex-col items-center justify-center rounded-2xl',
                             active && 'bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(47_98_234/0.28)]',
                           )}
                         >
                           <span className="text-lg font-bold">{parts(item).d}일</span>
-                          {item === dates[0] && <span className="text-base">최신</span>}
+                          {item === dates[0] && <span className={cn('text-base', !active && 'opacity-85')}>최신</span>}
                         </button>
                       )
                     })}

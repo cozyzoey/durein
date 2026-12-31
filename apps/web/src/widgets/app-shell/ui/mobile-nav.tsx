@@ -7,7 +7,7 @@ export function MobileNav({ items }: { items: ShellNavItem[] }) {
   const active = useActiveHref(items)
   const index = items.findIndex((item) => item.href === active)
   return (
-    <nav className="fixed inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-fit max-w-[calc(100%-0.5rem)] rounded-full bg-white/70 p-1 shadow-[0_0_0_0.5px_rgb(31_28_25/0.08),0_2px_12px_rgb(31_28_25/0.08)] backdrop-blur-[2px] backdrop-saturate-[1.8] md:hidden">
+    <nav className="fixed inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-fit max-w-[calc(100%-0.5rem)] rounded-full bg-white/70 p-1 shadow-[0_0_0_0.5px_rgb(25_31_40/0.08),0_2px_12px_rgb(25_31_40/0.08)] backdrop-blur-[2px] backdrop-saturate-[1.8] md:hidden">
       <span
         aria-hidden
         className={cn(

@@ -30,7 +30,7 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="bg-table-head border-foreground/15 border-b-2 px-2 py-1 text-left font-semibold whitespace-nowrap first:sticky first:left-0 first:border-r-2">
+    <th className="bg-border border-foreground/15 border-b-2 px-2 py-1 text-left font-semibold whitespace-nowrap first:sticky first:left-0 first:border-r-2">
       {children}
     </th>
   ),

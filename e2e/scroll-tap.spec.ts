@@ -187,7 +187,12 @@ for (const { name, use } of [
       await waitForReact(cell)
       const scroller = page.locator('div:has(> table)')
       const left = () => scroller.evaluate((element) => element.scrollLeft)
-      for (const input of ['마우스', '키보드']) {
+      for (const [input, wait] of [
+        ['마우스', 60],
+        ['키보드', 60],
+        ['마우스', 0],
+        ['키보드', 0],
+      ] as const) {
         await scroller.evaluate((element) => element.scrollTo({ left: 0 }))
         const from = await center(cell)
         await cell.evaluate((element) => (element as HTMLElement).focus({ preventScroll: true }))
@@ -201,12 +206,12 @@ for (const { name, use } of [
           const { seen } = window as unknown as { seen: { atStop: number } }
           element.addEventListener('touchstart', () => (seen.atStop = element.scrollLeft), { once: true })
         })
-        await page.waitForTimeout(60)
+        if (wait) await page.waitForTimeout(wait)
         await page.touchscreen.tap(from.x, from.y)
         const seen = await page.evaluate(
           () => (window as unknown as { seen: { atEnd: number; atStop: number } }).seen,
         )
-        expect(seen.atStop, '손을 뗀 뒤 관성으로 더 움직인 자리').toBeGreaterThan(seen.atEnd)
+        if (wait) expect(seen.atStop, '손을 뗀 뒤 관성으로 더 움직인 자리').toBeGreaterThan(seen.atEnd)
         const stopped = await left()
         await page.waitForTimeout(700)
         expect(await left(), '멈춘 자리').toBe(stopped)

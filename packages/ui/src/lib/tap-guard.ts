@@ -4,6 +4,12 @@ const DRAG_PX = 10
 const MOMENTUM_GAP_MS = 100
 const CLICK_AFTER_TOUCH_MS = 500
 
+let blocked = false
+
+export function blockThisTap() {
+  blocked = true
+}
+
 function holds(outer: EventTarget | null, inner: EventTarget | null) {
   return outer instanceof Node && inner instanceof Node && outer.contains(inner)
 }
@@ -14,7 +20,6 @@ export function useTapGuard() {
     const options = { capture: true, passive: true, signal: listening.signal }
     let origin = { x: 0, y: 0 }
     let touching = false
-    let blocked = false
     let endedAt = -Infinity
     let pressed: EventTarget | null = null
     let moved = false

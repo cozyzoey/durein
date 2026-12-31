@@ -1,5 +1,7 @@
 import { type RefObject, useEffect } from 'react'
 
+import { blockThisTap } from './tap-guard'
+
 const SLOP = 6
 const FRICTION = 0.998
 const MIN_SPEED = 0.02
@@ -39,6 +41,7 @@ export function useAxisLock(ref: RefObject<HTMLElement | null>) {
       })
     }
     function onStart(e: TouchEvent) {
+      if (frame !== 0) blockThisTap()
       cancelAnimationFrame(frame)
       frame = 0
       const t = e.touches[0]

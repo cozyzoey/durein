@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { LocalLogin } from '@/features/auth/ui/local-login'
 import { LoginForm } from '@/features/auth/ui/login-form'
 import { OAuthButtons } from '@/features/auth/ui/oauth-buttons'
 import { pageHead } from '@durein/platform/head'
@@ -28,6 +29,7 @@ function LoginPage() {
           로그인하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
+      {import.meta.env.DEV && import.meta.env.VITE_LOCAL_LOGIN && <LocalLogin next={safeNext(next)} />}
       <OAuthButtons next={safeNext(next)} />
       <LoginForm next={safeNext(next)} />
     </main>

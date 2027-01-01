@@ -58,12 +58,16 @@ async function startApp(env) {
   }
   log('앱 켜기')
   const output = openSync(LOG, 'w')
-  const app = spawn('pnpm', ['dev', '--port', String(PORT), '--strictPort', '--config', VITE_CONFIG], {
-    cwd: ROOT,
-    env,
-    stdio: ['ignore', output, output],
-    detached: true,
-  })
+  const app = spawn(
+    'pnpm',
+    ['--filter', '@durein/web', 'dev', '--port', String(PORT), '--strictPort', '--config', VITE_CONFIG],
+    {
+      cwd: ROOT,
+      env,
+      stdio: ['ignore', output, output],
+      detached: true,
+    },
+  )
   app.on('error', () => {})
   app.unref()
   if (!app.pid) throw new Error('pnpm을 실행하지 못했어요.')

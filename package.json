@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @durein/web dev",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @durein/web build",
     "start": "pnpm --filter @durein/web start",
     "lint": "eslint --fix .",
@@ -13,6 +13,7 @@
     "test:e2e": "node e2e/run.mjs",
     "review:start": "node e2e/review.mjs start",
     "review:stop": "node e2e/review.mjs stop",
+    "supabase": "node scripts/supabase.mjs",
     "db:apply": "node scripts/db/apply.mts",
     "db:check": "node scripts/db/check.mts",
     "db:schema": "node scripts/db/schema.mts"
@@ -36,5 +37,12 @@
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.18.0",
+      "onFail": "download"
+    }
   }
 }

@@ -2,15 +2,17 @@ import '@tanstack/react-start/server-only'
 
 import chromium from '@sparticuz/chromium'
 import { getCookies } from '@tanstack/react-start/server'
-import puppeteer from 'puppeteer-core'
+import puppeteer, { type LaunchOptions } from 'puppeteer-core'
+
+async function findChrome(): Promise<LaunchOptions> {
+  const executablePath = process.env.CHROME_EXECUTABLE_PATH
+  if (executablePath) return { executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+  if (process.platform !== 'linux') return { channel: 'chrome' }
+  return { executablePath: await chromium.executablePath(), args: chromium.args }
+}
 
 export async function renderPdf(url: string) {
-  const localChrome = process.env.CHROME_EXECUTABLE_PATH
-  const browser = await puppeteer.launch({
-    executablePath: localChrome || (await chromium.executablePath()),
-    args: localChrome ? ['--no-sandbox', '--disable-dev-shm-usage'] : chromium.args,
-    headless: true,
-  })
+  const browser = await puppeteer.launch({ ...(await findChrome()), headless: true })
   try {
     const page = await browser.newPage()
     const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET

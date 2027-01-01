@@ -68,6 +68,9 @@ importers:
       globals:
         specifier: ^17.15.0
         version: 17.15.0
+      node:
+        specifier: runtime:^22.18.0
+        version: runtime:22.24.0
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -2903,6 +2906,124 @@ packages:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
 
+  node@runtime:22.24.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-HUJo5urI3+d85JQYM2ujb78kB8APaOV4rudvvwYIR9A=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-aix-ppc64.tar.gz
+          targets:
+            - cpu: ppc64
+              os: aix
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-PFCHDHR1I0DxQTvptQBfGx1x276OGokKlCVWhhSnW1s=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-darwin-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-wx2OjgMSqlNEcvm7wIdFzADfEewyA4oppSw0pIZHh0E=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-darwin-x64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-xDFhcUVG5dZXUnJ3R6os7EkkiwNCm8JtQGqMGwl87oU=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-M0ahUPIRoyE5l8XHND0CX7UwMjl0qeEskEy/FdV+XS4=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-armv7l.tar.gz
+          targets:
+            - cpu: armv7l
+              os: linux
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-hbjw53WUifGtDIz7RQu203WMTaCXiU4/aviaj+88Drk=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-ppc64le.tar.gz
+          targets:
+            - cpu: ppc64le
+              os: linux
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-dk61x7tWF0Z0zIowTtq616T8kzqicB76+39CqO8EqIo=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-s390x.tar.gz
+          targets:
+            - cpu: s390x
+              os: linux
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-Me4poGPFNjJUrA9Aup8R3TjrNmPgsb4KVBViSlC+6oQ=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-x64-musl.tar.gz
+          targets:
+            - cpu: x64-musl
+              os: linux
+        - resolution:
+            archive: tarball
+            bin: bin/node
+            integrity: sha256-BBuQuiPmzflTKVqp60N+TroeFh60ktUrY8GGCuQopGM=
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-x64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+        - resolution:
+            archive: zip
+            bin: node.exe
+            integrity: sha256-BfRYpvFqnwNbHujgB0FokrCB/D486J+PYP66majvrmE=
+            prefix: node-v22.24.0-win-arm64
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-win-arm64.zip
+          targets:
+            - cpu: arm64
+              os: win32
+        - resolution:
+            archive: zip
+            bin: node.exe
+            integrity: sha256-QmO29xmykc7sZj1EFhAOdFQp85geduuX02JAnmNeM2Y=
+            prefix: node-v22.24.0-win-x64
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-win-x64.zip
+          targets:
+            - cpu: x64
+              os: win32
+        - resolution:
+            archive: zip
+            bin: node.exe
+            integrity: sha256-hNV7hejk/rgzE1kZSGNxOXknj10n4cUKLNmoOqz7Uy0=
+            prefix: node-v22.24.0-win-x86
+            type: binary
+            url: https://nodejs.org/download/release/v22.24.0/node-v22.24.0-win-x86.zip
+          targets:
+            - cpu: x86
+              os: win32
+    version: 22.24.0
+    hasBin: true
+
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
@@ -5373,7 +5494,6 @@ snapshots:
   '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
-    optional: true
 
   '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
@@ -5389,13 +5509,11 @@ snapshots:
 
   '@types/use-sync-external-store@0.0.6': {}
 
-  '@types/whatwg-mimetype@3.0.2':
-    optional: true
+  '@types/whatwg-mimetype@3.0.2': {}
 
   '@types/ws@8.18.2':
     dependencies:
       '@types/node': 26.6.12
-    optional: true
 
   '@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0))(typescript@7.1.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0))(typescript@7.1.2)':
     dependencies:
@@ -5649,7 +5767,6 @@ snapshots:
   buffer-image-size@0.6.4:
     dependencies:
       '@types/node': 26.6.12
-    optional: true
 
   cacheable@2.5.0:
     dependencies:
@@ -5748,8 +5865,7 @@ snapshots:
       graceful-fs: 4.2.12
       tapable: 2.3.6
 
-  entities@7.0.1:
-    optional: true
+  entities@7.0.1: {}
 
   env-runner@0.3.15:
     dependencies:
@@ -5919,7 +6035,6 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
-    optional: true
 
   hashery@1.5.1:
     dependencies:
@@ -6493,6 +6608,8 @@ snapshots:
 
   node-releases@2.0.69: {}
 
+  node@runtime:22.24.0: {}
+
   obug@3.0.0: {}
 
   ocache@0.3.3: {}
@@ -6984,8 +7101,7 @@ snapshots:
 
   undici-types@6.21.0: {}
 
-  undici-types@8.9.0:
-    optional: true
+  undici-types@8.9.0: {}
 
   unified@11.0.5:
     dependencies:
@@ -7165,8 +7281,7 @@ snapshots:
 
   webpack-virtual-modules@0.6.2: {}
 
-  whatwg-mimetype@3.0.0:
-    optional: true
+  whatwg-mimetype@3.0.0: {}
 
   which@2.0.2:
     dependencies:

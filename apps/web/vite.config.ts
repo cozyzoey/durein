@@ -4,6 +4,7 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
+import { localLogin } from './vite/local-login'
 import { moduleBundleCheck } from './vite/module-bundle-check'
 
 export default defineConfig({
@@ -11,6 +12,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   ssr: { external: ['@sparticuz/chromium', 'puppeteer-core'] },
   plugins: [
+    localLogin(),
     tailwindcss(),
     tanstackStart({
       router: {

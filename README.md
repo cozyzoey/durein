@@ -1,33 +1,44 @@
 # 두레인
 
+교회 주보를 만들고 섬김표와 봉사표를 관리하는 웹앱이다.
+
 코드를 고치기 전에 [AGENTS.md](AGENTS.md)를 읽는다.
 
 ## 로컬 실행
 
-Node 22 이상, pnpm, Docker가 필요하다.
+코딩 에이전트(Claude Code 등)에게 "이 저장소를 실행해 줘"라고 하면 아래를 대신 한다.
 
 ```bash
-pnpm install
-pnpm exec supabase start
 pnpm dev
 ```
 
-`pnpm dev`는 가짜 예시(`supabase/seed.sql`)가 든 로컬 DB에 연결된다. 아래 기능을 쓸 때만 `apps/web/.env`에 값을 넣는다.
+패키지를 설치하고, 가짜 예시(`supabase/seed.sql`)가 든 로컬 DB를 켜고, `http://localhost:3000`에 앱을 띄운다. 실행에는 `package.json`의 `devEngines`에 적은 Node를 pnpm이 내려받아 쓴다. 계정, 비밀 키, 환경 변수는 필요 없다. 로컬에서 바꾼 자료는 운영에 영향을 주지 않는다.
 
-| 기능            | 변수                                       |
-| --------------- | ------------------------------------------ |
-| AI 배정, 도우미 | `ANTHROPIC_API_KEY`                        |
-| 주보 PDF        | `CHROME_EXECUTABLE_PATH`                   |
-| 주간 자동 배정  | `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` |
+| 필요한 프로그램         | 설치                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Node 22 이상            | <https://nodejs.org>                                                                    |
+| pnpm                    | `npm install -g pnpm`                                                                   |
+| Docker(윈도우, 인텔 맥) | <https://docs.docker.com/get-started/get-docker>. 애플 실리콘 맥과 리눅스는 없어도 된다 |
 
-로그인: `http://localhost:3000/login`에 아무 이메일이나 넣고, 같은 브라우저로 `http://127.0.0.1:54324`에서 최근 메일의 링크를 누른다. 관리자가 필요하면 [관리자 직접 지정](#관리자-직접-지정)을 따른다.
+- **로그인**: `http://localhost:3000/login`에서 시험 계정(관리자, 편집자, 일반)을 누른다. 관리자 계정에는 로그인할 때마다 모든 메뉴의 모든 역할이 생긴다. 주소로 바로 로그인하려면 `/auth/local?role=admin&next=/me`를 연다. `role`은 `admin`, `editor`, `pending`이다.
+- **Supabase 명령**: `pnpm supabase <명령>`으로 실행한다. Docker가 없으면 Supabase CLI의 실험 기능으로 DB를 켠다. `pnpm exec supabase`는 이 DB를 찾지 못한다.
+- **DB 화면**: `http://127.0.0.1:54323`
+- **DB 끄기**: `pnpm supabase stop`. 자료는 남는다.
+- **주보 PDF**: 맥과 윈도우는 설치된 Chrome을 쓴다. 다른 브라우저를 쓰려면 `apps/web/.env`의 `CHROME_EXECUTABLE_PATH`에 경로를 적는다.
+
+아래 기능을 쓸 때만 `apps/web/.env`에 값을 넣는다. 값이 없어도 나머지 기능은 된다.
+
+| 기능            | 변수                |
+| --------------- | ------------------- |
+| AI 배정, 도우미 | `ANTHROPIC_API_KEY` |
+| 주간 자동 배정  | `CRON_SECRET`       |
 
 ## 관리자 직접 지정
 
-관리자가 0명이면 DB에서 직접 지정한다. 관리자가 있으면 `/settings/members`에서 바꾼다.
+운영과 개발용 DB에 관리자가 0명이면 DB에서 직접 지정한다. 로컬은 시험 계정을 쓴다. 관리자가 있으면 `/settings/members`에서 바꾼다.
 
 1. 관리자가 될 사람이 앱에 한 번 로그인한다.
-2. Supabase SQL Editor에서 이메일을 바꿔 실행한다. 로컬은 `http://127.0.0.1:54323`, 운영과 개발용 DB는 Supabase 대시보드에서 연다.
+2. Supabase SQL Editor에서 이메일을 바꿔 실행한다.
 
    ```sql
    update public.profiles set role = 'admin', updated_at = now()
@@ -44,7 +55,7 @@ pnpm dev
 1. `modules/sample`을 `modules/expense`로 복사하고, 폴더 안의 `sample`을 모두 `expense`로 바꾼 뒤 `pnpm install`을 실행한다.
 2. `module.ts`에 이름, 아이콘, 역할을 적는다. `release`는 `dev`로 둔다.
 3. 표는 [DB 변경](#db-변경)대로 만든다. `supabase/migrations/20261227120100_sample__notes.sql`을 본보기로 쓴다.
-4. `pnpm dev`를 다시 실행하고, `/settings/members`의 "메뉴 역할"에서 내 계정에 역할을 준다. 역할이 없으면 관리자도 메뉴를 열지 못한다.
+4. `pnpm dev`를 다시 실행하고 관리자 시험 계정으로 다시 로그인한다. 운영에서는 `/settings/members`의 "메뉴 역할"에서 역할을 준다. 역할이 없으면 관리자도 메뉴를 열지 못한다.
 5. 운영에 보일 때 `release`를 바꾼다.
 
 | `release` | 메뉴를 여는 사람                        |
@@ -64,11 +75,11 @@ pnpm dev
 3. 스키마 문서와 타입을 갱신한다. 로컬 데이터와 계정이 지워진다.
 
    ```bash
-   pnpm exec supabase db reset
+   pnpm supabase db reset
    pnpm db:schema
    ```
 
-4. 커밋한 뒤 검사한다. 공용 변경이나 삭제가 있으면 `PR_BODY`에 PR 설명을 넣어 실행한다.
+4. 커밋한 뒤 검사한다. Docker가 필요하다. 없으면 PR을 올려 GitHub의 검사를 본다. 공용 변경이나 삭제가 있으면 `PR_BODY`에 PR 설명을 넣어 실행한다.
 
    ```bash
    git fetch origin main
@@ -76,13 +87,13 @@ pnpm dev
    ```
 
 5. PR 설명에 해당하는 `영향받는 메뉴:`와 `삭제 이유:`를 채운다.
-6. 관리자는 검사가 통과한 PR만 병합한다. GitHub은 실패한 PR의 병합을 막지 않는다. 병합하면 CI가 운영 DB를 백업하고 적용하며, 개발용 DB에도 적용한다.
+6. 관리자는 `DB` 검사가 통과한 PR만 병합한다. GitHub은 `코드` 검사가 실패했을 때만 병합을 막는다. 병합하면 CI가 운영 DB를 백업하고 적용하며, 개발용 DB에도 적용한다.
 
 다른 DB 변경이 먼저 병합되면 `main`을 병합하고, 내 파일의 번호를 더 크게 바꾼 뒤 3번부터 다시 한다.
 
 ## E2E 시험
 
-Docker만 켜고 실행한다. E2E 전용 로컬 DB와 개발 서버를 띄우고, 끝나면 지운다. 개발용 로컬 DB는 바뀌지 않는다.
+Docker를 켜고 실행한다. Docker가 없으면 PR을 올려 GitHub의 검사를 본다. E2E 전용 로컬 DB와 개발 서버를 띄우고, 끝나면 지운다. 개발용 로컬 DB는 바뀌지 않는다.
 
 ```bash
 pnpm test:e2e read.spec.ts
@@ -138,7 +149,7 @@ PR의 Vercel 미리보기는 운영 DB가 아니라 개발용 DB(Supabase 프로
 
 ## 패키지 업데이트
 
-Dependabot이 매주 금요일 오전 9시에 PR을 만든다. 작은 업데이트는 PR 하나로 묶이고, 메이저 업데이트는 따로 온다. 설정은 `.github/dependabot.yml`에 있다. `@types/node`의 메이저는 PR이 오지 않는다. Node 버전을 올릴 때 직접 바꾼다.
+Dependabot이 매주 금요일 오전 9시에 PR을 만든다. 작은 업데이트는 PR 하나로 묶이고, 메이저 업데이트는 따로 온다. 설정은 `.github/dependabot.yml`에 있다. `@types/node`의 메이저는 PR이 오지 않는다. Node 버전을 올릴 때 `devEngines`와 함께 직접 바꾼다.
 
 ## 운영 설정
 

@@ -28,7 +28,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'pnpm dev --port 3100 --strictPort --config ../../e2e/vite.config.ts',
+    command: 'pnpm --filter @durein/web dev --port 3100 --strictPort --config ../../e2e/vite.config.ts',
     url: `${APP_URL}/login`,
     reuseExistingServer: false,
     stdout: 'pipe',

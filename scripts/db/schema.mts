@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-import { rows, run } from './sql.mts'
+import { rows, supabase } from './sql.mts'
 
 type Column = { name: string; type: string; required: boolean; ref: string | null }
 type Table = { name: string; comment: string | null; columns: Column[]; policies: string[] }
@@ -65,8 +65,8 @@ function describeSchema() {
 
 const files = {
   'supabase/SCHEMA.md': describeSchema(),
-  'supabase/schema.sql': run('pnpm', ['exec', 'supabase', 'db', 'dump', '--schema', 'public']),
-  'packages/platform/src/database.types.ts': run('pnpm', ['exec', 'supabase', 'gen', 'types', '--schema', 'public']),
+  'supabase/schema.sql': supabase('db', 'dump', '--schema', 'public'),
+  'packages/platform/src/database.types.ts': supabase('gen', 'types', '--schema', 'public'),
 }
 
 if (process.argv.includes('--check')) {

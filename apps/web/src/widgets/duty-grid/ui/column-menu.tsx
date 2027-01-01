@@ -31,7 +31,7 @@ export function ColumnMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn('hover:bg-background w-full rounded px-1 py-0.5', FOCUS_MARGIN)}
+        className={cn('hover:bg-accent w-full rounded px-1 py-0.5', FOCUS_MARGIN)}
         onFocus={showWhenFocusedByKeyboard}
       >
         {header}

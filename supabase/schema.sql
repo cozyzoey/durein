@@ -691,13 +691,15 @@ begin
       ))
       or exists (
         select 1
-        from public.assignment_changes mine
-        join jsonb_array_elements(p_before) b
-          on (b ->> 'role_id')::uuid = mine.role_id and (b ->> 'date')::date = mine.date
-        where mine.change_set_id = p_change_set
-          and mine.role_id = (i ->> 'role_id')::uuid
-          and mine.date = (i ->> 'date')::date
-          and coalesce(mine.old_value, '') <> btrim(coalesce(b ->> 'value', ''))
+        from jsonb_array_elements(p_before) b
+        left join public.assignment_changes mine
+          on mine.change_set_id = p_change_set
+          and mine.role_id = (b ->> 'role_id')::uuid
+          and mine.date = (b ->> 'date')::date
+        where (b ->> 'role_id')::uuid = (i ->> 'role_id')::uuid
+          and (b ->> 'date')::date = (i ->> 'date')::date
+          and btrim(coalesce(b ->> 'value', '')) <>
+            case when mine.id is null then btrim(coalesce(i ->> 'value', '')) else coalesce(mine.old_value, '') end
       )
       or exists (
         select 1 from public.assignment_changes later

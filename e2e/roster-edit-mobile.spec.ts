@@ -280,6 +280,28 @@ test.describe('휴대폰 390x844', () => {
     expect(saved('serving')).toEqual(before)
   })
 
+  test('화면을 연 뒤 다른 사람이 팀 정보만 바꾼 칸은, 저장했다 되돌려도 그 사람이 바꾼 대로 남는다', async ({
+    page,
+  }) => {
+    await openEdit(page, 'volunteer')
+    const { dialog, candidates, cells, undo } = parts(page)
+    const date = (await page.locator('th[data-date]').nth(3).getAttribute('data-date')) ?? ''
+    runSql(
+      `update public.duty_assignments set unit_id = null
+        where date = :'date' and role_id in (select id from public.duty_roles where name = '주일예배 안내');`,
+      { date },
+    )
+    const before = saved('volunteer')
+    await cells.nth(3).tap()
+    await page.waitForTimeout(600)
+    await candidates.first().tap()
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(() => saved('volunteer')).not.toEqual(before)
+    await page.waitForTimeout(600)
+    await undo.tap()
+    await expect.poll(() => saved('volunteer')).toEqual(before)
+  })
+
   test('따로 정한 날짜가 있는 칸을 비웠다 되돌리면 그 날짜까지 돌아온다', async ({ page }) => {
     runSql(
       `update public.duty_assignments set actual_date = date + 1

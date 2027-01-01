@@ -16,6 +16,27 @@ export async function setCells(items: CellItem[], source = 'manual', reason?: st
 
 export type CellBefore = CellItem & Pick<DutyAssignment, 'actual_date'>
 
+export async function readCells(cells: Pick<DutyAssignment, 'role_id' | 'date'>[]): Promise<CellBefore[]> {
+  const { data, error } = await createClient()
+    .from('duty_assignments')
+    .select('role_id, date, value, person_ids, unit_id, original_unit_id, out_of_pool, actual_date')
+    .in('role_id', [...new Set(cells.map((cell) => cell.role_id))])
+    .in(
+      'date',
+      cells.map((cell) => cell.date),
+    )
+  if (error) throw error
+  return cells.map(
+    ({ role_id, date }) =>
+      data.find((row) => row.role_id === role_id && row.date === date) ?? {
+        role_id,
+        date,
+        value: '',
+        actual_date: null,
+      },
+  )
+}
+
 export async function undoCells(changeSet: string, saved: CellItem[], before: CellBefore[]) {
   const { data, error } = await createClient().rpc('undo_assignments', {
     p_change_set: changeSet,

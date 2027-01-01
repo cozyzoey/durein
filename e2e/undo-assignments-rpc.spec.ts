@@ -135,3 +135,14 @@ test('내가 보던 값이 저장하기 전에 이미 바뀌어 있었으면 옛
   expect(await undo(token, set, [item(FIRST, '나')], [item(FIRST, '가')])).toEqual({ ok: true, body: null })
   expect(shown()).toEqual([[FIRST, '나']])
 })
+
+test('다른 사람이 먼저 같은 담당자로 바꾸거나 비워 둔 칸은 되돌리지 않는다', async ({ page }) => {
+  const token = await tokenOf(page, 'editor')
+  for (const value of ['나', '']) {
+    await save(token, [item(FIRST, '가')])
+    await save(token, [item(FIRST, value)])
+    const set = await save(token, [item(FIRST, value)])
+    expect(await undo(token, set, [item(FIRST, value)], [item(FIRST, '가')])).toEqual({ ok: true, body: null })
+    expect(shown()).toEqual(value ? [[FIRST, value]] : [])
+  }
+})

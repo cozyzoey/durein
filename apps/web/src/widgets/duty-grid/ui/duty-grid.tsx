@@ -282,11 +282,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   async function saveCells(items: CellItem[], source: 'manual' | 'swap', message: string) {
     const startedBy = currentTap()
     const openedCell = openedFrom.current
-    const before = items.map(({ role_id, date }) => ({
-      ...savedItem(role_id, date),
-      actual_date: values.get(cellKey(role_id, date))?.actual_date ?? null,
-    }))
-    const changeSet = await (await mutations()).setCells(items, source)
+    const { readCells, setCells } = await mutations()
+    const before = await readCells(items)
+    const changeSet = await setCells(items, source)
     applyLocal(items)
     setBlockedTap(startedBy ?? null)
     savedNotice.current = await notify('success', message, {

@@ -86,7 +86,7 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
   if (roleIds.length === 0) return []
   const { data, error } = await supabase
     .from('duty_role_candidates')
-    .select('role_id, label, position, valid_from, valid_to, people(name), units(id)')
+    .select('role_id, label, position, valid_from, valid_to, people(name), units(unit_names(name, valid_from))')
     .in('role_id', roleIds)
     .lte('valid_from', on)
     .or(`valid_to.is.null,valid_to.gte.${on}`)
@@ -96,6 +96,6 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
     role_id: string
     label: string | null
     people: { name: string } | null
-    units: { id: string } | null
+    units: { unit_names: { name: string; valid_from: string }[] } | null
   }[]
 }

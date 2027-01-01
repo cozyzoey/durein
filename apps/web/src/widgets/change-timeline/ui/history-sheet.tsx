@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, use
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { useViewer } from '@durein/platform/use-viewer'
+import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 import { cn } from '@durein/ui/lib/utils'
 import { notify } from '@durein/platform/notify'
 import { Button } from '@durein/ui/button'
@@ -25,6 +26,7 @@ export function HistorySheet({
   ref?: Ref<HistorySheetHandle>
 }) {
   const { viewer } = useViewer()
+  const returnFocus = useReturnFocus()
   const [open, setOpen] = useState(false)
   const [changes, setChanges] = useState<AssignmentChange[] | null>(null)
   const [hasMore, setHasMore] = useState(false)
@@ -59,7 +61,7 @@ export function HistorySheet({
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
-      <SheetContent className="w-full gap-0 sm:max-w-lg" aria-describedby={undefined}>
+      <SheetContent {...(!trigger && returnFocus)} className="w-full gap-0 sm:max-w-lg" aria-describedby={undefined}>
         <SheetHeader className="border-b">
           <SheetTitle className="text-lg md:text-[22px] md:font-extrabold">{BOARD_LABELS[board]} 변경 이력</SheetTitle>
         </SheetHeader>

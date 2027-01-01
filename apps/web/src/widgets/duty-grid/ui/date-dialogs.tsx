@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { shortDateWithDay } from '@durein/platform/dates'
+import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 import { Button } from '@durein/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@durein/ui/dialog'
 import { Input } from '@durein/ui/input'
@@ -17,6 +18,7 @@ export function DateDialogs({
   onClose: () => void
   onSave: (date: string, patch: { label: string | null; skip?: boolean }) => void
 }) {
+  const returnFocus = useReturnFocus()
   const [date, setDate] = useState(state.date)
   const [label, setLabel] = useState(state.label)
   const isNew = state.kind === 'new'
@@ -29,7 +31,7 @@ export function DateDialogs({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent {...returnFocus} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg">
             {isNew ? '특별 날짜 열 추가' : `${shortDateWithDay(state.date)} 이름`}

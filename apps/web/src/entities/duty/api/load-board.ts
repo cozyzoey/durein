@@ -10,6 +10,10 @@ export function boardRange(today: string, weeksAhead: number, lookbackDays = 0) 
   return { from: addDays(today, -lookbackDays), to: addDays(sundayOnOrBefore(today), weeksAhead * 7) }
 }
 
+function unitNameOn(names: { name: string; valid_from: string }[], on: string) {
+  return names.filter((n) => n.valid_from <= on).sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0]?.name
+}
+
 export async function loadBoard(supabase: SupabaseClient, board: BoardId, today: string, mode: 'read' | 'edit') {
   const roles = await listRoles(supabase, board)
   const range = boardRange(today, 52, Math.max(0, ...roles.map((r) => r.day_offset)))
@@ -24,7 +28,7 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
   const to = mode === 'read' ? range.to : lastDate([boardRange(today, 26).to, ...known])
   const suggestions: Record<string, string[]> = {}
   for (const c of candidates) {
-    const name = c.people?.name ?? c.label
+    const name = c.people?.name ?? c.label ?? unitNameOn(c.units?.unit_names ?? [], today)
     if (name) (suggestions[c.role_id] ??= []).push(name)
   }
   const all = buildColumns(range.from, to, dates, board === 'serving')

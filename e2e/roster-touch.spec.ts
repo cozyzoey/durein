@@ -7,6 +7,7 @@ import {
   expect,
   logInAs,
   PHONE,
+  pressTool,
   readJson,
   resetBoards,
   successToast,
@@ -113,7 +114,7 @@ for (const board of ['serving', 'volunteer']) {
     await logInAs(page, { role: 'admin' })
     await page.goto(`/roster/${board}/edit`)
     await waitForReact(page.getByRole('table'))
-    await page.getByRole('button', { name: '배정한 주 모두 공개 (1주)' }).tap()
+    await pressTool(page, '배정한 주 모두 공개 (1주)')
     const publish = page.getByRole('alertdialog').getByRole('button', { name: '공개', exact: true })
     await publish.click({ trial: true })
     const box = await publish.boundingBox()
@@ -126,7 +127,7 @@ for (const board of ['serving', 'volunteer']) {
       })
       if (!cell) return false
       const { top, height } = cell.getBoundingClientRect()
-      window.scrollBy(0, top + height / 2 - y)
+      cell.closest('div:has(> table)')?.scrollBy({ top: top + height / 2 - y, behavior: 'instant' })
       const moved = cell.getBoundingClientRect()
       return moved.top < y && y < moved.bottom
     }, point)
@@ -147,25 +148,22 @@ test.describe('200% 확대 195x422', () => {
   test.use({ viewport: { width: 195, height: 422 } })
 
   for (const board of ['serving', 'volunteer']) {
-    test(`${board} 편집에서 Tab으로 간 모두 공개 단추가 하단 메뉴에 가리지 않는다`, async ({ page }) => {
+    test(`${board} 편집에서 키보드만으로 더보기를 열어 모두 공개까지 간다`, async ({ page }) => {
       addWeeks([{ date: week(14), status: 'draft', person: '교인 3' }])
       await logInAs(page, { role: 'admin' })
       await page.goto(`/roster/${board}/edit`)
       await waitForReact(page.getByRole('table'))
-      const publish = page.getByRole('button', { name: '배정한 주 모두 공개 (1주)' })
-      const menuTop = (await page.getByRole('navigation').last().boundingBox())?.y ?? NaN
-      await page.getByRole('button', { name: '특별 날짜 열' }).focus()
-      await publish.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight))
+      await page.locator('main header').getByRole('button', { name: '완료' }).focus()
       await page.keyboard.press('Tab')
+      await expect(page.getByRole('button', { name: '더보기' })).toBeFocused()
+      await page.keyboard.press('Enter')
+      const publish = page.getByRole('menuitem', { name: '배정한 주 모두 공개 (1주)' })
       await expect(publish).toBeFocused()
-      await expect
-        .poll(async () => {
-          const box = await publish.boundingBox()
-          return (box?.y ?? NaN) + (box?.height ?? NaN)
-        })
-        .toBeLessThanOrEqual(menuTop)
+      await expect(publish).toBeInViewport({ ratio: 1 })
       await page.keyboard.press('Enter')
       await expect(page.getByRole('alertdialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button', { name: '더보기' })).toBeFocused()
     })
   }
 })

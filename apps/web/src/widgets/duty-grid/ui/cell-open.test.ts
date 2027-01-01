@@ -120,24 +120,34 @@ describe('담당자가 있는 칸 열기', () => {
     expect(tableCell(FIRST_WEEK).textContent).toBe('')
   })
 
-  it('추천 이름에 현재 담당자가 없고, 다른 이름을 눌렀다가 원래 이름으로 돌아오면 저장 버튼이 다시 꺼진다', async () => {
+  it('추천 이름에 현재 담당자가 없고, 다른 이름을 누르면 바로 한 번 저장하고 창이 닫힌다', async () => {
     await renderGrid({
       role,
       assignments: [makeAssignment(role, FIRST_WEEK, '김하나')],
       suggestions: ['김하나', '나영희'],
     })
     await openCell(FIRST_WEEK)
-    expect(nameInput().value).toBe('김하나')
     expect(dialogButton('나영희')).toBeDefined()
     expect(dialogButton('김하나')).toBeUndefined()
 
     await clickButton('나영희')
-    expect(nameInput().value).toBe('나영희')
-    expect(saveButton().disabled).toBe(false)
+    await waitForClose()
+    expect(savedItems()).toEqual([[{ role_id: role.id, date: FIRST_WEEK, value: '나영희' }]])
+    expect(tableCell(FIRST_WEEK).textContent).toBe('나영희')
+  })
 
-    await clickButton('김하나')
-    expect(nameInput().value).toBe('김하나')
-    expect(saveButton().disabled).toBe(true)
+  it('추천 이름을 눌러 저장하다 실패하면 창이 남고 표에는 원래 담당자가 있다', async () => {
+    failSaves()
+    await renderGrid({
+      role,
+      assignments: [makeAssignment(role, FIRST_WEEK, '김하나')],
+      suggestions: ['나영희'],
+    })
+    await openCell(FIRST_WEEK)
+    await clickButton('나영희')
+    await waitForSaveFailure()
+    expect(dialog()).not.toBeNull()
+    expect(tableCell(FIRST_WEEK).textContent).toBe('김하나')
   })
 
   it('바꿔 저장하다 서버가 오류를 돌려주면 창과 입력한 이름이 남고 표에는 원래 담당자가 있다', async () => {

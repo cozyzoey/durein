@@ -1,10 +1,10 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
 
-type Tap = { x: number; y: number; at: number }
+export type Tap = { x: number; y: number; at: number }
 
 type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean; startedBy?: Tap }
 
-const DOUBLE_TAP_MS = 500
+export const DOUBLE_TAP_MS = 500
 const DOUBLE_TAP_PX = 30
 const TYPING = 'input, textarea, [contenteditable="true"]'
 

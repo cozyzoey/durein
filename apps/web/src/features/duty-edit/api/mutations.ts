@@ -1,7 +1,8 @@
-import type { BoardId, DutyRole } from '@/entities/duty/model/types'
+import type { BoardId, DutyAssignment, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@durein/platform/supabase/client'
 
-export type CellItem = { role_id: string; date: string; value: string }
+export type CellItem = Pick<DutyAssignment, 'role_id' | 'date' | 'value'> &
+  Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id' | 'original_unit_id' | 'out_of_pool'>>
 
 export async function setCells(items: CellItem[], source = 'manual', reason?: string) {
   const { data, error } = await createClient().rpc('set_assignments', {

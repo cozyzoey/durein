@@ -270,7 +270,7 @@ function UnitRow({
   }
 
   return (
-    <tr className={cn(STACKED_ROW, kind === 'department' && 'bg-table-head/30')}>
+    <tr className={cn(STACKED_ROW, kind === 'department' && 'bg-muted/40')}>
       <RowName className={cn('max-xl:col-span-full max-xl:flex max-xl:gap-x-2', indented && 'max-xl:pl-3 xl:pl-5')}>
         <InlineInput
           value={name}

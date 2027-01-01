@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, sundayOnOrBefore } from '@durein/platform/dates'
 
 import { assignedColumns, assignedDates, buildColumns, hiddenDates, lastDate } from '../model/grid'
-import { type BoardId, cellKey } from '../model/types'
+import { type BoardId, type Candidate, cellKey } from '../model/types'
 import { listAssignments, listCandidateNames, listChangedCells, listDates, listRoles } from './queries'
 
 export function boardRange(today: string, weeksAhead: number, lookbackDays = 0) {
@@ -11,7 +11,8 @@ export function boardRange(today: string, weeksAhead: number, lookbackDays = 0) 
 }
 
 function unitNameOn(names: { name: string; valid_from: string }[], on: string) {
-  return names.filter((n) => n.valid_from <= on).sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0]?.name
+  const sorted = [...names].sort((a, b) => b.valid_from.localeCompare(a.valid_from))
+  return (sorted.find((n) => n.valid_from <= on) ?? sorted.at(-1))?.name
 }
 
 export async function loadBoard(supabase: SupabaseClient, board: BoardId, today: string, mode: 'read' | 'edit') {
@@ -26,10 +27,12 @@ export async function loadBoard(supabase: SupabaseClient, board: BoardId, today:
   ])
   const known = [...dates.map((d) => d.date), ...assignedDates(assignments)]
   const to = mode === 'read' ? range.to : lastDate([boardRange(today, 26).to, ...known])
-  const suggestions: Record<string, string[]> = {}
+  const suggestions: Record<string, Candidate[]> = {}
   for (const c of candidates) {
-    const name = c.people?.name ?? c.label ?? unitNameOn(c.units?.unit_names ?? [], today)
-    if (name) (suggestions[c.role_id] ??= []).push(name)
+    const name = c.people?.name ?? unitNameOn(c.units?.unit_names ?? [], today) ?? c.label
+    if (!name) continue
+    const ids = c.person_id ? { person_ids: [c.person_id] } : c.unit_id ? { unit_id: c.unit_id } : {}
+    ;(suggestions[c.role_id] ??= []).push({ name, ...ids })
   }
   const all = buildColumns(range.from, to, dates, board === 'serving')
   const columns = mode === 'read' ? assignedColumns(all, assignments) : all

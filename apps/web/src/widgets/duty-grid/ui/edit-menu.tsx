@@ -143,7 +143,10 @@ export function EditMenu({
           )}
           <DropdownMenuSeparator />
           <p className="text-muted-foreground px-3 py-2 text-base break-keep">
-            날짜를 누르면 공개해요. 보라 점은 공개한 뒤 바뀐 칸이에요.
+            날짜를 누르면 공개해요.
+            <span className="flex items-center gap-1.5">
+              <span className="bg-iris size-2 shrink-0 rounded-full" aria-hidden /> 공개 후 바뀐 칸
+            </span>
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1,3 +1,5 @@
+import { readValues } from '@/entities/duty/api/queries'
+import { cellKey } from '@/entities/duty/model/types'
 import type { BoardId, DutyAssignment, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@durein/platform/supabase/client'
 
@@ -12,6 +14,14 @@ export async function setCells(items: CellItem[], source = 'manual', reason?: st
   })
   if (error) throw error
   return data as string
+}
+
+export async function undoCells(saved: CellItem[], before: CellItem[]) {
+  const current = await readValues(createClient(), saved)
+  const untouched = saved.every((item) => (current.get(cellKey(item.role_id, item.date)) ?? '') === item.value.trim())
+  if (!untouched) return false
+  await setCells(before, 'revert')
+  return true
 }
 
 const DATES_CHANGED = 'PT409'

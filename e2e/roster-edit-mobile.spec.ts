@@ -50,7 +50,7 @@ async function openEdit(page: Page, board: string) {
 
 function saved(board: string) {
   return readJson(
-    `select r.name, r.group_name, a.date, a.value, a.person_ids, a.unit_id, a.out_of_pool
+    `select r.name, r.group_name, a.date, a.value, a.person_ids, a.unit_id, a.original_unit_id, a.actual_date, a.out_of_pool
       from public.duty_assignments a join public.duty_roles r on r.id = a.role_id
       where r.board_id = :'board' order by r.sort, a.date`,
     { board },
@@ -197,6 +197,86 @@ test.describe('휴대폰 390x844', () => {
       await expect.poll(names).toEqual([second, first, ...rest])
     })
   }
+
+  test('팀 후보를 고르면 팀 정보도 저장돼 팀원의 내 것만에 남는다', async ({ page }) => {
+    await openEdit(page, 'volunteer')
+    const { dialog, candidates, cells } = parts(page)
+    await cells.nth(3).tap()
+    await page.waitForTimeout(600)
+    const team = (await candidates.first().textContent()) ?? ''
+    await candidates.first().tap()
+    await expect(dialog).toHaveCount(0)
+    const [units, date] = [
+      readJson<{ unit_id: string }>(`select unit_id from public.unit_names where name = :'team'`, { team }),
+      await page.locator('th[data-date]').nth(3).getAttribute('data-date'),
+    ]
+    await expect
+      .poll(() =>
+        readJson(
+          `select a.unit_id from public.duty_assignments a join public.duty_roles r on r.id = a.role_id
+            where r.name = '주일예배 안내' and a.date = :'date'`,
+          { date: date ?? '' },
+        ),
+      )
+      .toEqual(units)
+  })
+
+  test('그사이 다른 사람이 고친 칸은 되돌리지 않고 알린다', async ({ page }) => {
+    await openEdit(page, 'serving')
+    const { dialog, weeks, cells, undo } = parts(page)
+    await cells.nth(3).tap()
+    await page.waitForTimeout(600)
+    await weeks.first().tap()
+    await expect(dialog).toHaveCount(0)
+    const date = await page.locator('th[data-date]').nth(3).getAttribute('data-date')
+    runSql(
+      `update public.duty_assignments set value = '다른 편집자'
+        where date = :'date' and role_id in (select id from public.duty_roles where board_id = 'serving' and sort = 10);`,
+      { date: date ?? '' },
+    )
+    const before = saved('serving')
+    await page.waitForTimeout(600)
+    await undo.tap()
+    await expect(page.getByText('그사이 다른 사람이 고쳐서 되돌리지 않았어요.')).toBeVisible()
+    await expect(cells.nth(3)).toHaveText('다른 편집자')
+    expect(saved('serving')).toEqual(before)
+  })
+
+  test('따로 정한 날짜가 있는 칸을 비우면 되돌릴 수 없다고 알린다', async ({ page }) => {
+    runSql(
+      `update public.duty_assignments set actual_date = date + 1
+        where date = :'date' and role_id in (select id from public.duty_roles where board_id = 'serving' and sort = 10);`,
+      { date: week(4) },
+    )
+    await openEdit(page, 'serving')
+    const index = await page
+      .locator('th[data-date]')
+      .evaluateAll((heads, date) => heads.findIndex((head) => head.getAttribute('data-date') === date), week(4))
+    const { dialog, cells, undo } = parts(page)
+    await cells.nth(index).tap()
+    await page.waitForTimeout(600)
+    await dialog.getByRole('button', { name: '칸 비우기' }).tap()
+    await expect(page.getByText('되돌릴 수 없어요')).toBeVisible()
+    await expect(undo).toHaveCount(0)
+  })
+
+  test('키보드로 저장하면 바로 되돌릴 수 있고, 되돌린 뒤 그 칸으로 돌아온다', async ({ page }) => {
+    await openEdit(page, 'volunteer')
+    const { dialog, candidates, cells, undo } = parts(page)
+    const old = await cells.nth(1).textContent()
+    await cells.nth(1).focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeVisible()
+    const place = await measure(page)
+    await page.keyboard.press('Tab')
+    await expect(candidates.first()).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(undo).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(cells.nth(1)).toHaveText(old ?? '')
+    await expect(cells.nth(1)).toBeFocused()
+    expect(await measure(page)).toEqual(place)
+  })
 
   test('후보 변경 알림이 떠도 표가 위에서 시작하고, 알림은 그 자리에서 펼친다', async ({ page }) => {
     runSql(

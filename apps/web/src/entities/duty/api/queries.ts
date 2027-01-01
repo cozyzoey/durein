@@ -1,6 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import type { AssignmentChange, BoardId, DutyAssignment, DutyDate, DutyRole } from '../model/types'
+import {
+  type AssignmentChange,
+  type BoardId,
+  cellKey,
+  type DutyAssignment,
+  type DutyDate,
+  type DutyRole,
+} from '../model/types'
 
 export async function listRoles(supabase: SupabaseClient, boardId: BoardId) {
   const { data, error } = await supabase
@@ -45,6 +52,16 @@ export async function listAssignments(supabase: SupabaseClient, roleIds: string[
   return out
 }
 
+export async function readValues(supabase: SupabaseClient, cells: { role_id: string; date: string }[]) {
+  const { data, error } = await supabase
+    .from('duty_assignments')
+    .select('role_id, date, value')
+    .in('role_id', [...new Set(cells.map((cell) => cell.role_id))])
+    .in('date', [...new Set(cells.map((cell) => cell.date))])
+  if (error) throw error
+  return new Map((data ?? []).map((row) => [cellKey(row.role_id, row.date), row.value as string]))
+}
+
 export async function listChanges(
   supabase: SupabaseClient,
   options: { boardId?: BoardId; roleId?: string; date?: string; query?: string; limit?: number; before?: number },
@@ -86,7 +103,9 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
   if (roleIds.length === 0) return []
   const { data, error } = await supabase
     .from('duty_role_candidates')
-    .select('role_id, label, position, valid_from, valid_to, people(name), units(unit_names(name, valid_from))')
+    .select(
+      'role_id, person_id, unit_id, label, position, valid_from, valid_to, people(name), units(unit_names(name, valid_from))',
+    )
     .in('role_id', roleIds)
     .lte('valid_from', on)
     .or(`valid_to.is.null,valid_to.gte.${on}`)
@@ -94,6 +113,8 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
   if (error) throw error
   return (data ?? []) as unknown as {
     role_id: string
+    person_id: string | null
+    unit_id: string | null
     label: string | null
     people: { name: string } | null
     units: { unit_names: { name: string; valid_from: string }[] } | null

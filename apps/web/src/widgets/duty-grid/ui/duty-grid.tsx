@@ -28,11 +28,18 @@ import {
   type UnitMembership,
   valueMap,
 } from '@/entities/duty/model/grid'
-import { BOARD_LABELS, type BoardId, cellKey, type DutyAssignment, type DutyRole } from '@/entities/duty/model/types'
+import {
+  BOARD_LABELS,
+  type BoardId,
+  type Candidate,
+  cellKey,
+  type DutyAssignment,
+  type DutyRole,
+} from '@/entities/duty/model/types'
 import type { CellItem } from '@/features/duty-edit/api/mutations'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@durein/platform/dates'
-import { currentTap, dismissNotice, DOUBLE_TAP_MS, notify, type Tap } from '@durein/platform/notify'
+import { currentTap, dismissNotice, DOUBLE_TAP_MS, notify, type Tap, usingKeyboard } from '@durein/platform/notify'
 import { cn } from '@durein/ui/lib/utils'
 import { Badge } from '@durein/ui/badge'
 import { Button } from '@durein/ui/button'
@@ -71,7 +78,7 @@ export type DutyGridProps = {
   columns: GridColumn[]
   assignments: DutyAssignment[]
   changedKeys: string[]
-  suggestions: Record<string, string[]>
+  suggestions: Record<string, Candidate[]>
   canEdit: boolean
   today: string
   from: string
@@ -137,6 +144,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [blockedTap, setBlockedTap] = useState<Tap | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
+  const openedFrom = useRef<Element | null>(null)
   const savedNotice = useRef<string | number>(undefined)
   const ownScroller = useRef<HTMLDivElement>(null)
   const scroller = props.scroller ?? ownScroller
@@ -265,40 +273,56 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
 
   function openCell(target: CellTarget) {
     clearSavedNotice()
+    openedFrom.current = document.activeElement
     setCell({ ...target, openedBy: currentTap() })
   }
 
   async function saveCells(items: CellItem[], source: 'manual' | 'swap', message: string) {
     const startedBy = currentTap()
+    const openedCell = openedFrom.current
     const before = items.map((item) => savedItem(item.role_id, item.date))
     await (await mutations()).setCells(items, source)
     applyLocal(items)
     setBlockedTap(startedBy ?? null)
-    savedNotice.current = await notify('success', message, {
-      label: '되돌리기',
-      onClick: () => void undoCells(before),
-      keepFocus: true,
-      startedBy,
-    })
+    const losesDate = items.some((item) => !item.value && values.get(cellKey(item.role_id, item.date))?.actual_date)
+    savedNotice.current = await notify(
+      'success',
+      losesDate ? `${message}. 따로 정한 날짜가 있던 칸이라 되돌릴 수 없어요.` : message,
+      losesDate
+        ? undefined
+        : {
+            label: '되돌리기',
+            onClick: () => void undoCells(items, before, openedCell),
+            keepFocus: !usingKeyboard(),
+            startedBy,
+          },
+    )
   }
 
-  async function undoCells(before: CellItem[]) {
+  async function undoCells(items: CellItem[], before: CellItem[], openedCell: Element | null) {
     try {
-      await (await mutations()).setCells(before, 'revert')
-      applyLocal(before)
-      void notify('success', '되돌렸어요.')
+      if (await (await mutations()).undoCells(items, before)) {
+        applyLocal(before)
+        void notify('success', '되돌렸어요.')
+      } else {
+        void notify('warning', '그사이 다른 사람이 고쳐서 되돌리지 않았어요.')
+        refresh()
+      }
+      if (usingKeyboard() && openedCell instanceof HTMLElement) openedCell.focus({ preventScroll: true })
     } catch {
       void notify('error', '되돌리지 못했어요.', {
         label: '다시 시도',
-        onClick: () => void undoCells(before),
-        keepFocus: true,
+        onClick: () => void undoCells(items, before, openedCell),
+        keepFocus: !usingKeyboard(),
       })
     }
   }
 
   function saveCell(role: DutyRole, item: CellItem) {
     const change = `${shown(valueAt(role.id, item.date))} → ${shown(item.value)}`
-    return saveCells([item], 'manual', `저장했어요. ${dateOf(role, item.date)} ${change}`)
+    const candidates = (props.suggestions[role.id] ?? []).filter(({ name }) => name === item.value)
+    const { name: _name, ...ids } = candidates.length === 1 ? candidates[0] : { name: '' }
+    return saveCells([{ ...item, ...ids }], 'manual', `저장했어요. ${dateOf(role, item.date)} ${change}`)
   }
 
   function swapCells(role: DutyRole, date: string, other: string) {
@@ -776,11 +800,11 @@ function shown(value: string) {
   return value.replace(/\s+/g, ' ') || '빈칸'
 }
 
-function suggestionsFor(roleId: string, pools: Record<string, string[]>, values: Map<string, DutyAssignment>) {
+function suggestionsFor(roleId: string, pools: Record<string, Candidate[]>, values: Map<string, DutyAssignment>) {
   const counts = new Map<string, number>()
   for (const assignment of values.values()) {
     if (assignment.role_id === roleId) counts.set(assignment.value, (counts.get(assignment.value) ?? 0) + 1)
   }
   const used = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v)
-  return [...new Set([...(pools[roleId] ?? []), ...used])]
+  return [...new Set([...(pools[roleId] ?? []).map(({ name }) => name), ...used])]
 }

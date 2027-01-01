@@ -148,7 +148,7 @@ export async function renderGrid({
         columns: COLUMNS,
         assignments,
         changedKeys: [],
-        suggestions: { [role.id]: suggestions },
+        suggestions: { [role.id]: suggestions.map((name) => ({ name })) },
         canEdit,
         today: FIRST_WEEK,
         from: FIRST_WEEK,

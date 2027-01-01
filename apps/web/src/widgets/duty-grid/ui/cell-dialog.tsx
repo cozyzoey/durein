@@ -49,6 +49,8 @@ export function CellDialog({
   const returnFocus = useReturnFocus()
   const input = useRef<HTMLInputElement>(null)
   const candidates = suggestions.filter((name) => name !== target.value)
+  const typed = value.trim()
+  const unchanged = value === target.value || typed === target.value
   const others = weeks.filter((week) => week.date !== column.date && week.value !== target.value)
   const near = nearestWeeks(others, column.date)
 
@@ -154,7 +156,7 @@ export function CellDialog({
             className="flex flex-col gap-2"
             onSubmit={(event) => {
               event.preventDefault()
-              if (value !== target.value) void save('save', value)
+              if (!unchanged) void save('save', typed)
             }}
           >
             <div className="flex flex-wrap items-baseline gap-x-2">
@@ -172,12 +174,7 @@ export function CellDialog({
                 onFocus={selectAll}
                 className="h-11 text-base md:text-base"
               />
-              <Button
-                type="submit"
-                className="h-11 text-base"
-                disabled={!!busy || value === target.value}
-                pending={busy === 'save'}
-              >
+              <Button type="submit" className="h-11 text-base" disabled={!!busy || unchanged} pending={busy === 'save'}>
                 저장
               </Button>
             </div>

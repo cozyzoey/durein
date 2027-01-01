@@ -11,6 +11,13 @@ export function sql(query: string, user = 'postgres') {
   return run('docker', [...args, '-qAtX', '-v', 'ON_ERROR_STOP=1'], query).trim()
 }
 
+export function supabase(...args: string[]) {
+  return run(process.execPath, ['scripts/supabase.mjs', ...args])
+}
+
 export function rows<T>(query: string): T[] {
-  return JSON.parse(sql(`select coalesce(json_agg(q), '[]') from (${query}) q`)) as T[]
+  const { rows } = JSON.parse(supabase('db', 'query', '--output-format', 'json', '--agent', 'yes', query)) as {
+    rows: T[]
+  }
+  return rows
 }

@@ -36,7 +36,7 @@ import {
   type DutyAssignment,
   type DutyRole,
 } from '@/entities/duty/model/types'
-import type { CellBefore, CellItem } from '@/features/duty-edit/api/mutations'
+import type { CellItem, SavedCells } from '@/features/duty-edit/api/mutations'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@durein/platform/dates'
 import { currentTap, dismissNotice, DOUBLE_TAP_MS, notify, type Tap, usingKeyboard } from '@durein/platform/notify'
@@ -232,7 +232,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     start(() => router.invalidate())
   }
 
-  function applyLocal(items: (CellItem & Partial<CellBefore>)[]) {
+  function applyLocal(items: CellItem[]) {
     setValues((prev) => {
       const next = new Map(prev)
       for (const item of items) {
@@ -282,24 +282,25 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   async function saveCells(items: CellItem[], source: 'manual' | 'swap', message: string) {
     const startedBy = currentTap()
     const openedCell = openedFrom.current
-    const { readCells, setCells } = await mutations()
-    const before = await readCells(items)
-    const changeSet = await setCells(items, source)
+    const seen = items.map(({ role_id, date }) => valueAt(role_id, date))
+    const saved = await (await mutations()).setCells(items, source)
+    const asSeen = !saved || saved.before.every(({ value }, index) => value === seen[index])
     applyLocal(items)
     setBlockedTap(startedBy ?? null)
     savedNotice.current = await notify('success', message, {
       label: '되돌리기',
-      onClick: () => void undoCells(changeSet, items, before, openedCell),
+      onClick: () => void undoCells(saved, asSeen, openedCell),
       keepFocus: !usingKeyboard(),
       startedBy,
     })
   }
 
-  async function undoCells(changeSet: string, items: CellItem[], before: CellBefore[], openedCell: Element | null) {
+  async function undoCells(saved: SavedCells | null, asSeen: boolean, openedCell: Element | null) {
     try {
-      if (await (await mutations()).undoCells(changeSet, items, before)) {
-        applyLocal(before)
-        void notify('success', '되돌렸어요.')
+      if (await (await mutations()).undoCells(saved)) {
+        if (saved) applyLocal(saved.before)
+        if (asSeen) void notify('success', '되돌렸어요.')
+        else void notify('warning', '다른 사람이 먼저 고쳐 둔 담당자로 되돌렸어요.')
       } else {
         void notify('warning', '그사이 다른 사람이 고쳐서 되돌리지 않았어요.')
         refresh()
@@ -308,7 +309,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     } catch {
       void notify('error', '되돌리지 못했어요.', {
         label: '다시 시도',
-        onClick: () => void undoCells(changeSet, items, before, openedCell),
+        onClick: () => void undoCells(saved, asSeen, openedCell),
         keepFocus: !usingKeyboard(),
       })
     }

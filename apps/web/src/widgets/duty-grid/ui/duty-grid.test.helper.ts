@@ -9,7 +9,7 @@ import type { BoardId, DutyAssignment, DutyRole } from '@/entities/duty/model/ty
 type CellItem = { role_id: string; date: string; value: string }
 
 const SUPABASE_URL = 'http://localhost:1'
-const SAVE_URL = `${SUPABASE_URL}/rest/v1/rpc/set_assignments`
+const SAVE_URL = `${SUPABASE_URL}/rest/v1/rpc/save_assignments`
 
 export const FIRST_WEEK = '2026-12-06'
 export const SECOND_WEEK = '2026-12-13'
@@ -28,7 +28,9 @@ let saveFails = false
 let teardown: () => unknown = () => {}
 
 function saveResponse() {
-  const [status, body] = saveFails ? [403, { code: '42501', message: '권한이 없습니다.' }] : [200, 'change-set']
+  const [status, body] = saveFails
+    ? [403, { code: '42501', message: '권한이 없습니다.' }]
+    : [200, { change_set: 'change-set', before: [], after: [] }]
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 }
 

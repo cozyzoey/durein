@@ -678,6 +678,9 @@ isOneToOne: false
 "revert_assignment_change":
 { Args: { "p_change_id": number }; Returns: string
                            },
+"save_assignments":
+{ Args: { "p_expected"?: Json,"p_items": Json,"p_source"?: string,"p_undo"?: string }; Returns: Json
+                           },
 "save_bulletin_draft":
 { Args: { "p_base_revision": number,"p_bulletin_id": string,"p_doc": Json }; Returns: number
                            },
@@ -692,9 +695,6 @@ isOneToOne: false
                            },
 "submit_feedback":
 { Args: { "p_app_version"?: string,"p_content": string,"p_page_url"?: string,"p_user_agent"?: string }; Returns: undefined
-                           },
-"undo_assignments":
-{ Args: { "p_before": Json,"p_change_set": string,"p_saved": Json }; Returns: string
                            },
 "unit_memberships_for_name":
 { Args: { "p_name": string }; Returns: {

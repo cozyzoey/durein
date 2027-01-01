@@ -302,6 +302,26 @@ test.describe('휴대폰 390x844', () => {
     await expect.poll(() => saved('volunteer')).toEqual(before)
   })
 
+  test('화면을 연 뒤 다른 사람이 먼저 고친 칸은, 되돌리면 그 담당자로 돌아가고 그렇게 알린다', async ({ page }) => {
+    await openEdit(page, 'serving')
+    const { dialog, candidates, cells, undo } = parts(page)
+    runSql(
+      `update public.duty_assignments set value = '다른 편집자'
+        where date = :'date' and role_id in (select id from public.duty_roles where board_id = 'serving' and sort = 10);`,
+      { date: (await page.locator('th[data-date]').nth(3).getAttribute('data-date')) ?? '' },
+    )
+    const before = saved('serving')
+    await cells.nth(3).tap()
+    await page.waitForTimeout(600)
+    await candidates.first().tap()
+    await expect(dialog).toHaveCount(0)
+    await page.waitForTimeout(600)
+    await undo.tap()
+    await expect(page.getByText('다른 사람이 먼저 고쳐 둔 담당자로 되돌렸어요.')).toBeVisible()
+    await expect(cells.nth(3)).toHaveText('다른 편집자')
+    expect(saved('serving')).toEqual(before)
+  })
+
   test('따로 정한 날짜가 있는 칸을 비웠다 되돌리면 그 날짜까지 돌아온다', async ({ page }) => {
     runSql(
       `update public.duty_assignments set actual_date = date + 1
@@ -323,17 +343,19 @@ test.describe('휴대폰 390x844', () => {
     await expect.poll(() => saved('serving')).toEqual(before)
   })
 
-  test('되돌리기 함수가 아직 없으면 데이터는 그대로이고 실패 안내만 나온다', async ({ page }) => {
-    await page.route('**/rpc/undo_assignments', (route) =>
+  test('저장 함수가 아직 없으면 저장은 되고, 되돌리면 데이터는 그대로이고 실패 안내만 나온다', async ({ page }) => {
+    await page.route('**/rpc/save_assignments', (route) =>
       route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } }),
     )
     await openEdit(page, 'serving')
+    const before = saved('serving')
     const { dialog, candidates, cells, undo } = parts(page)
     await cells.nth(3).tap()
     await page.waitForTimeout(600)
     await candidates.first().tap()
     await expect(dialog).toHaveCount(0)
     const changed = saved('serving')
+    expect(changed).not.toEqual(before)
     await page.waitForTimeout(600)
     await undo.tap()
     await expect(page.getByText('되돌리지 못했어요.')).toBeVisible()

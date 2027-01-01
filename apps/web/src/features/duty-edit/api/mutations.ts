@@ -2,46 +2,29 @@ import type { BoardId, DutyAssignment, DutyRole } from '@/entities/duty/model/ty
 import { createClient } from '@durein/platform/supabase/client'
 
 export type CellItem = Pick<DutyAssignment, 'role_id' | 'date' | 'value'> &
-  Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id' | 'original_unit_id' | 'out_of_pool'>>
+  Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id' | 'original_unit_id' | 'out_of_pool' | 'actual_date'>>
 
-export async function setCells(items: CellItem[], source = 'manual', reason?: string) {
-  const { data, error } = await createClient().rpc('set_assignments', {
-    p_items: items,
-    p_source: source,
-    p_reason: reason ?? null,
-  })
-  if (error) throw error
-  return data as string
+export type SavedCells = { change_set: string; before: CellItem[]; after: CellItem[] }
+
+const FUNCTION_MISSING = 'PGRST202'
+
+export async function setCells(items: CellItem[], source: 'manual' | 'swap') {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('save_assignments', { p_items: items, p_source: source })
+  if (!error) return data as SavedCells
+  if (error.code !== FUNCTION_MISSING) throw error
+  const { error: failure } = await supabase.rpc('set_assignments', { p_items: items, p_source: source })
+  if (failure) throw failure
+  return null
 }
 
-export type CellBefore = CellItem & Pick<DutyAssignment, 'actual_date'>
-
-export async function readCells(cells: Pick<DutyAssignment, 'role_id' | 'date'>[]): Promise<CellBefore[]> {
-  const { data, error } = await createClient()
-    .from('duty_assignments')
-    .select('role_id, date, value, person_ids, unit_id, original_unit_id, out_of_pool, actual_date')
-    .in('role_id', [...new Set(cells.map((cell) => cell.role_id))])
-    .in(
-      'date',
-      cells.map((cell) => cell.date),
-    )
-  if (error) throw error
-  return cells.map(
-    ({ role_id, date }) =>
-      data.find((row) => row.role_id === role_id && row.date === date) ?? {
-        role_id,
-        date,
-        value: '',
-        actual_date: null,
-      },
-  )
-}
-
-export async function undoCells(changeSet: string, saved: CellItem[], before: CellBefore[]) {
-  const { data, error } = await createClient().rpc('undo_assignments', {
-    p_change_set: changeSet,
-    p_saved: saved,
-    p_before: before,
+export async function undoCells(saved: SavedCells | null) {
+  if (!saved) throw new Error(FUNCTION_MISSING)
+  const { data, error } = await createClient().rpc('save_assignments', {
+    p_items: saved.before,
+    p_source: 'revert',
+    p_undo: saved.change_set,
+    p_expected: saved.after,
   })
   if (error) throw error
   return data !== null

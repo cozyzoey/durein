@@ -12,11 +12,11 @@
 pnpm dev
 ```
 
-패키지를 설치하고, 가짜 예시(`supabase/seed.sql`)가 든 로컬 DB를 켜고, `http://localhost:3000`에 앱을 띄운다. 계정, 비밀 키, 환경 변수는 필요 없다. 로컬에서 바꾼 자료는 운영에 영향을 주지 않는다.
+패키지를 설치하고, 가짜 예시(`supabase/seed.sql`)가 든 로컬 DB를 켜고, `http://localhost:3000`에 앱을 띄운다. 실행에는 `package.json`의 `devEngines`에 적은 Node를 pnpm이 내려받아 쓴다. 계정, 비밀 키, 환경 변수는 필요 없다. 로컬에서 바꾼 자료는 운영에 영향을 주지 않는다.
 
 | 필요한 프로그램         | 설치                                                                                    |
 | ----------------------- | --------------------------------------------------------------------------------------- |
-| Node 22.18 이상         | <https://nodejs.org>                                                                    |
+| Node 22 이상            | <https://nodejs.org>                                                                    |
 | pnpm                    | `npm install -g pnpm`                                                                   |
 | Docker(윈도우, 인텔 맥) | <https://docs.docker.com/get-started/get-docker>. 애플 실리콘 맥과 리눅스는 없어도 된다 |
 
@@ -149,7 +149,7 @@ PR의 Vercel 미리보기는 운영 DB가 아니라 개발용 DB(Supabase 프로
 
 ## 패키지 업데이트
 
-Dependabot이 매주 금요일 오전 9시에 PR을 만든다. 작은 업데이트는 PR 하나로 묶이고, 메이저 업데이트는 따로 온다. 설정은 `.github/dependabot.yml`에 있다. `@types/node`의 메이저는 PR이 오지 않는다. Node 버전을 올릴 때 직접 바꾼다.
+Dependabot이 매주 금요일 오전 9시에 PR을 만든다. 작은 업데이트는 PR 하나로 묶이고, 메이저 업데이트는 따로 온다. 설정은 `.github/dependabot.yml`에 있다. `@types/node`의 메이저는 PR이 오지 않는다. Node 버전을 올릴 때 `devEngines`와 함께 직접 바꾼다.
 
 ## 운영 설정
 

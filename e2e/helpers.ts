@@ -274,6 +274,16 @@ export function savedDates() {
   )
 }
 
+export async function pressTool(page: Page, name: string | RegExp) {
+  const tool = page.getByRole('button', { name }).first()
+  const more = page.locator('main header').getByRole('button', { name: '더보기' })
+  await waitForReact(page.getByRole('table'))
+  if (await more.isVisible()) {
+    await more.click()
+    await page.getByRole('menuitem', { name }).click()
+  } else await tool.click()
+}
+
 export function successToast(page: Page) {
   return page.locator('[data-sonner-toast][data-type="success"]')
 }

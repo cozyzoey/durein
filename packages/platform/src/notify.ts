@@ -1,10 +1,10 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
 
-type Tap = { x: number; y: number; at: number }
+export type Tap = { x: number; y: number; at: number }
 
 type NotifyAction = { label: string; onClick: () => void; keepFocus?: boolean; startedBy?: Tap }
 
-const DOUBLE_TAP_MS = 500
+export const DOUBLE_TAP_MS = 500
 const DOUBLE_TAP_PX = 30
 const TYPING = 'input, textarea, [contenteditable="true"]'
 
@@ -14,15 +14,22 @@ function focusAction() {
 }
 
 let lastTap: Tap | undefined
+let byKeyboard = false
 
 if (typeof document !== 'undefined') {
   document.addEventListener(
     'pointerdown',
     ({ clientX, clientY, timeStamp }) => {
+      byKeyboard = false
       lastTap = { x: clientX, y: clientY, at: timeStamp }
     },
     true,
   )
+  document.addEventListener('keydown', () => (byKeyboard = true), true)
+}
+
+export function usingKeyboard() {
+  return byKeyboard
 }
 
 export function currentTap() {

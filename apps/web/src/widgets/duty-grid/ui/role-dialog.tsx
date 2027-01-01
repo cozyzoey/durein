@@ -5,6 +5,7 @@ import type { BoardId, DutyRole } from '@/entities/duty/model/types'
 import { useViewer } from '@durein/platform/use-viewer'
 import { deleteRole, saveRole } from '@/features/duty-edit/api/mutations'
 import { canSeeUnreleased } from '@durein/platform/release'
+import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 import { Button } from '@durein/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@durein/ui/dialog'
 import { Input } from '@durein/ui/input'
@@ -51,6 +52,7 @@ export function RoleDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const returnFocus = useReturnFocus()
   const { viewer } = useViewer()
   const [form, setForm] = useState<RoleDraft | null>(draft)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
@@ -107,7 +109,7 @@ export function RoleDialog({
 
   return (
     <Dialog open={!!draft} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...returnFocus} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg">{form.id ? '역할 고치기' : '역할 추가'}</DialogTitle>
           <DialogDescription className="text-base">

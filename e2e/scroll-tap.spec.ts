@@ -52,10 +52,10 @@ async function waitUntilStill(target: Locator) {
   })
 }
 
-async function expectScrollOnly(page: Page, target: Locator) {
+async function expectScrollOnly(page: Page, target: Locator, toward = 1) {
   await waitForReact(target)
   for (const { name, by } of DIRECTIONS) {
-    await drag(page, await center(target), by)
+    await drag(page, await center(target), { x: by.x, y: by.y * toward })
     await page.waitForTimeout(300)
     await expect(page.locator('[role=menu], [role=dialog]'), `${name}로 민 뒤 열린 것`).toHaveCount(0)
     await waitUntilStill(target)
@@ -70,7 +70,7 @@ test.describe('휴대폰 390x844', () => {
       await logInAs(page, { role: 'admin' })
       await page.goto(`/roster/${board}/edit`)
       const trigger = dateHeader(page, week(1)).getByRole('button')
-      await expectScrollOnly(page, trigger)
+      await expectScrollOnly(page, trigger, -1)
 
       const point = await center(trigger)
       await page.touchscreen.tap(point.x, point.y)
@@ -208,9 +208,7 @@ for (const { name, use } of [
         })
         if (wait) await page.waitForTimeout(wait)
         await page.touchscreen.tap(from.x, from.y)
-        const seen = await page.evaluate(
-          () => (window as unknown as { seen: { atEnd: number; atStop: number } }).seen,
-        )
+        const seen = await page.evaluate(() => (window as unknown as { seen: { atEnd: number; atStop: number } }).seen)
         if (wait) expect(seen.atStop, '손을 뗀 뒤 관성으로 더 움직인 자리').toBeGreaterThan(seen.atEnd)
         const stopped = await left()
         await page.waitForTimeout(700)

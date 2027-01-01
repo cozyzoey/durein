@@ -678,6 +678,9 @@ isOneToOne: false
 "revert_assignment_change":
 { Args: { "p_change_id": number }; Returns: string
                            },
+"save_assignments":
+{ Args: { "p_expected"?: Json,"p_items": Json,"p_source"?: string,"p_undo"?: string }; Returns: Json
+                           },
 "save_bulletin_draft":
 { Args: { "p_base_revision": number,"p_bulletin_id": string,"p_doc": Json }; Returns: number
                            },

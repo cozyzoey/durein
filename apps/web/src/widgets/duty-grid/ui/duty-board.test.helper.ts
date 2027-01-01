@@ -107,7 +107,7 @@ function applyWrite({ path, body }: Write) {
   if (path === 'rpc/set_duty_dates_status') {
     const { p_dates, p_status } = body as { p_dates: string[]; p_status: DutyDate['status'] }
     for (const date of p_dates) dates.set(date, { ...dateRow(date), status: p_status })
-  } else if (path === 'rpc/set_assignments') {
+  } else if (path === 'rpc/save_assignments') {
     for (const item of body.p_items as { role_id: string; date: string; value: string }[]) {
       if (item.value) assign(item.role_id, item.date, item.value)
       else assignments.delete(cellKey(item.role_id, item.date))

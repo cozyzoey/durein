@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@durein/ui/alert-dialog'
+import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 
 export type PublishTarget = { dates: string[]; emptyCount: number }
 
@@ -21,9 +22,10 @@ export function PublishDialog({
   onClose: () => void
   onPublish: () => void
 }) {
+  const returnFocus = useReturnFocus()
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="flex max-h-[calc(100%-1rem)] flex-col overflow-y-auto max-sm:p-4">
+      <AlertDialogContent {...returnFocus} className="flex max-h-[calc(100%-1rem)] flex-col overflow-y-auto max-sm:p-4">
         <AlertDialogHeader>
           <AlertDialogTitle>{dates.length}주를 공개할까요?</AlertDialogTitle>
           <AlertDialogDescription className="text-base">

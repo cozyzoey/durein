@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import type { AssignmentChange, BoardId, DutyAssignment, DutyDate, DutyRole } from '../model/types'
+import { type AssignmentChange, type BoardId, type DutyAssignment, type DutyDate, type DutyRole } from '../model/types'
 
 export async function listRoles(supabase: SupabaseClient, boardId: BoardId) {
   const { data, error } = await supabase
@@ -86,7 +86,9 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
   if (roleIds.length === 0) return []
   const { data, error } = await supabase
     .from('duty_role_candidates')
-    .select('role_id, label, position, valid_from, valid_to, people(name), units(id)')
+    .select(
+      'role_id, person_id, unit_id, label, position, valid_from, valid_to, people(name, title), units(unit_names(name, valid_from))',
+    )
     .in('role_id', roleIds)
     .lte('valid_from', on)
     .or(`valid_to.is.null,valid_to.gte.${on}`)
@@ -94,8 +96,10 @@ export async function listCandidateNames(supabase: SupabaseClient, roleIds: stri
   if (error) throw error
   return (data ?? []) as unknown as {
     role_id: string
+    person_id: string | null
+    unit_id: string | null
     label: string | null
-    people: { name: string } | null
-    units: { id: string } | null
+    people: { name: string; title: string | null } | null
+    units: { unit_names: { name: string; valid_from: string }[] } | null
   }[]
 }

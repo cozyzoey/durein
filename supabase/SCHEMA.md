@@ -555,6 +555,7 @@
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`
 - `publish_filled_dates(p_board_id text, p_dates date[], p_from date, p_to date)` → `timestamp with time zone`
 - `revert_assignment_change(p_change_id bigint)` → `uuid`
+- `save_assignments(p_items jsonb, p_source text, p_undo uuid, p_expected jsonb)` → `jsonb`
 - `save_bulletin_draft(p_bulletin_id uuid, p_doc jsonb, p_base_revision integer)` → `integer`
 - `set_assignments(p_items jsonb, p_source text, p_reason text)` → `uuid`
 - `set_duty_dates_status(p_board_id text, p_dates date[], p_status text)` → `void`

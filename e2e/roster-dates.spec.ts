@@ -9,6 +9,7 @@ import {
   expectEasyToTap,
   firstRoleCell,
   logInAs,
+  pressTool,
   resetBoards,
   savedDates,
   shortDate,
@@ -39,6 +40,10 @@ async function hideDate(page: Page, date: string) {
   await expect(dateHeader(page, date)).toHaveCount(0)
 }
 
+function moreButton(page: Page) {
+  return page.getByRole('button', { name: '더보기' })
+}
+
 function hiddenItem(page: Page, date: string) {
   const day = new RegExp(`(^|\\D)${shortDate(date)}(\\D|$)`)
   return page.getByRole('menuitem', { name: day }).or(page.getByRole('dialog').getByRole('button', { name: day }))
@@ -52,7 +57,7 @@ test('공개하는 순간 다른 연결이 배정을 지우고 있으면 끝나�
   ])
   const before = savedDates()
   await openEdit(page)
-  await page.getByRole('button', { name: '배정한 주 모두 공개 (2주)' }).click()
+  await pressTool(page, '배정한 주 모두 공개 (2주)')
   const commit = await startClearingWeek(first)
   await page.getByRole('alertdialog').getByRole('button', { name: '공개', exact: true }).click()
   await expect.poll(waitingForLock, { message: '공개 요청이 지우기를 기다린다' }).toBe(1)
@@ -81,7 +86,7 @@ for (const { name, use } of SIZES) {
       )
       await openEdit(page)
 
-      await page.getByRole('button', { name: '배정한 주 모두 공개 (2주)' }).click()
+      await pressTool(page, '배정한 주 모두 공개 (2주)')
       const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
       await expect(dialog).toContainText(shortDate(first))
       await expect(dialog).toContainText(shortDate(last))
@@ -131,10 +136,11 @@ for (const { name, use } of SIZES) {
       await hideDate(page, second)
       await page.reload()
 
-      const list = page.getByRole('button', { name: '숨긴 날짜 (2)' })
+      const list = use === DESKTOP ? page.getByRole('button', { name: '숨긴 날짜 (2)' }) : moreButton(page)
       await waitForReact(list)
       await expectEasyToTap(list)
       await list.click()
+      await expect(page.getByText('숨긴 날짜 (2)').filter({ visible: true })).toBeVisible()
       await expect(hiddenItem(page, second)).toBeVisible()
       await expectEasyToTap(hiddenItem(page, first))
       await hiddenItem(page, first).click()
@@ -143,18 +149,20 @@ for (const { name, use } of SIZES) {
       await expect(dateHeader(page, first)).toContainText('야외예배')
       await expect(await firstRoleCell(page, first)).toHaveText('교인 3')
       await expect(dateHeader(page, second)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: '숨긴 날짜 (1)' })).toBeVisible()
+      if (use !== DESKTOP) await moreButton(page).click()
+      await expect(page.getByText('숨긴 날짜 (1)').filter({ visible: true })).toBeVisible()
       expect(savedDates()).toEqual(before.map((row) => (row.date === second ? { ...row, skip: true } : row)))
 
       await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: '특별 날짜 열' }).click()
+      await pressTool(page, '특별 날짜 열')
       const dialog = page.getByRole('dialog')
       await dialog.getByLabel('날짜').fill(second)
       await dialog.getByLabel('이름').fill('전도주일')
       await dialog.getByRole('button', { name: '추가', exact: true }).click()
       await expect(dateHeader(page, second)).toContainText('전도주일')
       await expect(await firstRoleCell(page, second)).toHaveText('교인 4')
-      await expect(page.getByRole('button', { name: /^숨긴 날짜/ })).toHaveCount(0)
+      if (use !== DESKTOP) await moreButton(page).click()
+      await expect(page.getByText(/^숨긴 날짜/)).toHaveCount(0)
       expect(savedDates()).toEqual(before)
     })
   })

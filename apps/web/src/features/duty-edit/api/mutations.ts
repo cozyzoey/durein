@@ -1,16 +1,33 @@
-import type { BoardId, DutyRole } from '@/entities/duty/model/types'
+import type { BoardId, DutyAssignment, DutyRole } from '@/entities/duty/model/types'
 import { createClient } from '@durein/platform/supabase/client'
 
-export type CellItem = { role_id: string; date: string; value: string }
+export type CellItem = Pick<DutyAssignment, 'role_id' | 'date' | 'value'> &
+  Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id' | 'original_unit_id' | 'out_of_pool' | 'actual_date'>>
 
-export async function setCells(items: CellItem[], source = 'manual', reason?: string) {
-  const { data, error } = await createClient().rpc('set_assignments', {
-    p_items: items,
-    p_source: source,
-    p_reason: reason ?? null,
+export type SavedCells = { change_set: string; before: CellItem[]; after: CellItem[] }
+
+const FUNCTION_MISSING = 'PGRST202'
+
+export async function setCells(items: CellItem[], source: 'manual' | 'swap') {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('save_assignments', { p_items: items, p_source: source })
+  if (!error) return data as SavedCells
+  if (error.code !== FUNCTION_MISSING) throw error
+  const { error: failure } = await supabase.rpc('set_assignments', { p_items: items, p_source: source })
+  if (failure) throw failure
+  return null
+}
+
+export async function undoCells(saved: SavedCells | null) {
+  if (!saved) throw new Error(FUNCTION_MISSING)
+  const { data, error } = await createClient().rpc('save_assignments', {
+    p_items: saved.before,
+    p_source: 'revert',
+    p_undo: saved.change_set,
+    p_expected: saved.after,
   })
   if (error) throw error
-  return data as string
+  return data !== null
 }
 
 const DATES_CHANGED = 'PT409'

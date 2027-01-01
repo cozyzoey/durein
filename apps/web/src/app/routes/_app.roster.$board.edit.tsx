@@ -75,23 +75,7 @@ function RosterEditPage() {
   }
 
   return (
-    <main className="flex min-h-0 w-full flex-1 flex-col md:h-dvh md:flex-none">
-      <PageHeader
-        title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
-        className="max-w-none justify-end gap-x-1 min-[320px]:flex-nowrap md:gap-x-2 md:px-6 lg:px-6"
-        actions={
-          <>
-            <HistorySheet
-              board={data.boardId}
-              trigger={
-                <HistoryButton className="max-lg:order-last md:max-lg:w-11 md:max-lg:px-0 max-lg:[&>span]:sr-only" />
-              }
-            />
-            <ModeToggle editing href={`/roster/${data.boardId}`} getState={getState} />
-          </>
-        }
-      />
-      {data.notice && <RosterNoticeBanner board={data.boardId} notice={data.notice} />}
+    <main className="flex h-dvh w-full flex-none flex-col max-md:-mb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <DutyGrid
         key={data.boardId}
         {...data}
@@ -100,6 +84,28 @@ function RosterEditPage() {
         startDate={startDate}
         onOpenPanel={setPanel}
         onYearChange={setYear}
+        renderHeader={({ assistant, menu }) => (
+          <>
+            <PageHeader
+              title={<BoardTitle title={BOARD_LABELS[data.boardId]} year={year} />}
+              className="max-w-none justify-end gap-x-1 md:gap-x-2 md:px-6 lg:px-6"
+              actions={
+                <>
+                  {assistant}
+                  <HistorySheet
+                    board={data.boardId}
+                    trigger={
+                      <HistoryButton className="max-lg:order-last max-md:hidden md:max-lg:w-11 md:max-lg:px-0 max-lg:[&>span]:sr-only" />
+                    }
+                  />
+                  <ModeToggle editing href={`/roster/${data.boardId}`} getState={getState} />
+                  {menu}
+                </>
+              }
+            />
+            {data.notice && <RosterNoticeBanner board={data.boardId} notice={data.notice} />}
+          </>
+        )}
       />
       <RosterPanelDialog board={data.boardId} data={panelData} redo={!!redo} onClose={() => setPanel(undefined)} />
     </main>

@@ -693,6 +693,9 @@ isOneToOne: false
 "submit_feedback":
 { Args: { "p_app_version"?: string,"p_content": string,"p_page_url"?: string,"p_user_agent"?: string }; Returns: undefined
                            },
+"undo_assignments":
+{ Args: { "p_before": Json,"p_change_set": string,"p_saved": Json }; Returns: string
+                           },
 "unit_memberships_for_name":
 { Args: { "p_name": string }; Returns: {
               "unit_id": string,"valid_from": string,"valid_to": string

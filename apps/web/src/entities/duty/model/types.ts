@@ -46,7 +46,7 @@ export type DutyAssignment = {
   updated_at: string
 }
 
-export type Candidate = { name: string } & Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id'>>
+export type Candidate = { name: string; hint?: string } & Partial<Pick<DutyAssignment, 'person_ids' | 'unit_id'>>
 
 export type AssignmentChange = {
   id: number

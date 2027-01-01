@@ -36,7 +36,7 @@ import {
   type DutyAssignment,
   type DutyRole,
 } from '@/entities/duty/model/types'
-import type { CellItem } from '@/features/duty-edit/api/mutations'
+import type { CellBefore, CellItem } from '@/features/duty-edit/api/mutations'
 import { RuleAssistantSheet } from '@/features/rule-run/ui/rule-assistant-sheet'
 import { shortDate, shortDateWithDay } from '@durein/platform/dates'
 import { currentTap, dismissNotice, DOUBLE_TAP_MS, notify, type Tap, usingKeyboard } from '@durein/platform/notify'
@@ -46,6 +46,7 @@ import { Button } from '@durein/ui/button'
 import { CornerCell, DataTable, HeadCell, NameCell } from '@durein/ui/data-table'
 import { Input } from '@durein/ui/input'
 
+import { idsOf, listCandidates } from '../lib/candidates'
 import { scrollToDate, stickyWidth } from '../lib/visible-date'
 import { EditMenu } from './edit-menu'
 import { FOCUS_MARGIN, showWhenFocusedByKeyboard } from './keyboard-focus'
@@ -231,7 +232,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     start(() => router.invalidate())
   }
 
-  function applyLocal(items: CellItem[]) {
+  function applyLocal(items: (CellItem & Partial<CellBefore>)[]) {
     setValues((prev) => {
       const next = new Map(prev)
       for (const item of items) {
@@ -248,6 +249,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
             unit_id: item.unit_id ?? null,
             original_unit_id: item.original_unit_id ?? saved?.original_unit_id ?? null,
             out_of_pool: item.out_of_pool ?? false,
+            actual_date: item.actual_date ?? saved?.actual_date ?? null,
           })
       }
       return next
@@ -280,28 +282,24 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
   async function saveCells(items: CellItem[], source: 'manual' | 'swap', message: string) {
     const startedBy = currentTap()
     const openedCell = openedFrom.current
-    const before = items.map((item) => savedItem(item.role_id, item.date))
-    await (await mutations()).setCells(items, source)
+    const before = items.map(({ role_id, date }) => ({
+      ...savedItem(role_id, date),
+      actual_date: values.get(cellKey(role_id, date))?.actual_date ?? null,
+    }))
+    const changeSet = await (await mutations()).setCells(items, source)
     applyLocal(items)
     setBlockedTap(startedBy ?? null)
-    const losesDate = items.some((item) => !item.value && values.get(cellKey(item.role_id, item.date))?.actual_date)
-    savedNotice.current = await notify(
-      'success',
-      losesDate ? `${message}. 따로 정한 날짜가 있던 칸이라 되돌릴 수 없어요.` : message,
-      losesDate
-        ? undefined
-        : {
-            label: '되돌리기',
-            onClick: () => void undoCells(items, before, openedCell),
-            keepFocus: !usingKeyboard(),
-            startedBy,
-          },
-    )
+    savedNotice.current = await notify('success', message, {
+      label: '되돌리기',
+      onClick: () => void undoCells(changeSet, items, before, openedCell),
+      keepFocus: !usingKeyboard(),
+      startedBy,
+    })
   }
 
-  async function undoCells(items: CellItem[], before: CellItem[], openedCell: Element | null) {
+  async function undoCells(changeSet: string, items: CellItem[], before: CellBefore[], openedCell: Element | null) {
     try {
-      if (await (await mutations()).undoCells(items, before)) {
+      if (await (await mutations()).undoCells(changeSet, items, before)) {
         applyLocal(before)
         void notify('success', '되돌렸어요.')
       } else {
@@ -312,7 +310,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
     } catch {
       void notify('error', '되돌리지 못했어요.', {
         label: '다시 시도',
-        onClick: () => void undoCells(items, before, openedCell),
+        onClick: () => void undoCells(changeSet, items, before, openedCell),
         keepFocus: !usingKeyboard(),
       })
     }
@@ -320,9 +318,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
 
   function saveCell(role: DutyRole, item: CellItem) {
     const change = `${shown(valueAt(role.id, item.date))} → ${shown(item.value)}`
-    const candidates = (props.suggestions[role.id] ?? []).filter(({ name }) => name === item.value)
-    const { name: _name, ...ids } = candidates.length === 1 ? candidates[0] : { name: '' }
-    return saveCells([{ ...item, ...ids }], 'manual', `저장했어요. ${dateOf(role, item.date)} ${change}`)
+    const known = (props.suggestions[role.id] ?? []).filter(({ name }) => name === item.value)
+    const ids = known.length === 1 ? idsOf(known[0]) : {}
+    return saveCells([{ ...ids, ...item }], 'manual', `저장했어요. ${dateOf(role, item.date)} ${change}`)
   }
 
   function swapCells(role: DutyRole, date: string, other: string) {
@@ -763,7 +761,11 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
           <CellDialog
             target={cell}
             onClose={() => setCell(null)}
-            suggestions={suggestionsFor(cell.role.id, props.suggestions, values)}
+            candidates={listCandidates(
+              props.suggestions[cell.role.id] ?? [],
+              usedNames(cell.role.id, values),
+              values.get(cellKey(cell.role.id, cell.column.date)),
+            )}
             weeks={columns.map(({ date }) => ({
               date,
               actual: actualDate(cell.role, date, values.get(cellKey(cell.role.id, date))),
@@ -800,11 +802,10 @@ function shown(value: string) {
   return value.replace(/\s+/g, ' ') || '빈칸'
 }
 
-function suggestionsFor(roleId: string, pools: Record<string, Candidate[]>, values: Map<string, DutyAssignment>) {
+function usedNames(roleId: string, values: Map<string, DutyAssignment>) {
   const counts = new Map<string, number>()
   for (const assignment of values.values()) {
     if (assignment.role_id === roleId) counts.set(assignment.value, (counts.get(assignment.value) ?? 0) + 1)
   }
-  const used = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v)
-  return [...new Set([...(pools[roleId] ?? []).map(({ name }) => name), ...used])]
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => value)
 }

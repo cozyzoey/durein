@@ -2,7 +2,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { type FocusEvent, useRef, useState } from 'react'
 
 import type { CellItem } from '@/features/duty-edit/api/mutations'
-import type { DutyRole } from '@/entities/duty/model/types'
+import type { Candidate, DutyRole } from '@/entities/duty/model/types'
 import type { GridColumn } from '@/entities/duty/model/grid'
 import { shortDateWithDay } from '@durein/platform/dates'
 import { DOUBLE_TAP_MS, notify, skipSecondTap, type Tap } from '@durein/platform/notify'
@@ -12,6 +12,7 @@ import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 import { Label } from '@durein/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@durein/ui/sheet'
 
+import { type CandidateChoice, idsOf } from '../lib/candidates'
 import { nearestWeeks, type SwapWeek } from '../lib/swap-weeks'
 
 export type CellTarget = { role: DutyRole; column: GridColumn; value: string; actual: string; openedBy?: Tap }
@@ -30,14 +31,14 @@ function roleTitle({ name, group_name }: DutyRole) {
 export function CellDialog({
   target,
   onClose,
-  suggestions,
+  candidates,
   weeks,
   onSave,
   onSwap,
 }: {
   target: CellTarget
   onClose: () => void
-  suggestions: string[]
+  candidates: CandidateChoice[]
   weeks: SwapWeek[]
   onSave: (item: CellItem) => Promise<void>
   onSwap: (date: string) => Promise<void>
@@ -48,7 +49,6 @@ export function CellDialog({
   const [busy, setBusy] = useState<string | null>(null)
   const returnFocus = useReturnFocus()
   const input = useRef<HTMLInputElement>(null)
-  const candidates = suggestions.filter((name) => name !== target.value)
   const typed = value.trim()
   const unchanged = value === target.value || typed === target.value
   const others = weeks.filter((week) => week.date !== column.date && week.value !== target.value)
@@ -66,8 +66,8 @@ export function CellDialog({
     }
   }
 
-  function save(key: string, next: string) {
-    return run(key, () => onSave({ role_id: role.id, date: column.date, value: next }))
+  function save(key: string, next: string, picked?: Candidate) {
+    return run(key, () => onSave({ role_id: role.id, date: column.date, value: next, ...(picked && idsOf(picked)) }))
   }
 
   function handleOpenFocus(event: Event) {
@@ -104,16 +104,19 @@ export function CellDialog({
             <section aria-label="담당자 후보" className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-base">누르면 바로 바뀌어요</h3>
               <div className="flex flex-wrap gap-2">
-                {candidates.map((name) => (
+                {candidates.map((candidate) => (
                   <button
-                    key={name}
+                    key={candidate.key}
                     type="button"
                     disabled={!!busy}
-                    aria-busy={busy === `pick ${name}` || undefined}
+                    aria-busy={busy === `pick ${candidate.key}` || undefined}
                     className={`${CHIP} aria-busy:bg-accent px-4 font-semibold`}
-                    onClick={skipSecondTap(openedBy, () => void save(`pick ${name}`, name))}
+                    onClick={skipSecondTap(
+                      openedBy,
+                      () => void save(`pick ${candidate.key}`, candidate.name, candidate),
+                    )}
                   >
-                    {name}
+                    {candidate.label}
                   </button>
                 ))}
               </div>

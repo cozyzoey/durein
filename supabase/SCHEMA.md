@@ -560,5 +560,6 @@
 - `set_duty_dates_status(p_board_id text, p_dates date[], p_status text)` → `void`
 - `set_my_name(p_name text)` → `void`
 - `submit_feedback(p_content text, p_page_url text, p_user_agent text, p_app_version text)` → `void`
+- `undo_assignments(p_change_set uuid, p_saved jsonb, p_before jsonb)` → `uuid`
 - `unit_memberships_for_name(p_name text)` → `TABLE(unit_id uuid, valid_from date, valid_to date)`
 - `unit_name_at(p_unit_id uuid, p_date date)` → `text`

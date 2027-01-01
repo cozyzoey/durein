@@ -221,6 +221,44 @@ test.describe('휴대폰 390x844', () => {
       .toEqual(units)
   })
 
+  test('이름이 같은 팀과 이름만 있는 후보를 구별해 보여 주고, 고른 쪽의 정보를 저장한다', async ({ page }) => {
+    const [{ unit_id, name }] = readJson<{ unit_id: string; name: string }>(
+      `select n.unit_id, n.name from public.duty_role_candidates c join public.unit_names n on n.unit_id = c.unit_id
+        join public.duty_roles r on r.id = c.role_id where r.name = '주일예배 안내' order by c.position limit 1`,
+    )
+    runSql(
+      `insert into public.duty_role_candidates (role_id, label, position)
+        select id, :'name', 999 from public.duty_roles where name = '주일예배 안내';`,
+      { name },
+    )
+    try {
+      await openEdit(page, 'volunteer')
+      const { dialog, candidates, cells } = parts(page)
+      const date = (await page.locator('th[data-date]').nth(3).getAttribute('data-date')) ?? ''
+      for (const [hint, unit] of [
+        ['팀', unit_id],
+        ['이름만', null],
+      ]) {
+        await cells.nth(3).tap()
+        await page.waitForTimeout(600)
+        await candidates.filter({ hasText: `${name}(${hint})` }).tap()
+        await expect(dialog).toHaveCount(0)
+        await expect(cells.nth(3)).toHaveText(name)
+        await expect
+          .poll(() =>
+            readJson(
+              `select a.value, a.unit_id from public.duty_assignments a join public.duty_roles r on r.id = a.role_id
+                where r.name = '주일예배 안내' and a.date = :'date'`,
+              { date },
+            ),
+          )
+          .toEqual([{ value: name, unit_id: unit }])
+      }
+    } finally {
+      runSql(`delete from public.duty_role_candidates where position = 999;`)
+    }
+  })
+
   test('그사이 다른 사람이 고친 칸은 되돌리지 않고 알린다', async ({ page }) => {
     await openEdit(page, 'serving')
     const { dialog, weeks, cells, undo } = parts(page)
@@ -242,13 +280,14 @@ test.describe('휴대폰 390x844', () => {
     expect(saved('serving')).toEqual(before)
   })
 
-  test('따로 정한 날짜가 있는 칸을 비우면 되돌릴 수 없다고 알린다', async ({ page }) => {
+  test('따로 정한 날짜가 있는 칸을 비웠다 되돌리면 그 날짜까지 돌아온다', async ({ page }) => {
     runSql(
       `update public.duty_assignments set actual_date = date + 1
         where date = :'date' and role_id in (select id from public.duty_roles where board_id = 'serving' and sort = 10);`,
       { date: week(4) },
     )
     await openEdit(page, 'serving')
+    const before = saved('serving')
     const index = await page
       .locator('th[data-date]')
       .evaluateAll((heads, date) => heads.findIndex((head) => head.getAttribute('data-date') === date), week(4))
@@ -256,8 +295,27 @@ test.describe('휴대폰 390x844', () => {
     await cells.nth(index).tap()
     await page.waitForTimeout(600)
     await dialog.getByRole('button', { name: '칸 비우기' }).tap()
-    await expect(page.getByText('되돌릴 수 없어요')).toBeVisible()
-    await expect(undo).toHaveCount(0)
+    await expect(cells.nth(index)).toHaveText('')
+    await page.waitForTimeout(600)
+    await undo.tap()
+    await expect.poll(() => saved('serving')).toEqual(before)
+  })
+
+  test('되돌리기 함수가 아직 없으면 데이터는 그대로이고 실패 안내만 나온다', async ({ page }) => {
+    await page.route('**/rpc/undo_assignments', (route) =>
+      route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } }),
+    )
+    await openEdit(page, 'serving')
+    const { dialog, candidates, cells, undo } = parts(page)
+    await cells.nth(3).tap()
+    await page.waitForTimeout(600)
+    await candidates.first().tap()
+    await expect(dialog).toHaveCount(0)
+    const changed = saved('serving')
+    await page.waitForTimeout(600)
+    await undo.tap()
+    await expect(page.getByText('되돌리지 못했어요.')).toBeVisible()
+    expect(saved('serving')).toEqual(changed)
   })
 
   test('키보드로 저장하면 바로 되돌릴 수 있고, 되돌린 뒤 그 칸으로 돌아온다', async ({ page }) => {

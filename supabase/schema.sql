@@ -657,6 +657,73 @@ $$;
 ALTER FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."undo_assignments"("p_change_set" "uuid", "p_saved" "jsonb", "p_before" "jsonb") RETURNS "uuid"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_set uuid;
+begin
+  if not public.is_editor() and (select auth.role()) is distinct from 'service_role' then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if exists (
+    (select (i ->> 'role_id')::uuid, (i ->> 'date')::date from jsonb_array_elements(p_saved) i
+      except all select (i ->> 'role_id')::uuid, (i ->> 'date')::date from jsonb_array_elements(p_before) i)
+    union all
+    (select (i ->> 'role_id')::uuid, (i ->> 'date')::date from jsonb_array_elements(p_before) i
+      except all select (i ->> 'role_id')::uuid, (i ->> 'date')::date from jsonb_array_elements(p_saved) i)
+  ) then
+    raise exception 'cells differ' using errcode = '22023';
+  end if;
+
+  lock table public.duty_assignments in share row exclusive mode;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(p_saved) i
+    left join public.duty_assignments a on a.role_id = (i ->> 'role_id')::uuid and a.date = (i ->> 'date')::date
+    where coalesce(a.value, '') <> btrim(coalesce(i ->> 'value', ''))
+      or (a.id is not null and (
+        a.unit_id is distinct from nullif(i ->> 'unit_id', '')::uuid
+        or a.out_of_pool <> coalesce((i ->> 'out_of_pool')::boolean, false)
+        or a.person_ids <> coalesce(array(select jsonb_array_elements_text(i -> 'person_ids'))::uuid[], '{}')
+      ))
+      or exists (
+        select 1
+        from public.assignment_changes mine
+        join jsonb_array_elements(p_before) b
+          on (b ->> 'role_id')::uuid = mine.role_id and (b ->> 'date')::date = mine.date
+        where mine.change_set_id = p_change_set
+          and mine.role_id = (i ->> 'role_id')::uuid
+          and mine.date = (i ->> 'date')::date
+          and coalesce(mine.old_value, '') <> btrim(coalesce(b ->> 'value', ''))
+      )
+      or exists (
+        select 1 from public.assignment_changes later
+        where later.role_id = (i ->> 'role_id')::uuid
+          and later.date = (i ->> 'date')::date
+          and later.change_set_id is distinct from p_change_set
+          and later.id > (select max(mine.id) from public.assignment_changes mine where mine.change_set_id = p_change_set)
+      )
+  ) then
+    return null;
+  end if;
+
+  v_set := public.set_assignments(p_before, 'revert');
+  update public.duty_assignments a
+    set actual_date = nullif(i ->> 'actual_date', '')::date,
+      original_unit_id = nullif(i ->> 'original_unit_id', '')::uuid
+    from jsonb_array_elements(p_before) i
+    where a.role_id = (i ->> 'role_id')::uuid and a.date = (i ->> 'date')::date;
+  return v_set;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."undo_assignments"("p_change_set" "uuid", "p_saved" "jsonb", "p_before" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."unit_memberships_for_name"("p_name" "text") RETURNS TABLE("unit_id" "uuid", "valid_from" "date", "valid_to" "date")
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -2358,6 +2425,12 @@ GRANT ALL ON FUNCTION "public"."set_my_name"("p_name" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."undo_assignments"("p_change_set" "uuid", "p_saved" "jsonb", "p_before" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."undo_assignments"("p_change_set" "uuid", "p_saved" "jsonb", "p_before" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."undo_assignments"("p_change_set" "uuid", "p_saved" "jsonb", "p_before" "jsonb") TO "service_role";
 
 
 

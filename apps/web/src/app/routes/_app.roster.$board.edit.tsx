@@ -4,12 +4,11 @@ import { useRef } from 'react'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { guardPage } from '@durein/platform/viewer.server'
+import { guardBoardEdit } from '@durein/platform/viewer.server'
 import { loadPools } from '@/features/pool-manage/api/load-pools.server'
 import { loadRules } from '@/features/rule-run/api/load-rules.server'
 import { loadRosterNotice } from '@/features/rule-run/api/roster-notice.server'
 import { RosterNoticeBanner } from '@/features/rule-run/ui/roster-notice'
-import { isReleasedBoard } from '@durein/platform/release'
 import { seoulToday } from '@durein/platform/dates'
 import { pageHead } from '@durein/platform/head'
 import { ModeToggle } from '@durein/ui/mode-toggle'
@@ -33,7 +32,7 @@ function parseEditSearch(search: Record<string, unknown>): EditSearch {
 const loadEditableBoard = createServerFn()
   .validator((input: { board: BoardId; panel?: RosterPanel }) => input)
   .handler(async ({ data: { board, panel } }) => {
-    const { supabase } = await guardPage(`/roster/${board}/edit`, isReleasedBoard(board) ? 'editor' : 'unreleased')
+    const { supabase } = await guardBoardEdit(`/roster/${board}/edit`, board)
     const today = seoulToday()
     const [data, notice, panelData] = await Promise.all([
       loadBoard(supabase, board, today, 'edit'),

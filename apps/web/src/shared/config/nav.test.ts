@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
-import { activeHref, NAV_ITEMS } from './nav'
+import { ANONYMOUS } from '@durein/platform/viewer'
+
+import { activeHref, NAV_ITEMS, visibleNavItems } from './nav'
 
 const desktop = NAV_ITEMS.filter((item) => item.only !== 'mobile')
 const mobile = NAV_ITEMS.filter((item) => item.only !== 'desktop')
+
+describe('visibleNavItems', () => {
+  it.each([
+    ['비로그인', ANONYMOUS, ['섬김표', '전체']],
+    ['편집자', { ...ANONYMOUS, isEditor: true }, ['섬김표', '봉사표', '전체']],
+    [
+      '관리자',
+      { ...ANONYMOUS, isEditor: true, isAdmin: true },
+      ['주보', '섬김표', '봉사표', '전체', '사람·팀', '계정과 권한', '받은 의견'],
+    ],
+  ])('%s', (_, viewer, labels) => {
+    expect(visibleNavItems(viewer, false).map((item) => item.label)).toEqual(labels)
+  })
+})
 
 describe('activeHref', () => {
   it.each([

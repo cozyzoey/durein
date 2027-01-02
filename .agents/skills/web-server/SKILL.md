@@ -13,7 +13,7 @@ description: apps/web의 권한 확인, 캐시, 서버 전용 코드, 폼 규칙
 | ------------------------------------------------------ | ---------------------- | -------------------------------------------------- | ----------------------------------- |
 | 공개한 기능                                            | `createPublicClient()` | `guardPage(next, 'editor' \| 'admin' \| 'member')` | `requireEditor()`, `requireAdmin()` |
 | 공개하지 않은 기능(`packages/platform/src/release.ts`) | `guardUnreleased()`    | `guardPage(next, 'unreleased')`                    | `requireUnreleasedEditor()`         |
-| 섬김표, 봉사표                                         | `guardBoard(board)`    | `guardPage(next, ...)`                             | `requireBoardEditor(board)`         |
+| 섬김표, 봉사표                                         | `guardBoard(board)`    | `guardBoardEdit(next, board)`                      | `requireBoardEditor(board)`         |
 
 - 폼은 `ActionForm`이나 `useFormAction`을 쓴다. 다른 쓰기 뒤에는 `router.invalidate()`를 부른다.
 - 로그인 상태는 브라우저에서 `useViewer()`로 읽는다.

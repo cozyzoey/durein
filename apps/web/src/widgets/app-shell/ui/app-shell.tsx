@@ -4,8 +4,7 @@ import type { ReactNode } from 'react'
 import { ROLE_LABELS, type Viewer } from '@durein/platform/viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { openModules } from '@/shared/config/modules'
-import { NAV_ITEMS } from '@/shared/config/nav'
-import { canSeeUnreleased } from '@durein/platform/release'
+import { visibleNavItems } from '@/shared/config/nav'
 import { AppLink } from '@durein/ui/app-link'
 import { Badge } from '@durein/ui/badge'
 
@@ -15,11 +14,10 @@ import { NavLinks, RAIL_ITEM } from './nav-links'
 const ICON = 'size-6 shrink-0 lg:size-5'
 
 function visibleItems(viewer: Viewer) {
-  return NAV_ITEMS.filter(
-    (item) =>
-      (!item.unreleased || canSeeUnreleased(viewer)) &&
-      (!item.minRole || (item.minRole === 'editor' ? viewer.isEditor : viewer.isAdmin)),
-  ).map(({ icon: Icon, ...rest }) => ({ ...rest, icon: <Icon className={ICON} aria-hidden /> }))
+  return visibleNavItems(viewer).map(({ icon: Icon, ...rest }) => ({
+    ...rest,
+    icon: <Icon className={ICON} aria-hidden />,
+  }))
 }
 
 function moduleItems(viewer: Viewer) {

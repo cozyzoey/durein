@@ -23,7 +23,7 @@ test('비로그인으로 섬김표 편집을 열면 로그인으로 보낸다', 
   await expect(page.getByRole('button', { name: '로그인 메일 받기' })).toBeVisible()
 })
 
-test('비로그인으로 미공개 봉사표를 열면 섬김표로 보낸다', async ({ page }) => {
+test('비로그인으로 봉사표를 열면 섬김표로 보낸다', async ({ page }) => {
   await page.goto('/roster/volunteer')
   await expect(page).toHaveURL('/roster/serving')
 })

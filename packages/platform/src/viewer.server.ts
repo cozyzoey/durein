@@ -3,7 +3,7 @@ import '@tanstack/react-start/server-only'
 import { redirect } from '@tanstack/react-router'
 
 import { PRIVATE_CACHE } from './cache'
-import { canSeeUnreleased, isReleasedBoard, RELEASED_HOME } from './release'
+import { canSeeBoard, canSeeUnreleased, isReleasedBoard, RELEASED_HOME } from './release'
 import { createClient, createPublicClient } from './supabase/server'
 
 import { ANONYMOUS, type AppRole, type Viewer } from './viewer'
@@ -47,8 +47,10 @@ export async function requireUnreleasedEditor() {
   return auth
 }
 
-export function requireBoardEditor(board: string) {
-  return isReleasedBoard(board) ? requireEditor() : requireUnreleasedEditor()
+export async function requireBoardEditor(board: string) {
+  const auth = await requireEditor()
+  if (!canSeeBoard(board, auth.viewer)) throw new Error('편집 권한이 없어요.')
+  return auth
 }
 
 export async function requireAdmin() {
@@ -68,11 +70,20 @@ export async function guardPage(next: string, need: 'member' | 'editor' | 'unrel
   return { supabase, viewer }
 }
 
+export async function guardBoardEdit(next: string, board: string) {
+  const auth = await guardPage(next, 'member')
+  if (!canSeeBoard(board, auth.viewer)) throw redirect({ href: RELEASED_HOME })
+  if (!auth.viewer.isEditor) throw redirect({ href: '/me' })
+  return auth
+}
+
 export async function guardUnreleased() {
   if (!canSeeUnreleased(await readViewer())) throw redirect({ href: RELEASED_HOME })
   return createPublicClient(PRIVATE_CACHE)
 }
 
 export async function guardBoard(board: string) {
-  return isReleasedBoard(board) ? createPublicClient() : guardUnreleased()
+  if (isReleasedBoard(board)) return createPublicClient()
+  if (!canSeeBoard(board, await readViewer())) throw redirect({ href: RELEASED_HOME })
+  return createPublicClient(PRIVATE_CACHE)
 }

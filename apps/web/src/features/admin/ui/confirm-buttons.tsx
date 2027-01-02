@@ -18,7 +18,12 @@ export function ConfirmButtons({
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       {question && <p className="w-full text-base [overflow-wrap:anywhere] break-keep">{question}</p>}
-      <Button type="button" className="h-11 px-4 text-base" disabled={disabled} onClick={onConfirm}>
+      <Button
+        type="button"
+        className="h-auto min-h-11 max-w-full shrink px-4 text-base whitespace-normal"
+        disabled={disabled}
+        onClick={onConfirm}
+      >
         {action}
       </Button>
       <Button type="button" variant="outline" className="h-11 px-4 text-base" autoFocus onClick={onCancel}>

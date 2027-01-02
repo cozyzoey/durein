@@ -53,11 +53,11 @@ export function RoleToggles({
       className={cn('grid gap-2 lg:grid-cols-2 lg:gap-x-10', blocking && 'pointer-events-none')}
     >
       {FEATURES.map((feature) => (
-        <div key={feature.id} className="flex items-start gap-3">
+        <div key={feature.id} className="flex flex-wrap items-start gap-x-3">
           <span className="flex min-h-11 w-24 shrink-0 items-center text-base font-semibold break-keep">
             {feature.name}
           </span>
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+          <div className="flex min-w-0 flex-1 basis-48 flex-wrap gap-2">
             {feature.id === 'accounts' && asking ? (
               <ConfirmButtons
                 label={`${label} 관리자로 추가 확인`}

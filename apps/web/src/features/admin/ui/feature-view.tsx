@@ -92,21 +92,20 @@ function RoleHolders({
   const isSaving = (id: string) => saves[id]?.step === 'saving'
 
   async function change(member: Member, on: boolean) {
-    const saved = await save(member.id, { ...roleChange(member, feature, role, on), tap: true })
+    await save(member.id, { ...roleChange(member, feature, role, on), tap: true })
     setTimeout(() => {
       if (document.activeElement !== document.body) return
       const next = area.current?.querySelector<HTMLElement>('[data-picker] :is(input, button:not(:disabled))')
       ;(next ?? addButton.current)?.focus({ preventScroll: true })
     })
-    return saved
   }
 
   return (
-    <div ref={area} className="flex items-start gap-3 max-md:[&_:is(button,input)]:scroll-my-28">
+    <div ref={area} className="flex flex-wrap items-start gap-x-3 max-md:[&_:is(button,input)]:scroll-my-28">
       <span className="text-muted-foreground flex min-h-11 w-16 shrink-0 items-center text-base">
         {feature.roles[role]}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2">
         <ul aria-label={title} className="flex flex-wrap gap-2">
           {holders.map((member) => {
             const fixed = member.id === viewerId && isAdminRole(feature, role)
@@ -159,9 +158,10 @@ function RoleHolders({
             title={title}
             asks={isAdminRole(feature, role)}
             members={others}
+            holders={holders}
             namesakes={namesakes}
             isSaving={isSaving}
-            onPick={(member) => change(member, true)}
+            onPick={(member) => void change(member, true)}
           />
         )}
       </div>
@@ -183,6 +183,7 @@ function MemberPicker({
   title,
   asks,
   members,
+  holders,
   namesakes,
   isSaving,
   onPick,
@@ -190,9 +191,10 @@ function MemberPicker({
   title: string
   asks: boolean
   members: Member[]
+  holders: Member[]
   namesakes: Set<string>
   isSaving: (id: string) => boolean
-  onPick: (member: Member) => Promise<boolean>
+  onPick: (member: Member) => void
 }) {
   const [searchable] = useState(members.length >= SEARCH_FROM)
   const [query, setQuery] = useState('')
@@ -201,11 +203,8 @@ function MemberPicker({
   const asking = asked && members.find((member) => member.id === asked.id && member.updated_at === asked.at)
   const found = findMembers(members, query)
   const matches = members.filter((member) => !found || found.has(member.id))
+  const added = query.trim() !== '' && (findMembers(holders, query)?.size ?? 0) > 0
   const hidden = matches.length - SHOWN
-
-  async function pick(member: Member) {
-    if (await onPick(member)) setQuery('')
-  }
 
   return (
     <div
@@ -223,7 +222,7 @@ function MemberPicker({
             onConfirm={() => {
               block()
               setAsked(null)
-              void pick(asking)
+              onPick(asking)
             }}
             onCancel={() => {
               block()
@@ -251,7 +250,7 @@ function MemberPicker({
               className="h-auto min-h-11 max-w-full shrink rounded-full px-4 py-1.5 text-left text-base whitespace-normal"
               pending={isSaving(member.id)}
               onClick={() => {
-                if (!asks) return void pick(member)
+                if (!asks) return onPick(member)
                 block()
                 setAsked({ id: member.id, at: member.updated_at })
               }}
@@ -266,7 +265,9 @@ function MemberPicker({
           )}
           {matches.length === 0 && (
             <p className="text-muted-foreground flex min-h-11 items-center px-2 text-base">
-              {query.trim() ? '찾는 사람이 없어요. 승인한 사람만 나와요.' : '승인한 사람을 모두 추가했어요.'}
+              {added && '이미 추가한 사람이에요.'}
+              {!added &&
+                (query.trim() ? '찾는 사람이 없어요. 승인한 사람만 나와요.' : '승인한 사람을 모두 추가했어요.')}
             </p>
           )}
         </>

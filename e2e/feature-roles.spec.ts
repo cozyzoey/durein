@@ -8,6 +8,7 @@ import {
   logIn,
   logInAs,
   newEmail,
+  PHONE,
   readJson,
   resetBoards,
   runSql,
@@ -137,6 +138,67 @@ for (const { name: size, use } of SIZES) {
       expect(savedRoles(email)).toEqual(['accounts:admin'])
     })
 
+    test('새 메뉴의 역할을 두 탭에서 주고 뺀다', async ({ page }) => {
+      const name = `메모시험${Date.now()}`
+      const email = addApproved(name)
+      const label = `${name} (${email})`
+      await logInAs(page, { role: 'admin' })
+      for (const [role, title] of [
+        ['writer', '예제 메모 작성자'],
+        ['manager', '예제 메모 관리자'],
+      ]) {
+        await page.goto('/settings/members')
+        const add = page.getByRole('button', { name: `${title} 추가`, exact: true })
+        await waitForReact(add)
+        await add.click()
+        const picker = page.getByRole('group', { name: `${title} 추가할 사람` })
+        const search = picker.getByRole('searchbox')
+        if (await search.isVisible()) await search.fill(name)
+        await picker.getByRole('button', { name, exact: true }).click()
+        const holders = page.getByRole('list', { name: title, exact: true })
+        const remove = holders.getByRole('button', { name: `${label} ${title} 빼기`, exact: true })
+        await expect(remove).toBeEnabled()
+        expect(savedRoles(email)).toEqual([`sample:${role}`])
+        await remove.click()
+        await expect(remove).toHaveCount(0)
+        expect(savedRoles(email)).toEqual([])
+
+        await page.getByRole('tab', { name: '사람별' }).click()
+        const row = page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+        await row.getByRole('button', { expanded: false }).click()
+        const toggle = row.getByRole('button', { name: `${label} ${title}`, exact: true })
+        for (const on of [true, false]) {
+          await expect(toggle).toBeEnabled()
+          await toggle.click()
+          await expect(toggle).toHaveAttribute('aria-pressed', String(on))
+          await expect(toggle).toBeEnabled()
+          expect(savedRoles(email)).toEqual(on ? [`sample:${role}`] : [])
+        }
+      }
+    })
+
+    test('기능별에서 찾아서 추가해도 검색어가 남는다', async ({ page }) => {
+      const group = `이어서${Date.now()}`
+      const people = ['가', '나', ...Array.from({ length: 10 }, (_, i) => `다${i}`)].map((suffix) => group + suffix)
+      for (const person of people) addApproved(person)
+      await logInAs(page, { role: 'admin' })
+      await page.goto('/settings/members')
+      const add = page.getByRole('button', { name: '봉사표 편집자 추가', exact: true })
+      await waitForReact(add)
+      await add.click()
+      const picker = page.getByRole('group', { name: '봉사표 편집자 추가할 사람' })
+      const search = picker.getByRole('searchbox')
+      await search.fill(group)
+      const holders = page.getByRole('list', { name: '봉사표 편집자', exact: true })
+      for (const person of people.slice(0, 2)) {
+        await picker.getByRole('button', { name: person, exact: true }).click()
+        await expect(holders.getByText(person)).toBeVisible()
+        await expect(search).toHaveValue(group)
+      }
+      await search.fill(people[0])
+      await expect(picker).toContainText('이미 추가한 사람이에요.')
+    })
+
     for (const [role, edits, blocked] of [
       ['serving', ['섬김표 편집'], ['/roster/volunteer/edit', '/people', '/settings/members']],
       ['people', ['사람·팀'], ['/roster/serving/edit', '/roster/volunteer/edit', '/settings/members']],
@@ -172,6 +234,43 @@ for (const { name: size, use } of SIZES) {
     }
   })
 }
+
+test.describe('휴대폰', () => {
+  test.use(PHONE)
+
+  test('글자를 두 배로 키워도 권한 단추와 관리자 추가 확인이 화면 밖으로 넘치지 않는다', async ({ page }) => {
+    const name = `큰글씨${Date.now()}`
+    const email = addApproved(name)
+    const label = `${name} (${email})`
+    await logInAs(page, { role: 'admin' })
+    const noOverflow = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    for (const view of ['features', 'people']) {
+      await page.goto(`/settings/members?view=${view}`)
+      await page.addStyleTag({ content: 'html { font-size: 32px !important }' })
+      if (view === 'people') {
+        const row = page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+        const more = row.getByRole('button', { expanded: false })
+        await waitForReact(more)
+        await more.click()
+        await row.getByRole('button', { name: `${label} 계정과 권한 관리자`, exact: true }).click()
+      } else {
+        const add = page.getByRole('button', { name: '계정과 권한 관리자 추가', exact: true })
+        await waitForReact(add)
+        await add.click()
+        const picker = page.getByRole('group', { name: '계정과 권한 관리자 추가할 사람' })
+        const search = picker.getByRole('searchbox')
+        if (await search.isVisible()) await search.fill(name)
+        await picker.getByRole('button', { name, exact: true }).click()
+      }
+      const confirm = page.getByRole('button', { name: '관리자로 추가', exact: true })
+      await expect(confirm).toBeVisible()
+      const box = (await confirm.boundingBox())!
+      expect(box.x + box.width, view).toBeLessThanOrEqual(page.viewportSize()!.width)
+      await noOverflow()
+    }
+  })
+})
 
 test('섬김표 편집자가 보낸 담당자와 규칙 요청은 봉사표 편집자로 다시 보내도 저장되지 않는다', async ({ page }) => {
   const label = `교차시험${Date.now()}`

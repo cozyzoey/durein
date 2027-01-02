@@ -160,21 +160,21 @@ Dependabot이 매주 금요일 오전 9시에 PR을 만든다. 작은 업데이�
 
 ## 운영 설정
 
-| 위치                     | 이름                              | 값                                               |
-| ------------------------ | --------------------------------- | ------------------------------------------------ |
-| Vercel                   | `VITE_SUPABASE_URL`               | Supabase 주소. 바꾸면 다시 배포한다              |
-| Vercel                   | `VITE_SUPABASE_PUBLISHABLE_KEY`   | Supabase 공개 키. 바꾸면 다시 배포한다           |
-| Vercel                   | `SITE_URL`                        | 배포 주소. PDF를 만들 때 연다                    |
-| Vercel                   | `ANTHROPIC_API_KEY`               | Claude API 키                                    |
-| Vercel                   | `SUPABASE_SERVICE_ROLE_KEY`       | 주간 자동 배정용                                 |
-| Vercel                   | `CRON_SECRET`                     | 주간 자동 배정 요청 확인용                       |
-| Vercel                   | `VERCEL_AUTOMATION_BYPASS_SECRET` | Deployment Protection을 켰을 때 PDF 생성용       |
-| Supabase Vault           | `orca_notify_url`                 | 의견 알림을 받을 웹훅 주소. 없으면 보내지 않는다 |
-| GitHub Actions Secrets   | `SUPABASE_DB_URL`                 | Session pooler 주소(비밀번호 포함)               |
-| GitHub Actions Secrets   | `SUPABASE_SERVICE_ROLE_KEY`       | 백업 업로드용                                    |
-| GitHub Actions Secrets   | `DEV_SUPABASE_DB_URL`             | 개발용 DB의 Session pooler 주소                  |
-| GitHub Actions Variables | `SUPABASE_URL`                    | Supabase 주소                                    |
-| GitHub Actions Variables | `DB_APPLY`                        | `on`일 때만 운영 DB에 적용한다                   |
+| 위치                     | 이름                              | 값                                                      |
+| ------------------------ | --------------------------------- | ------------------------------------------------------- |
+| Vercel                   | `VITE_SUPABASE_URL`               | Supabase 주소. 바꾸면 다시 배포한다                     |
+| Vercel                   | `VITE_SUPABASE_PUBLISHABLE_KEY`   | Supabase 공개 키. 바꾸면 다시 배포한다                  |
+| Vercel                   | `SITE_URL`                        | 배포 주소. PDF를 만들 때 연다                           |
+| Vercel                   | `ANTHROPIC_API_KEY`               | Claude API 키                                           |
+| Vercel                   | `SUPABASE_SERVICE_ROLE_KEY`       | 주간 자동 배정용                                        |
+| Vercel                   | `CRON_SECRET`                     | 주간 자동 배정 요청 확인용                              |
+| Vercel                   | `VERCEL_AUTOMATION_BYPASS_SECRET` | Deployment Protection을 켰을 때 PDF 생성용              |
+| Supabase Vault           | `orca_notify_url`                 | 의견과 가입 알림을 받을 웹훅 주소. 없으면 보내지 않는다 |
+| GitHub Actions Secrets   | `SUPABASE_DB_URL`                 | Session pooler 주소(비밀번호 포함)                      |
+| GitHub Actions Secrets   | `SUPABASE_SERVICE_ROLE_KEY`       | 백업 업로드용                                           |
+| GitHub Actions Secrets   | `DEV_SUPABASE_DB_URL`             | 개발용 DB의 Session pooler 주소                         |
+| GitHub Actions Variables | `SUPABASE_URL`                    | Supabase 주소                                           |
+| GitHub Actions Variables | `DB_APPLY`                        | `on`일 때만 운영 DB에 적용한다                          |
 
 - Vercel의 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`는 Production에 운영 값, Preview에 `durein-dev` 값을 넣는다. `SUPABASE_SERVICE_ROLE_KEY`는 Production에만 넣는다.
 - DB 백업은 비공개 Storage 버킷 `db-backups`에 있다. 실명이 있으므로 GitHub에 올리지 않는다.

@@ -98,6 +98,37 @@ begin
 end;
 $$;
 
+drop function public.admin_list_members();
+create function public.admin_list_members()
+returns table (
+  id uuid,
+  email text,
+  display_name text,
+  role public.app_role,
+  person_id uuid,
+  created_at timestamptz,
+  updated_at timestamptz,
+  last_sign_in_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select p.id, u.email::text, p.display_name, p.role, p.person_id, p.created_at, p.updated_at, u.last_sign_in_at
+    from public.profiles p
+    join auth.users u on u.id = p.id
+    order by p.created_at, p.id;
+end;
+$$;
+revoke execute on function public.admin_list_members() from public, anon;
+grant execute on function public.admin_list_members() to authenticated, service_role;
+
 drop function public.admin_set_member_person(uuid, uuid);
 create function public.admin_set_member_person(p_user_id uuid, p_person_id uuid)
 returns timestamptz

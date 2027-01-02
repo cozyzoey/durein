@@ -73,7 +73,7 @@ $$;
 ALTER FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role", "p_saved_at" timestamp with time zone) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "updated_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -82,10 +82,10 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select p.id, u.email::text, p.display_name, p.role, p.person_id, p.created_at, u.last_sign_in_at
+    select p.id, u.email::text, p.display_name, p.role, p.person_id, p.created_at, p.updated_at, u.last_sign_in_at
     from public.profiles p
     join auth.users u on u.id = p.id
-    order by p.created_at;
+    order by p.created_at, p.id;
 end;
 $$;
 

@@ -648,7 +648,7 @@ isOneToOne: false
                            },
 "admin_list_members":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"display_name": string,"email": string,"id": string,"last_sign_in_at": string,"person_id": string,"role": Database["public"]['Enums']["app_role"]
+              "created_at": string,"display_name": string,"email": string,"id": string,"last_sign_in_at": string,"person_id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
             }[]
                            },
 "admin_set_member_person":

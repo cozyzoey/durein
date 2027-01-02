@@ -221,13 +221,16 @@ test('키보드로 승인하거나 거절한 줄에서 알림 없이도 승인 �
   }
 })
 
-test('그사이 다른 관리자가 다시 거절했으면 그 줄의 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
+test('다른 관리자가 다시 거절한 뒤 다른 계정을 저장해도 그 줄의 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
+  const other = addWaiting()
   const email = addWaiting()
   const { row, reject, rejected } = await openMembers(page, email)
   const back = row.getByRole('button', { name: /승인 대기로 되돌리기$/ })
   await reject.click()
   await expect(rejected).toBeVisible()
   for (const role of ['reader', 'rejected'] as const) setRole(email, role)
+  await memberRow(page, other).accept.click()
+  await expect(memberRow(page, other).role('교인')).toBeChecked()
   await back.click()
   await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
   expect(saved(email).role).toBe('rejected')

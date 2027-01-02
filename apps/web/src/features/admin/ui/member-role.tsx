@@ -24,11 +24,13 @@ type Asked = { from: AppRole; to: keyof typeof CONFIRMS }
 export function MemberRole({
   member,
   section,
+  seenAt,
   disabled,
   onSave,
 }: {
   member: Member
   section: MemberSection
+  seenAt: string
   disabled: boolean
   onSave: SaveChange
 }) {
@@ -54,12 +56,12 @@ export function MemberRole({
     return () => clearTimeout(timer)
   }, [blockingTaps, disabled])
 
-  function change(seen: AppRole, role: AppRole, done: string, seenAt?: string): Change {
+  function change(seen: AppRole, role: AppRole, done: string, lastSavedAt?: string): Change {
     return {
       key: 'role',
       cell: '권한',
       save: (undoing) => {
-        const savedAt = undoing?.savedAt ?? seenAt
+        const savedAt = undoing?.savedAt ?? lastSavedAt
         return setMemberRole({
           data: toFormData({ id: member.id, role, seen, ...(savedAt && { undoing: savedAt }) }),
         })
@@ -69,12 +71,12 @@ export function MemberRole({
     }
   }
 
-  async function choose(role: AppRole, seenAt?: string) {
+  async function choose(role: AppRole, lastSavedAt?: string) {
     setBlockingTaps(true)
     setAsked(null)
     setPicked(role)
     await onSave({
-      ...change(member.role, role, role === 'rejected' ? '거절했어요' : `${TO_ROLE[role]} 바꿨어요`, seenAt),
+      ...change(member.role, role, role === 'rejected' ? '거절했어요' : `${TO_ROLE[role]} 바꿨어요`, lastSavedAt),
       undo: change(role, member.role, `${TO_ROLE[member.role]} 되돌렸어요`),
     })
     startTransition(() => setPicked(null))
@@ -135,7 +137,7 @@ export function MemberRole({
       aria-label={`${label} 승인 대기로 되돌리기`}
       disabled={disabled}
       pending={disabled && picked === 'pending'}
-      onClick={() => void choose('pending', member.updated_at)}
+      onClick={() => void choose('pending', seenAt)}
     >
       승인 대기로 되돌리기
     </Button>

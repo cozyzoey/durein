@@ -1,6 +1,7 @@
 import { useHydrated } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import type { SaveState } from '@/shared/lib/use-row-saves'
 import type { PickerOption } from '@durein/ui/entity-picker'
 import { Input } from '@durein/ui/input'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
@@ -38,6 +39,13 @@ export function MemberList({
   if (kept !== order) setOrder(kept)
 
   const byId = new Map(members.map((member) => [member.id, member]))
+  const [handled, setHandled] = useState<Record<string, { state: SaveState; at?: string }>>({})
+  const settled = Object.entries(saves).filter(([id, state]) => state.step !== 'saving' && handled[id]?.state !== state)
+  if (settled.length > 0) {
+    const now = settled.map(([id, state]) => [id, { state, at: byId.get(id)?.updated_at }])
+    setHandled({ ...handled, ...Object.fromEntries(now) })
+  }
+
   const sections = SECTIONS.map(({ key, title }) => {
     const countIn = (section: MemberSection) => kept[key].filter((id) => sectionOf(byId.get(id)!) === section).length
     const moved = SECTIONS.filter((section) => section.key !== key && countIn(section.key) > 0)
@@ -92,6 +100,7 @@ export function MemberList({
                       member={byId.get(id)!}
                       isSelf={id === viewerId}
                       section={key}
+                      seenAt={handled[id]?.at ?? byId.get(id)!.updated_at}
                       granted={moduleRoles.filter((r) => r.user_id === id).map((r) => `${r.module}:${r.role}`)}
                       people={people}
                       state={saves[id]}

@@ -93,10 +93,10 @@ export function MemberList({
           ({ key, title, ids, summary }) =>
             ids.length > 0 && (
               <section key={key} aria-label={title}>
-                <h2 className="border-b pb-2 text-lg font-bold">
-                  {summary}
-                  {found && ` · 찾은 계정 ${ids.length}개`}
-                </h2>
+                <div className="border-b pb-2">
+                  <h2 className="truncate text-lg font-bold">{summary}</h2>
+                  {found && <p className="text-base">찾은 계정 {ids.length}개</p>}
+                </div>
                 <ul>
                   {ids.map((id) => (
                     <MemberRow

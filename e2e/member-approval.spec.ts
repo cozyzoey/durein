@@ -352,6 +352,30 @@ test('처리하는 사이 가입한 사람이 있어도 줄이 밀리지 않고,
 })
 
 for (const width of [195, 390, 1440]) {
+  test(`너비 ${width}에서 찾은 계정을 이어서 승인하고 거절해도 줄이 밀리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const key = `이어서${Date.now()}`
+    const emails = Array.from({ length: 12 }, () => addWaiting())
+    const inGroup = `id in (select id from auth.users where email = any (string_to_array(:'emails', ' ')))`
+    runSql(`update public.profiles set display_name = :'key' where ${inGroup};`, { key, emails: emails.join(' ') })
+    await openMembers(page, emails[0])
+    await page.getByRole('searchbox', { name: '이름, 이메일로 찾기' }).fill(key)
+    await expect(section(page, '승인 대기').getByText('찾은 계정 12개')).toBeVisible()
+    const tops = () =>
+      section(page, '승인 대기')
+        .getByRole('listitem')
+        .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top + scrollY))
+    const before = await tops()
+    for (const [index, email] of emails.slice(0, 4).entries()) {
+      const { accept, reject, rejected, role } = memberRow(page, email)
+      await (index % 2 ? accept : reject).press('Enter')
+      await expect(index % 2 ? role('교인') : rejected).toBeVisible()
+      expect(await tops()).toEqual(before)
+    }
+  })
+}
+
+for (const width of [195, 390, 1440]) {
   test(`너비 ${width}에서 승인하거나 거절해도 줄 높이가 그대로라 아래 줄이 밀리지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     const linked = addWaiting(addPerson())

@@ -7,7 +7,7 @@ export { expect }
 
 export const SUPABASE_URL = 'http://127.0.0.1:55321'
 const MAIL_URL = 'http://127.0.0.1:55324'
-const DB_CONTAINER = 'supabase_db_durein-e2e'
+export const DB_CONTAINER = 'supabase_db_durein-e2e'
 const ALLOWED_HOSTS = ['localhost:3100', '127.0.0.1:55321']
 
 function isOutside(url: URL) {

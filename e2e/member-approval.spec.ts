@@ -254,13 +254,29 @@ test('다른 관리자가 승인했다 다시 거절한 계정은 오래된 화�
   expect(saved(email).role).toBe('reader')
 })
 
-test('두 계정이 같은 교인에 연결돼 있었으면 거절을 되돌릴 때 연결이 돌아온다', () => {
+test('같은 교인에 연결된 두 계정은 어떤 순서로 거절하고 되돌려도 둘 다 다시 연결된다', () => {
+  const orders = [[0], [0, 1], [1, 0]]
+  for (const rejects of orders) {
+    for (const restores of [rejects, [...rejects].reverse()]) {
+      const person = addPerson()
+      const emails = [addWaiting(person), addWaiting(person)]
+      for (const index of rejects) setRole(emails[index], 'rejected')
+      expect(emails.map(readLinkedPerson)).toEqual(emails.map((_, index) => (rejects.includes(index) ? '' : person)))
+      for (const index of restores) setRole(emails[index], 'pending')
+      expect(emails.map(readLinkedPerson)).toEqual([person, person])
+    }
+  }
+})
+
+test('거절한 뒤 새로 연결된 계정도 거절했다가 되돌리면, 먼저 되돌린 계정의 연결만 남는다', () => {
   const person = addPerson()
-  const emails = [addWaiting(person), addWaiting(person)]
-  setRole(emails[0], 'rejected')
-  expect(emails.map(readLinkedPerson)).toEqual(['', person])
-  setRole(emails[0], 'pending')
-  expect(emails.map(readLinkedPerson)).toEqual([person, person])
+  const first = addWaiting(person)
+  setRole(first, 'rejected')
+  const second = addWaiting(person)
+  setRole(second, 'rejected')
+  setRole(first, 'pending')
+  setRole(second, 'pending')
+  expect([first, second].map(readLinkedPerson)).toEqual([person, ''])
 })
 
 for (const action of ['거절', '이름 저장'] as const) {
@@ -294,6 +310,21 @@ for (const action of ['거절', '이름 저장'] as const) {
     expect(saved(email).role).toBe(last)
   })
 }
+
+test('목록을 연 뒤 본인이 이름을 바꾼 계정은 이전 이름을 보고 승인할 수 없다', async ({ page, browser }) => {
+  const email = newEmail('renamed')
+  const own = await browser.newContext()
+  const ownPage = await own.newPage()
+  await logIn(ownPage, email, '처음 적은 이름')
+  const token = await readAccessToken(ownPage)
+  await own.close()
+  const { row, accept } = await openMembers(page, email)
+  expect((await request(token, 'POST', 'rpc/set_my_name', { p_name: '나중 이름' })).status).toBeLessThan(300)
+  await accept.click()
+  await expect(errorToast(page)).toContainText('지금 이름과 권한을 확인해 주세요')
+  await expect(row.getByText('나중 이름')).toBeVisible()
+  expect(saved(email).role).toBe('pending')
+})
 
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
   const email = newEmail('status')
@@ -399,7 +430,7 @@ test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌
   const mine = [{ user_id: id }]
   const assign = () => request(token, 'POST', 'rpc/set_assignments', { p_items: [] })
   expect((await addNote()).status).toBe(201)
-  expect((await rename('직접 바꾼 이름')).body).toHaveLength(1)
+  expect((await rename('직접 바꾼 이름')).status).toBe(403)
   expect((await assign()).status).toBe(403)
   expect(await ownRows()).toEqual([mine, mine, mine])
   const clock = { updated_at: '2026-01-01T00:00:00Z' }
@@ -411,7 +442,7 @@ test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌
   expect(await ownRows()).toEqual([[], [], []])
   expect((await addNote()).status).toBe(403)
   expect((await request(token, 'GET', 'sample_notes?select=id')).body).toEqual([])
-  expect((await rename('거절 뒤 이름')).body).toEqual([])
+  expect((await rename('거절 뒤 이름')).status).toBe(403)
   expect((await request(token, 'POST', 'rpc/set_my_name', { p_name: person })).status).toBe(403)
   expect((await request(token, 'PATCH', `profiles?id=eq.${id}`, { role: 'admin' })).status).toBe(403)
   expect((await assign()).status).toBe(403)

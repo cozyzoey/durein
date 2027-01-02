@@ -340,26 +340,81 @@ CREATE OR REPLACE FUNCTION "public"."move_rejected_person"() RETURNS "trigger"
     AS $$
 begin
   if new.role::text = 'rejected' then
+    perform 1 from public.people where id = new.person_id for update;
     new.rejected_person_id := new.person_id;
-    new.rejected_person_shared := exists (
-      select 1 from public.profiles where person_id = new.person_id and id <> new.id
+    new.rejected_person_peers := array(
+      select id from public.profiles
+      where id <> new.id
+        and (person_id = new.person_id or (rejected_person_id = new.person_id and new.id = any (rejected_person_peers)))
     );
     new.person_id := null;
     return new;
   end if;
   perform 1 from public.people where id = old.rejected_person_id for update;
-  if old.rejected_person_shared
-    or not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
+  if not exists (
+    select 1 from public.profiles
+    where person_id = old.rejected_person_id and id <> new.id and id <> all (old.rejected_person_peers)
+  ) then
     new.person_id := old.rejected_person_id;
   end if;
   new.rejected_person_id := null;
-  new.rejected_person_shared := false;
+  new.rejected_person_peers := '{}';
   return new;
 end;
 $$;
 
 
 ALTER FUNCTION "public"."move_rejected_person"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_feedback"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.notify_webhook('feedback', new.id);
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_feedback"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_signup"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if exists (select 1 from public.profiles where id = new.id and role = 'pending') then
+    perform public.notify_webhook('signup', new.id);
+  end if;
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_signup"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_url text;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'orca_notify_url';
+  if coalesce(v_url, '') <> '' then
+    perform net.http_post(url := v_url, body := jsonb_build_object('kind', p_kind, 'id', p_id));
+  end if;
+exception when others then
+  raise warning '알림을 보내지 못했어요 (%)', sqlstate;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") RETURNS "void"
@@ -1246,7 +1301,7 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "rejected_person_id" "uuid",
-    "rejected_person_shared" boolean DEFAULT false NOT NULL
+    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL
 );
 
 
@@ -1261,7 +1316,7 @@ COMMENT ON COLUMN "public"."profiles"."rejected_person_id" IS '거절할 때 푼
 
 
 
-COMMENT ON COLUMN "public"."profiles"."rejected_person_shared" IS '거절할 때 다른 계정도 그 교인에 연결돼 있었는지';
+COMMENT ON COLUMN "public"."profiles"."rejected_person_peers" IS '거절하기 전부터 그 교인에 함께 연결돼 있던 계정. 되돌릴 때 새로 연결된 계정과 구분한다';
 
 
 
@@ -1793,6 +1848,10 @@ CREATE OR REPLACE TRIGGER "duty_assignments_log" AFTER INSERT OR DELETE OR UPDAT
 
 
 
+CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" FOR EACH ROW EXECUTE FUNCTION "public"."notify_feedback"();
+
+
+
 CREATE OR REPLACE TRIGGER "profiles_move_rejected_person" BEFORE UPDATE OF "role" ON "public"."profiles" FOR EACH ROW WHEN (((("old"."role")::"text" = 'rejected'::"text") <> (("new"."role")::"text" = 'rejected'::"text"))) EXECUTE FUNCTION "public"."move_rejected_person"();
 
 
@@ -2250,10 +2309,6 @@ CREATE POLICY "profiles self or admin" ON "public"."profiles" FOR SELECT TO "aut
 
 
 
-CREATE POLICY "profiles self update" ON "public"."profiles" FOR UPDATE TO "authenticated" USING ((("id" = ( SELECT "auth"."uid"() AS "uid")) AND (("role")::"text" <> 'rejected'::"text"))) WITH CHECK ((("id" = ( SELECT "auth"."uid"() AS "uid")) AND (("role")::"text" <> 'rejected'::"text")));
-
-
-
 ALTER TABLE "public"."roster_cron_runs" ENABLE ROW LEVEL SECURITY;
 
 
@@ -2453,6 +2508,18 @@ GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
 
 
 REVOKE ALL ON FUNCTION "public"."move_rejected_person"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_feedback"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_signup"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") FROM PUBLIC;
 
 
 
@@ -2676,10 +2743,6 @@ GRANT SELECT ON TABLE "public"."prayer_teams" TO "authenticated";
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "anon";
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";
-
-
-
-GRANT UPDATE("display_name") ON TABLE "public"."profiles" TO "authenticated";
 
 
 

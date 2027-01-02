@@ -22,6 +22,7 @@ const loadPublicBoard = createServerFn()
   .handler(async ({ data: { board } }) => loadBoard(createPublicClient(), board, seoulToday(), 'read'))
 
 export const Route = createFileRoute('/_app/roster/$board/')({
+  validateSearch: (search: Record<string, unknown>): { mine?: true } => (search.mine === true ? { mine: true } : {}),
   loader: ({ params }) => {
     if (!isBoardId(params.board)) throw notFound()
     return loadPublicBoard({ data: { board: params.board } })
@@ -33,6 +34,8 @@ export const Route = createFileRoute('/_app/roster/$board/')({
 
 function RosterPage() {
   const data = Route.useLoaderData()
+  const { mine = false } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const { viewer } = useViewer()
   const scroller = useRef<HTMLDivElement>(null)
   const startDate = useLocation({ select: ({ state }) => state.rosterDate })
@@ -41,12 +44,18 @@ function RosterPage() {
     return { rosterDate: scroller.current ? readLeftDate(scroller.current) : undefined }
   }
 
+  function setMineOnly(mineOnly: boolean) {
+    void navigate({ search: { mine: mineOnly || undefined }, state: true, replace: true, resetScroll: false })
+  }
+
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col pb-6 md:h-dvh md:flex-none md:pb-0">
       <DutyViews
         key={data.boardId}
         {...data}
         canEdit={false}
+        mineOnly={mine}
+        onMineOnlyChange={setMineOnly}
         scroller={scroller}
         startDate={startDate}
         title={BOARD_LABELS[data.boardId]}

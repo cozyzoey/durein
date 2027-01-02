@@ -4,10 +4,10 @@ alter type public.app_role add value 'rejected';
 
 alter table public.profiles
   add column rejected_person_id uuid references public.people (id) on delete set null,
-  add column rejected_person_shared boolean not null default false;
+  add column rejected_person_peers uuid[] not null default '{}';
 create index profiles_rejected_person_id_idx on public.profiles (rejected_person_id);
 comment on column public.profiles.rejected_person_id is '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
-comment on column public.profiles.rejected_person_shared is '거절할 때 다른 계정도 그 교인에 연결돼 있었는지';
+comment on column public.profiles.rejected_person_peers is '거절하기 전부터 그 교인에 함께 연결돼 있던 계정. 되돌릴 때 새로 연결된 계정과 구분한다';
 
 create function public.is_rejected()
 returns boolean
@@ -32,20 +32,25 @@ set search_path = ''
 as $$
 begin
   if new.role::text = 'rejected' then
+    perform 1 from public.people where id = new.person_id for update;
     new.rejected_person_id := new.person_id;
-    new.rejected_person_shared := exists (
-      select 1 from public.profiles where person_id = new.person_id and id <> new.id
+    new.rejected_person_peers := array(
+      select id from public.profiles
+      where id <> new.id
+        and (person_id = new.person_id or (rejected_person_id = new.person_id and new.id = any (rejected_person_peers)))
     );
     new.person_id := null;
     return new;
   end if;
   perform 1 from public.people where id = old.rejected_person_id for update;
-  if old.rejected_person_shared
-    or not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
+  if not exists (
+    select 1 from public.profiles
+    where person_id = old.rejected_person_id and id <> new.id and id <> all (old.rejected_person_peers)
+  ) then
     new.person_id := old.rejected_person_id;
   end if;
   new.rejected_person_id := null;
-  new.rejected_person_shared := false;
+  new.rejected_person_peers := '{}';
   return new;
 end;
 $$;
@@ -148,12 +153,9 @@ as $$
   ) and not public.is_rejected()
 $$;
 
-alter policy "profiles self update" on public.profiles
-  using (id = (select auth.uid()) and role::text <> 'rejected')
-  with check (id = (select auth.uid()) and role::text <> 'rejected');
-
--- 관리자의 되돌리기가 updated_at으로 그사이 바뀌었는지 확인하므로 본인이 직접 고치지 못하게 한다.
-revoke update (updated_at) on public.profiles from authenticated;
+-- 본인 이름은 updated_at도 함께 바꾸는 set_my_name으로만 고친다. 관리자 저장이 updated_at으로 그사이 바뀌었는지 확인한다.
+revoke update (display_name, updated_at) on public.profiles from authenticated;
+drop policy "profiles self update" on public.profiles;
 
 alter policy "module_members read" on public.module_members
   using ((user_id = (select auth.uid()) and not (select public.is_rejected())) or (select public.is_admin()));

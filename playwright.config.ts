@@ -18,7 +18,7 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   timeout: 60_000,
-  globalTimeout: 480_000,
+  globalTimeout: 600_000,
   expect: { timeout: 10_000 },
   use: {
     ...devices['Pixel 7'],

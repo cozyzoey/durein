@@ -193,7 +193,7 @@ function pool(board: string) {
       join public.duty_roles r on r.id = c.role_id
       left join public.people p on p.id = c.person_id
       left join public.unit_names n on n.unit_id = c.unit_id
-      where r.board_id = :'board' and (c.valid_to is null or c.valid_to >= current_date)
+      where r.board_id = :'board' and (c.valid_to is null or c.valid_to >= (now() at time zone 'Asia/Seoul')::date)
       order by r.sort, c.position, c.id`,
     { board },
   )
@@ -259,7 +259,7 @@ for (const { name, use } of SIZES) {
           expect(names(), `${role} 더하기`).toEqual(original)
           runSql(
             `insert into public.duty_role_candidates (id, role_id, label, position, valid_from)
-              values (:'id', :'roleId', :'name', 999, current_date);`,
+              values (:'id', :'roleId', :'name', 999, (now() at time zone 'Asia/Seoul')::date);`,
             { id: row.id, roleId, name: NEW_PERSON },
           )
           await replay(page, reorder)

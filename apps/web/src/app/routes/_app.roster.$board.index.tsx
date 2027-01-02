@@ -4,10 +4,9 @@ import { useRef } from 'react'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { guardBoard } from '@durein/platform/viewer.server'
 import { useViewer } from '@durein/platform/use-viewer'
-import { PRIVATE_CACHE, PUBLIC_CACHE } from '@durein/platform/cache'
-import { isReleasedBoard } from '@durein/platform/release'
+import { PUBLIC_CACHE } from '@durein/platform/cache'
+import { createPublicClient } from '@durein/platform/supabase/server'
 import { seoulToday } from '@durein/platform/dates'
 import { pageHead } from '@durein/platform/head'
 import { cn } from '@durein/ui/lib/utils'
@@ -20,14 +19,14 @@ import { RosterInfoButton, RosterInfoDialog } from '@/widgets/roster-panel/ui/ro
 
 const loadPublicBoard = createServerFn()
   .validator((input: { board: BoardId }) => input)
-  .handler(async ({ data: { board } }) => loadBoard(await guardBoard(board), board, seoulToday(), 'read'))
+  .handler(async ({ data: { board } }) => loadBoard(createPublicClient(), board, seoulToday(), 'read'))
 
 export const Route = createFileRoute('/_app/roster/$board/')({
   loader: ({ params }) => {
     if (!isBoardId(params.board)) throw notFound()
     return loadPublicBoard({ data: { board: params.board } })
   },
-  headers: ({ params }) => ({ 'Cache-Control': isReleasedBoard(params.board) ? PUBLIC_CACHE : PRIVATE_CACHE }),
+  headers: () => ({ 'Cache-Control': PUBLIC_CACHE }),
   head: ({ params }) => pageHead(isBoardId(params.board) ? BOARD_LABELS[params.board] : '표'),
   component: RosterPage,
 })
@@ -54,7 +53,7 @@ function RosterPage() {
         actions={
           <>
             <div className={cn('contents', viewer.isEditor && 'max-lg:hidden')}>
-              <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton board={data.boardId} />} />
+              <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton />} />
               <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
             </div>
             {viewer.isEditor && (

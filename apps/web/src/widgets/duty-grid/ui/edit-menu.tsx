@@ -14,7 +14,7 @@ import {
 import { useRef } from 'react'
 
 import type { HiddenDate } from '@/entities/duty/model/grid'
-import type { BoardId } from '@/entities/duty/model/types'
+import { type BoardId, DUTY_LABELS } from '@/entities/duty/model/types'
 import { HistorySheet, type HistorySheetHandle } from '@/widgets/change-timeline/ui/history-sheet'
 import { shortDateWithDay } from '@durein/platform/dates'
 import {
@@ -101,12 +101,10 @@ export function EditMenu({
             변경 이력
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          {board === 'serving' && (
-            <DropdownMenuItem onSelect={() => choose(() => onOpenPanel?.('pools'))}>
-              <Users aria-hidden />
-              섬김 담당자
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onSelect={() => choose(() => onOpenPanel?.('pools'))}>
+            <Users aria-hidden />
+            {DUTY_LABELS[board]} 담당자
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => choose(() => onOpenPanel?.('rules'))}>
             <ListOrdered aria-hidden />
             배정 규칙

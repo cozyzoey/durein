@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { listAssignments } from '@/entities/duty/api/queries'
 import { BOARD_LABELS, isBoardId } from '@/entities/duty/model/types'
 import { refKey } from '@/entities/rule-spec/model/schema'
-import { requireBoardEditor } from '@durein/platform/viewer.server'
+import { requireEditor } from '@durein/platform/viewer.server'
 import { addDays, isIsoDate, seoulToday } from '@durein/platform/dates'
 
 import { type ChangeSet, changesSchema, type DateInfo, toChangeSet } from '../model/changes'
@@ -87,7 +87,7 @@ function line(event: AssistEvent) {
 
 export async function handleAssist(request: Request): Promise<Response> {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null))
-  const auth = await requireBoardEditor(parsed.data?.boardId ?? '').catch(() => null)
+  const auth = await requireEditor().catch(() => null)
   if (!auth) return Response.json({ message: '편집 권한이 없어요.' }, { status: 403 })
   const { supabase, viewer } = auth
   if (!parsed.success || !isBoardId(parsed.data.boardId) || parsed.data.messages.at(-1)?.role !== 'user') {

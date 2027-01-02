@@ -9,7 +9,8 @@ const mobile = NAV_ITEMS.filter((item) => item.only !== 'desktop')
 
 describe('visibleNavItems', () => {
   it.each([
-    ['비로그인', ANONYMOUS, ['섬김표', '전체']],
+    ['비로그인', ANONYMOUS, ['섬김표', '봉사표', '전체']],
+    ['승인 대기', { ...ANONYMOUS, userId: 'pending', role: 'pending' as const }, ['섬김표', '봉사표', '전체']],
     ['편집자', { ...ANONYMOUS, isEditor: true }, ['섬김표', '봉사표', '전체']],
     [
       '관리자',

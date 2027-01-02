@@ -3,6 +3,7 @@ import '@tanstack/react-start/server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listRoles } from '@/entities/duty/api/queries'
+import type { BoardId } from '@/entities/duty/model/types'
 
 import { type CandidateRow, latestName } from '../model/candidates'
 import type { CandidateOption } from '../ui/candidate-picker'
@@ -21,8 +22,8 @@ export async function listActiveCandidates(supabase: SupabaseClient, roleIds: st
   return (data ?? []) as unknown as CandidateRow[]
 }
 
-export async function loadPools(supabase: SupabaseClient, today: string) {
-  const roles = await listRoles(supabase, 'serving')
+export async function loadPools(supabase: SupabaseClient, board: BoardId, today: string) {
+  const roles = await listRoles(supabase, board)
   const [candidates, { data: people }, { data: units }] = await Promise.all([
     listActiveCandidates(
       supabase,

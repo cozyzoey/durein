@@ -37,8 +37,8 @@ const loadEditableBoard = createServerFn()
     const [data, notice, panelData] = await Promise.all([
       loadBoard(supabase, board, today, 'edit'),
       loadRosterNotice(supabase, board, today),
-      panel === 'pools' && board === 'serving'
-        ? loadPools(supabase, today).then((pools): RosterPanelData => ({ kind: 'pools', pools }))
+      panel === 'pools'
+        ? loadPools(supabase, board, today).then((pools): RosterPanelData => ({ kind: 'pools', pools }))
         : panel === 'rules'
           ? loadRules(supabase, board, today).then((rules): RosterPanelData => ({ kind: 'rules', rules }))
           : null,

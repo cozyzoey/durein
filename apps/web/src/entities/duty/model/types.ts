@@ -7,6 +7,11 @@ export const BOARD_LABELS: Record<BoardId, string> = {
   volunteer: '봉사표',
 }
 
+export const DUTY_LABELS: Record<BoardId, string> = {
+  serving: '섬김',
+  volunteer: '봉사',
+}
+
 export function isBoardId(value: unknown): value is BoardId {
   return value === 'serving' || value === 'volunteer'
 }

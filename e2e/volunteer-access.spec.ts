@@ -6,6 +6,7 @@ import {
   expect,
   logInAs,
   pressTool,
+  readJson,
   resetBoards,
   runSql,
   shownDates,
@@ -25,8 +26,8 @@ const DRAFT_DATE = week(15)
 const PUBLIC = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
 const PRIVATE = 'private, no-store'
 const BOARDS = [
-  { id: 'serving', label: '섬김표', path: '/roster/serving', info: '담당자·규칙' },
-  { id: 'volunteer', label: '봉사표', path: BOARD, info: '배정 규칙' },
+  { id: 'serving', label: '섬김표', path: '/roster/serving', duty: '섬김' },
+  { id: 'volunteer', label: '봉사표', path: BOARD, duty: '봉사' },
 ]
 
 test.beforeEach(() => {
@@ -147,9 +148,10 @@ for (const { name, use } of SIZES) {
           const history = page.getByRole('dialog', { name: `${board.label} 변경 이력` })
           await expect(history.getByText('아직 바뀐 내용이 없어요.')).toBeVisible()
           await page.keyboard.press('Escape')
-          await header.getByRole('button', { name: board.info }).click()
-          const info = page.getByRole('dialog', { name: /배정 규칙$/ })
-          if (board.id === 'serving') await info.getByText('배정 규칙', { exact: true }).click()
+          await header.getByRole('button', { name: '담당자·규칙' }).click()
+          const info = page.getByRole('dialog', { name: `${board.duty} 담당자와 배정 규칙` })
+          for (const { name } of pool(board.id)) await expect(info.getByText(name).first()).toBeVisible()
+          await info.getByText('배정 규칙', { exact: true }).click()
           await expect(info.getByText(/^v\d+, /)).toBeVisible()
           await page.keyboard.press('Escape')
 
@@ -175,6 +177,138 @@ for (const board of BOARDS) {
       const editor = role === 'editor'
       expect((await history.getByText(DRAFT_PERSON).count()) > 0, role).toBe(editor)
       expect((await history.getByRole('button', { name: '되돌리기' }).count()) > 0, role).toBe(editor)
+    }
+  })
+}
+
+type PoolRow = { id: string; role_id: string; position: number; name: string }
+
+function pool(board: string) {
+  return readJson<PoolRow>(
+    `select c.id, c.role_id, c.position, coalesce(c.label, p.name, n.name) as name
+      from public.duty_role_candidates c
+      join public.duty_roles r on r.id = c.role_id
+      left join public.people p on p.id = c.person_id
+      left join public.unit_names n on n.unit_id = c.unit_id
+      where r.board_id = :'board' and (c.valid_to is null or c.valid_to >= current_date)
+      order by r.sort, c.position, c.id`,
+    { board },
+  )
+}
+
+const NEW_PERSON = '새 후보 시험'
+
+function clearNewPerson() {
+  runSql(`delete from public.duty_role_candidates where label = :'name';`, { name: NEW_PERSON })
+}
+
+for (const { name, use } of SIZES) {
+  test.describe(`담당자 목록 ${name}`, () => {
+    test.use(use)
+    test.afterEach(clearNewPerson)
+
+    for (const board of BOARDS) {
+      test(`편집자만 ${board.label} 담당자를 고치고 다른 표의 목록은 그대로다`, async ({ page }) => {
+        const other = BOARDS.find(({ id }) => id !== board.id)!
+        const otherPool = pool(other.id)
+        const before = pool(board.id)
+        const roleId = before[0].role_id
+        const inRole = () => pool(board.id).filter((row) => row.role_id === roleId)
+        const names = () => inRole().map((row) => row.name)
+        const original = names()
+        const sent = (action: () => Promise<void>) =>
+          Promise.all([
+            page.waitForRequest((request) => request.method() === 'POST' && request.url().includes('/_serverFn/')),
+            action(),
+          ]).then(([request]) => request)
+
+        await become(page, 'editor')
+        await page.goto(`${board.path}/edit`)
+        await pressTool(page, `${board.duty} 담당자`)
+        const dialog = page.getByRole('dialog', { name: `${board.duty} 담당자` })
+        await expect(dialog.getByText(`${board.label} 자동 배정은 이 안에서만 골라요.`)).toBeVisible()
+        await expect(dialog.getByRole('listitem')).toHaveCount(original.length)
+        const picker = dialog.getByLabel('추가할 담당자')
+        await picker.fill(NEW_PERSON)
+        const add = await sent(() => dialog.getByRole('button', { name: /문구로 넣기$/ }).click())
+        await expect.poll(names).toEqual([...original, NEW_PERSON])
+
+        const handle = dialog.getByRole('button', { name: `${NEW_PERSON} 끌어서 옮기기` })
+        await handle.focus()
+        await page.keyboard.press('Space')
+        await expect(handle).toHaveAttribute('aria-pressed', 'true')
+        const rows = inRole()
+        await expect(page.getByText(`was moved over droppable area ${rows.at(-1)!.id}`)).toBeAttached()
+        await page.keyboard.press('ArrowUp')
+        await expect(page.getByText(`was moved over droppable area ${rows.at(-2)!.id}`)).toBeAttached()
+        const reorder = await sent(() => page.keyboard.press('Space'))
+        const moved = [...original.slice(0, -1), NEW_PERSON, ...original.slice(-1)]
+        await expect.poll(names).toEqual(moved)
+
+        const row = inRole().find((found) => found.name === NEW_PERSON)!
+        const end = await sent(() => dialog.getByRole('button', { name: `${NEW_PERSON} 빼기` }).click())
+        await expect.poll(names).toEqual(original)
+        expect(pool(other.id)).toEqual(otherPool)
+
+        for (const role of ['anonymous', 'pending'] as const) {
+          await become(page, role)
+          await replay(page, add)
+          expect(names(), `${role} 더하기`).toEqual(original)
+          runSql(
+            `insert into public.duty_role_candidates (id, role_id, label, position, valid_from)
+              values (:'id', :'roleId', :'name', 999, current_date);`,
+            { id: row.id, roleId, name: NEW_PERSON },
+          )
+          await replay(page, reorder)
+          await replay(page, end)
+          expect(names(), `${role} 순서와 빼기`).toEqual([...original, NEW_PERSON])
+          clearNewPerson()
+        }
+      })
+    }
+  })
+}
+
+for (const board of BOARDS) {
+  test(`네 역할이 같은 ${board.label} 담당자 목록을 받고, 비어 있으면 안내가 나온다`, async ({ page }) => {
+    const [{ name }] = pool(board.id)
+    const open = async () => {
+      await page.goto(board.path)
+      await pressTool(page, '담당자·규칙')
+    }
+    await open()
+    const info = page.getByRole('dialog', { name: `${board.duty} 담당자와 배정 규칙` })
+    await expect(info.getByText(name).first()).toBeVisible()
+    await page.reload()
+    const loading = page.waitForResponse(
+      async (response) => response.url().includes('/_serverFn/') && (await response.text()).includes('names'),
+    )
+    await pressTool(page, '담당자·규칙')
+    const load = (await loading).request()
+    const bodies = new Set<string>()
+    for (const role of ['anonymous', 'pending', 'editor', 'admin'] as const) {
+      await become(page, role)
+      const { cache, body } = await replay(page, load)
+      expect(cache, role).toBe(PUBLIC)
+      expect(body, role).toContain(name)
+      bodies.add(body)
+    }
+    expect(bodies.size).toBe(1)
+
+    const ids = JSON.stringify(pool(board.id).map(({ id }) => id))
+    const setEnd = (end: string) =>
+      runSql(
+        `update public.duty_role_candidates set valid_to = nullif(:'end', '')::date
+          where id in (select value::uuid from json_array_elements_text(:'ids'));`,
+        { ids, end },
+      )
+    try {
+      setEnd('2000-01-01')
+      await become(page, 'anonymous')
+      await open()
+      await expect(info.getByText('등록된 담당자가 없어요.')).toBeVisible()
+    } finally {
+      setEnd('')
     }
   })
 }

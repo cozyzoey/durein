@@ -53,7 +53,7 @@ function RosterPage() {
         actions={
           <>
             <div className={cn('contents', viewer.isEditor && 'max-lg:hidden')}>
-              <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton board={data.boardId} />} />
+              <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton />} />
               <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
             </div>
             {viewer.isEditor && (

@@ -32,6 +32,7 @@ export function MemberList({
 }) {
   const ready = useHydrated()
   const { saves, save } = useMemberSaves(viewerId)
+  const [searchable] = useState(members.length >= SEARCH_FROM)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Set<string> | null>(null)
   const [order, setOrder] = useState(() => firstOrder(members))
@@ -71,7 +72,7 @@ export function MemberList({
           </span>
         }
         actions={
-          (members.length >= SEARCH_FROM || query) && (
+          searchable && (
             <Input
               type="search"
               value={query}

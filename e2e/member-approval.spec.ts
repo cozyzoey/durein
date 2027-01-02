@@ -351,6 +351,49 @@ test('처리하는 사이 가입한 사람이 있어도 줄이 밀리지 않고,
   expect(saved(email).role).toBe('pending')
 })
 
+for (const width of [195, 390, 1440]) {
+  test(`너비 ${width}에서 승인하거나 거절해도 줄 높이가 그대로라 아래 줄이 밀리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const linked = addWaiting(addPerson())
+    const unlinked = addWaiting()
+    const unlinkedName = addWaiting(addPerson())
+    runSql(
+      `update public.profiles set person_id = null where id = (select id from auth.users where email = :'email');`,
+      { email: unlinkedName },
+    )
+    const approved = addWaiting(addPerson())
+    setRole(approved, 'editor')
+    const turnedDown = addWaiting()
+    setRole(turnedDown, 'rejected')
+    await openMembers(page, linked)
+    const height = (email: string) => memberRow(page, email).row.evaluate((row) => row.getBoundingClientRect().height)
+    for (const email of [linked, unlinked, unlinkedName]) {
+      const { accept, reject, rejected, role, row } = memberRow(page, email)
+      const before = await height(email)
+      await reject.press('Enter')
+      await expect(rejected).toBeVisible()
+      expect(await height(email), '거절').toBe(before)
+      await row.getByRole('button', { name: /승인 대기로 되돌리기$/ }).press('Enter')
+      await expect(reject).toBeEnabled()
+      await accept.press('Enter')
+      await expect(role('교인')).toBeChecked()
+      expect(await height(email), '승인').toBe(before)
+    }
+    const editor = memberRow(page, approved)
+    const before = await height(approved)
+    await editor.reject.press('Enter')
+    expect(await height(approved), '거절 묻기').toBe(before)
+    await editor.confirmReject.press('Enter')
+    await expect(editor.rejected).toBeVisible()
+    expect(await height(approved), '승인한 계정 거절').toBe(before)
+    const again = memberRow(page, turnedDown)
+    const rejectedHeight = await height(turnedDown)
+    await again.accept.press('Enter')
+    await expect(again.role('교인')).toBeChecked()
+    expect(await height(turnedDown), '거절한 계정 승인').toBe(rejectedHeight)
+  })
+}
+
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
   const email = newEmail('status')
   await logIn(page, email, '상태 시험')

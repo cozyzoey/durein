@@ -49,7 +49,11 @@ export function MemberName({
   }
 
   if (role === 'rejected') {
-    return <p className="flex min-h-11 items-center text-lg font-semibold break-words">{name || '이름 없음'}</p>
+    return (
+      <p className="flex min-h-11 items-center py-1 pr-10 text-lg font-semibold break-words">
+        <span className="min-w-0">{name || '이름 없음'}</span>
+      </p>
+    )
   }
 
   if (name && !open) {

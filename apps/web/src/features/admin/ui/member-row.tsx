@@ -60,8 +60,10 @@ export function MemberRow({
     >
       <div data-cell="name" className="min-w-0 max-[20rem]:col-span-2">
         <MemberName member={member} people={people} disabled={disabled} onSave={onSave} />
-        {member.display_name && !member.person_id && !rejected && (
-          <p className="text-muted-foreground text-base break-keep">교인 명단과 연결되지 않았어요</p>
+        {member.display_name && (
+          <p className="text-muted-foreground text-base break-keep">
+            {member.person_id ? '교인 명단과 연결되어 있어요' : '교인 명단과 연결되지 않았어요'}
+          </p>
         )}
       </div>
       <div className="max-[20rem]:col-span-2 lg:order-1">
@@ -78,11 +80,9 @@ export function MemberRow({
           <MemberRole member={member} section={section} seenAt={seenAt} disabled={disabled} onSave={onSave} />
         )}
       </div>
-      {(!rejected || section !== 'rejected') && (
-        <div data-cell="modules" className={cn('col-span-full lg:order-3', rejected && 'invisible')}>
-          <ModuleRoles member={member} granted={granted} disabled={disabled} onSave={onSave} />
-        </div>
-      )}
+      <div data-cell="modules" className={cn('col-span-full lg:order-3', rejected && 'invisible')}>
+        <ModuleRoles member={member} granted={granted} disabled={disabled} onSave={onSave} />
+      </div>
     </li>
   )
 }

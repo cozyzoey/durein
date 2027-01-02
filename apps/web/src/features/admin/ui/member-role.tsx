@@ -225,7 +225,8 @@ export function MemberRole({
             rejectButton
           )}
         </div>
-        {backToWaiting || (
+        {backToWaiting}
+        {!backToWaiting && section !== 'accounts' && (
           <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
             {approveButton('editor', '편집자로 승인')}
             {approveButton('admin', '관리자로 승인')}
@@ -236,6 +237,13 @@ export function MemberRole({
   }
 
   return (
-    <div className={cn(section !== 'accounts' && 'min-h-24', blockingTaps && 'pointer-events-none')}>{content()}</div>
+    <div
+      className={cn(
+        section === 'accounts' ? 'max-[20rem]:min-h-24' : 'min-h-24 max-[20rem]:min-h-37',
+        blockingTaps && 'pointer-events-none',
+      )}
+    >
+      {content()}
+    </div>
   )
 }

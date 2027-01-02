@@ -161,6 +161,24 @@ for (const { name, use } of SIZES) {
   }
 }
 
+for (const board of BOARDS) {
+  test(`${board.label} 변경 이력에서 공개 전 변경과 되돌리기는 편집자에게만 보인다`, async ({ page }) => {
+    for (const role of ['anonymous', 'pending', 'editor'] as const) {
+      await become(page, role)
+      await page.goto(board.path)
+      if (role === 'editor') {
+        await expect(page.locator('main header').getByRole('button', { name: '편집', exact: true })).toBeVisible()
+      }
+      await pressTool(page, '변경 이력')
+      const history = page.getByRole('dialog', { name: `${board.label} 변경 이력` })
+      await expect(history.getByText(PERSON).first(), role).toBeVisible()
+      const editor = role === 'editor'
+      expect((await history.getByText(DRAFT_PERSON).count()) > 0, role).toBe(editor)
+      expect((await history.getByRole('button', { name: '되돌리기' }).count()) > 0, role).toBe(editor)
+    }
+  })
+}
+
 async function readAccess(page: Page, board: (typeof BOARDS)[number]) {
   const read = await page.request.get(board.path, { maxRedirects: 0 })
   const body = await read.text()

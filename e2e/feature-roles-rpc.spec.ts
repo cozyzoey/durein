@@ -7,6 +7,7 @@ import {
   newEmail,
   readAccessToken,
   readJson,
+  resetBoards,
   type Role,
   runSql,
   SUPABASE_URL,
@@ -29,6 +30,28 @@ const ALL = Object.keys(FEATURES) as Feature[]
 const EDITOR = ALL.filter((feature) => feature !== 'accounts')
 const DATE = week(20)
 const OPEN_DATE = week(21)
+
+test.afterEach(() => {
+  resetBoards()
+  runSql(
+    `begin;
+    set local storage.allow_delete_query = 'true';
+    delete from auth.users where email like 'feature-%';
+    delete from public.duty_roles where name like '권한 시험 %';
+    delete from public.assignment_changes where role_name = '지운 역할' or role_name like '권한 시험 %';
+    delete from public.roster_cron_runs where run_date = :'date';
+    delete from public.generation_runs where rule_spec_id in (select id from public.rule_specs where name = '권한 시험');
+    delete from public.rule_specs where name = '권한 시험';
+    delete from public.bulletins where date >= '2100-01-01';
+    delete from public.bulletin_templates where name = '권한 시험';
+    delete from public.feedback where content = '권한 시험';
+    delete from public.units where id in (select unit_id from public.unit_names where name = '권한시험팀');
+    delete from public.people where name in ('권한시험', '권한시험둘', '연결시험');
+    delete from storage.objects where name like 'old-%.pdf';
+    commit;`,
+    { date: DATE },
+  )
+})
 
 function addUser(role: Role, modules: string[] = []) {
   const id = runSql(
@@ -114,7 +137,8 @@ function addRows() {
         insert into ids select 'free_unit', id from added;
       with added as (insert into public.units (kind) values ('team') returning id)
         insert into ids select 'assigned_unit', id from added;
-      insert into public.unit_names (unit_id, name) select id, '권한시험팀' from ids where name = 'unit';
+      insert into public.unit_names (unit_id, name, valid_from)
+        select id, '권한시험팀', '2000-01-01' from ids where name like '%unit';
       insert into public.unit_members (unit_id, person_id)
         select u.id, p.id from ids u, ids p where u.name = 'unit' and p.name = 'person';
       insert into public.people_private (person_id, phone) select id, '010' from ids where name = 'person';

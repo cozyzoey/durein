@@ -552,7 +552,7 @@
 - `admin_set_member_person(p_user_id uuid, p_person_id uuid)` → `timestamp with time zone`
 - `admin_set_member_role(p_user_id uuid, p_role app_role)` → `void`
 - `admin_set_member_status(p_user_id uuid, p_from text, p_to text, p_saved_at timestamp with time zone)` → `timestamp with time zone`
-- `admin_set_module_role(p_user_id uuid, p_module text, p_role text, p_on boolean)` → `timestamp with time zone`
+- `admin_set_module_role(p_user_id uuid, p_module text, p_role text, p_on boolean, p_saved_at timestamp with time zone)` → `timestamp with time zone`
 - `can_edit_items(p_items jsonb)` → `boolean`
 - `editable_boards()` → `text[]`
 - `feature_roles(p_user_id uuid)` → `text[]`

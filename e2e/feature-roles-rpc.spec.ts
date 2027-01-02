@@ -540,9 +540,14 @@ async function call(token: string, name: string, values: object) {
   return typeof body === 'string' ? { code: 'ok', savedAt: body } : { code: body.code }
 }
 
-async function setModuleRole(token: string, id: string, given: string, on: boolean | null) {
+async function setModuleRole(token: string, id: string, given: string, on: boolean | null, savedAt?: string) {
   const [module, role] = given.split(':')
-  return (await call(token, 'admin_set_module_role', { p_user_id: id, p_module: module, p_role: role, p_on: on })).code
+  const values = { p_user_id: id, p_module: module, p_role: role, p_on: on, ...(savedAt && { p_saved_at: savedAt }) }
+  return (await call(token, 'admin_set_module_role', values)).code
+}
+
+function savedAtOf(id: string) {
+  return runSql(`select updated_at from public.profiles where id = :'id';`, { id })
 }
 
 function setStatus(token: string, id: string, from: string, to: string, savedAt?: string) {
@@ -607,6 +612,48 @@ test('새 메뉴의 역할은 DB에 코드를 더하지 않아도 주고 뺀다'
   expect(rolesOf(user)).toEqual(['later:owner', 'sample:writer'])
   expect(await setModuleRole(token, user, 'sample:writer', false)).toBe('ok')
   expect(tryAndUndo(user, note)).toEqual({ 메모: '42501' })
+})
+
+test('화면을 읽은 뒤 바뀐 계정의 역할은 늦게 저장해도 바뀌지 않는다', async ({ page }) => {
+  const { token } = await addAdmin(page)
+  const user = addUser('reader')
+  for (const change of [
+    () => setModuleRole(token, user, 'serving:editor', true),
+    () => setStatus(token, user, 'approved', 'rejected'),
+    () => setStatus(token, user, 'rejected', 'approved'),
+    () =>
+      runSql(`update public.profiles set display_name = '새 이름', updated_at = now() where id = :'user';`, { user }),
+  ]) {
+    const seen = savedAtOf(user)
+    await change()
+    const before = [savedAtOf(user), summaryOf(user), rolesOf(user)]
+    expect(before[0]).not.toBe(seen)
+    for (const [given, on] of [
+      ['volunteer:editor', true],
+      ['serving:editor', false],
+    ] as const) {
+      expect(await setModuleRole(token, user, given, on, seen), `${change} 뒤 ${given} ${on}`).toBe('PT409')
+    }
+    expect([savedAtOf(user), summaryOf(user), rolesOf(user)], `${change}`).toEqual(before)
+  }
+  expect(await setModuleRole(token, user, 'volunteer:editor', true, savedAtOf(user))).toBe('ok')
+  expect(await setModuleRole(token, user, 'serving:editor', false, savedAtOf(user))).toBe('ok')
+  expect(rolesOf(user)).toEqual(['volunteer:editor'])
+})
+
+test('두 관리자가 같은 화면을 보고 동시에 역할을 바꾸면 한 명만 저장된다', async ({ page }) => {
+  const [one, two] = [await addAdmin(page), await addAdmin(page)]
+  const user = addUser('reader')
+  const seen = savedAtOf(user)
+  const release = await holdSql(`select id from public.profiles where id = :'user' for update;`, { user })
+  const saving = Promise.all([
+    setModuleRole(one.token, user, 'serving:editor', true, seen),
+    setModuleRole(two.token, user, 'volunteer:editor', true, seen),
+  ])
+  await expect.poll(waitingForLock).toBe(2)
+  await release()
+  expect((await saving).sort()).toEqual(['PT409', 'ok'])
+  expect(rolesOf(user)).toHaveLength(1)
 })
 
 const takeRole = (token: string, id: string) => setModuleRole(token, id, 'accounts:admin', false)

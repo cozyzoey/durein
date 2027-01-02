@@ -189,7 +189,7 @@ $$;
 ALTER FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) RETURNS timestamp with time zone
+CREATE OR REPLACE FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean, "p_saved_at" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS timestamp with time zone
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -204,9 +204,12 @@ begin
   if p_user_id = (select auth.uid()) and p_module = 'accounts' and p_role = 'admin' and p_on is not true then
     raise exception '자기 자신의 관리자 권한은 내릴 수 없어요' using errcode = '22023';
   end if;
-  select role into v_status from public.profiles where id = p_user_id for update;
+  select role, updated_at into v_status, v_saved_at from public.profiles where id = p_user_id for update;
   if not found then
     raise exception '없는 계정이에요' using errcode = '22023';
+  end if;
+  if p_saved_at <> v_saved_at then
+    raise exception 'member role changed' using errcode = 'PT409';
   end if;
   if p_on then
     if v_status in ('pending', 'rejected') then
@@ -227,7 +230,7 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) OWNER TO "postgres";
+ALTER FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean, "p_saved_at" timestamp with time zone) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."can_edit_items"("p_items" "jsonb") RETURNS boolean
@@ -2701,9 +2704,9 @@ GRANT ALL ON FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_
 
 
 
-REVOKE ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean, "p_saved_at" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean, "p_saved_at" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean, "p_saved_at" timestamp with time zone) TO "service_role";
 
 
 

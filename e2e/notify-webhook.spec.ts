@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
@@ -149,6 +150,31 @@ test('이메일 확인을 켠 서버의 가입도 인증했을 때 한 번 보�
   await expect.poll(() => webhook.received).toEqual(asRequests({ kind: 'signup', id: ids[0] }))
 })
 
+test('알림을 넣기 전에 코드만 요청한 사람은 처음 인증할 때 보내고, 로그인한 적이 있는 사람은 보내지 않는다', async ({
+  webhook,
+}) => {
+  const migration = readFileSync('supabase/migrations/20270102110000_notify_webhook.sql', 'utf8')
+  const backfill = migration.match(/^update public\.profiles p set email_verified_at[^;]+;/m)?.[0] ?? ''
+  expect(backfill, '기존 계정을 채우는 SQL').not.toBe('')
+  const [waiting, member] = [newEmail('waiting'), newEmail('member')]
+  for (const email of [waiting, member, member]) await requestCode(email)
+  await verifyCode(member)
+  runSql(
+    `update public.profiles set email_verified_at = null
+      where id in (select id from auth.users where email in (:'waiting', :'member'));`,
+    { waiting, member },
+  )
+  runSql(backfill)
+
+  setWebhookUrl(webhook.url)
+  const before = sentCount()
+  await requestCode(member)
+  await verifyCode(member)
+  const { id } = await verifyCode(waiting)
+  expect(sentCount() - before).toBe(1)
+  await expect.poll(() => webhook.received).toEqual(asRequests({ kind: 'signup', id }))
+})
+
 test('주소가 없으면 보내지 않고 의견과 가입은 저장된다', async () => {
   const before = sentCount()
   await sendFeedback()
@@ -186,5 +212,7 @@ test('일반 사용자는 보내는 함수를 부르거나 주소를 읽지 못�
       expect(read.status, `${schema}.${table} 읽기`).toBe(406)
     }
   }
+  const direct = runSql(`select count(*) from pg_roles where rolname in ('anon', 'authenticated') and not rolcanlogin;`)
+  expect(direct, 'DB에 직접 접속할 수 없는 역할').toBe('2')
   expect(sentCount() - before).toBe(0)
 })

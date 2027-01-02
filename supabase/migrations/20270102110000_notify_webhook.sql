@@ -36,7 +36,10 @@ create trigger feedback_notify
 
 alter table public.profiles add column email_verified_at timestamptz;
 comment on column public.profiles.email_verified_at is '메일의 코드나 링크로 처음 인증한 시각';
-update public.profiles p set email_verified_at = u.email_confirmed_at from auth.users u where u.id = p.id;
+
+-- 이메일 자동 확인이 켜져 있으면 코드를 처음 요청할 때도 last_sign_in_at이 계정과 함께 채워져서, 그 뒤의 로그인만 인증으로 본다.
+update public.profiles p set email_verified_at = u.last_sign_in_at
+from auth.users u where u.id = p.id and u.last_sign_in_at > u.created_at + interval '1 second';
 
 create function public.notify_signup()
 returns trigger
@@ -60,7 +63,7 @@ exception when others then
 end;
 $$;
 
--- 이메일 자동 확인이 켜져 있으면 코드를 요청하기만 해도 email_confirmed_at이 채워져서, 메일로 보낸 토큰을 쓴 순간을 본다.
+-- 같은 이유로 email_confirmed_at 대신 메일로 보낸 토큰을 쓴 순간을 본다.
 create trigger on_auth_user_verified
   after update on auth.users
   for each row

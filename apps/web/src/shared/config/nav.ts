@@ -9,7 +9,7 @@ import {
   Users,
 } from 'lucide-react'
 
-import { canSeeBoard, canSeeUnreleased } from '@durein/platform/release'
+import { canSeeUnreleased } from '@durein/platform/release'
 import type { Viewer } from '@durein/platform/viewer'
 
 export type NavItem = {
@@ -20,7 +20,6 @@ export type NavItem = {
   minRole?: 'editor' | 'admin'
   only?: 'mobile' | 'desktop'
   unreleased?: true
-  board?: string
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -31,7 +30,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: '봉사표',
     icon: HandHeart,
     match: /^\/roster\/volunteer(\/|$)/,
-    board: 'volunteer',
   },
   { href: '/more', label: '전체', icon: LayoutGrid, match: /^\/more$/, only: 'mobile' },
   { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, minRole: 'admin', only: 'desktop' },
@@ -57,7 +55,6 @@ export function visibleNavItems(viewer: Viewer, isDev?: boolean) {
   return NAV_ITEMS.filter(
     (item) =>
       (!item.unreleased || canSeeUnreleased(viewer, isDev)) &&
-      (!item.board || canSeeBoard(item.board, viewer, isDev)) &&
       (!item.minRole || (item.minRole === 'editor' ? viewer.isEditor : viewer.isAdmin)),
   )
 }

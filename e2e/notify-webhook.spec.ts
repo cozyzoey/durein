@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { DB_CONTAINER, expect, newEmail, readJson, runSql, SUPABASE_URL, test as base } from './helpers.ts'
+import { DB_CONTAINER, expect, makeEditor, newEmail, readJson, runSql, SUPABASE_URL, test as base } from './helpers.ts'
 
 const AUTH_CONTAINER = 'supabase_auth_durein-e2e'
 
@@ -227,6 +227,16 @@ test('이메일로 가입하면 인증을 마칠 때 한 번만 알린다', asyn
   await logInWithKakao(auth, { id: newKakaoId(), email })
   runSql(`update public.profiles set role = 'editor' where id = :'id';`, { id: notice.id })
   expect(sentCount() - before, '다시 로그인, 카카오 연결, 권한 변경 뒤').toBe(1)
+})
+
+test('인증하기 전에 관리자가 승인한 사람은 인증해도 알리지 않는다', async ({ webhook, auth }) => {
+  setWebhookUrl(webhook.url)
+  const before = sentCount()
+  const email = newEmail('approved')
+  await requestCode(auth, email)
+  makeEditor(email)
+  await confirmCode(auth, email)
+  expect(sentCount() - before).toBe(0)
 })
 
 test('카카오로 가입하면 한 번만 알린다', async ({ webhook, auth }) => {

@@ -5,7 +5,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform public.notify_webhook('signup', new.id);
+  if exists (select 1 from public.profiles where id = new.id and role = 'pending') then
+    perform public.notify_webhook('signup', new.id);
+  end if;
   return null;
 end;
 $$;

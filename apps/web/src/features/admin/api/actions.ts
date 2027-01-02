@@ -8,7 +8,7 @@ import type { SaveResult } from '@/shared/lib/use-row-saves'
 
 import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
 import { ROLE_UNCONFIRMED } from '../model/member-status'
-import { saveMemberStatus } from './save-member-status'
+import { CHANGED, DELETED, saveMemberStatus, UNDO_BLOCKED } from './save-member-status'
 
 const ROLES = Object.keys(ROLE_LABELS) as AppRole[]
 
@@ -22,22 +22,25 @@ export const setMemberStatus = createServerFn({ method: 'POST' })
     return saveMemberStatus(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
   })
 
+type RoleInput = { userId: string; feature: string; role: string; on: boolean; seenAt: string; undoing: boolean }
+
 const DB_REJECTED = '22023'
 
 export const setFeatureRole = createServerFn({ method: 'POST' })
-  .validator((input: { userId: string; seenName: string; feature: string; role: string; on: boolean }) => input)
-  .handler(async ({ data: { userId, seenName, feature, role, on } }): Promise<SaveResult> => {
+  .validator((input: RoleInput) => input)
+  .handler(async ({ data: { userId, feature, role, on, seenAt, undoing } }): Promise<SaveResult> => {
     const { supabase } = await requireAdmin()
     if (!FEATURES.some(({ id, roles }) => id === feature && Object.hasOwn(roles, role))) {
       return { ok: false, message: '없는 권한이에요.' }
     }
-    if (on) {
-      const { data } = await supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle()
-      if (!data) return { ok: false, message: '계정을 찾지 못해 저장하지 않았어요.' }
-      if (data.display_name !== seenName) {
-        return { ok: false, message: '그사이 이름이 바뀌어 저장하지 않았어요. 지금 이름을 확인해 주세요.' }
-      }
-    }
+    const { data: member, error: unread } = await supabase
+      .from('profiles')
+      .select('updated_at')
+      .eq('id', userId)
+      .maybeSingle()
+    if (unread) return { ok: false, message: '권한을 저장하지 못했어요.' }
+    if (!member) return DELETED
+    if (member.updated_at !== seenAt) return undoing ? UNDO_BLOCKED : CHANGED
     const { data: savedAt, error } = await supabase.rpc('admin_set_module_role', {
       p_user_id: userId,
       p_module: feature,

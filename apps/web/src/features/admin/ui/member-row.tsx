@@ -52,7 +52,7 @@ export function JoinRow({
   const focus = useRowFocus(saving)
   const [open, setOpen] = useState(false)
   const status = statusOf(member)
-  const roles = status === 'pending' ? [] : describeRoles(granted)
+  const roles = describeRoles(granted)
 
   return (
     <li
@@ -76,7 +76,7 @@ export function JoinRow({
         </div>
         {roles.length > 0 && (
           <p className="break-keep">
-            {status === 'rejected' ? '승인하면 돌아올 권한' : '권한'}: {roles.join(', ')}
+            {status === 'approved' ? '권한' : '승인하면 돌아올 권한'}: {roles.join(', ')}
           </p>
         )}
       </div>
@@ -85,7 +85,7 @@ export function JoinRow({
           member={member}
           section={section}
           seenAt={seenAt}
-          hasRoles={roles.length > 0}
+          granted={granted}
           disabled={disabled}
           rolesOpen={open}
           onToggleRoles={() => setOpen(!open)}
@@ -168,7 +168,7 @@ export function AccountRow({
                   member={member}
                   section="accounts"
                   seenAt={seenAt}
-                  hasRoles={roles.length > 0}
+                  granted={granted}
                   disabled={disabled}
                   onSave={onSave}
                 />

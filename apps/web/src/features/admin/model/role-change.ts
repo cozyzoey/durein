@@ -9,12 +9,19 @@ export function roleChange(member: Member, feature: Feature, role: string, on: b
   const title = `${memberLabel(member)} · ${feature.name} ${feature.roles[role]}`
   function change(next: boolean, done: string): Change {
     return {
-      key: `${feature.id}:${role}`,
+      key: 'role',
       voids: 'status',
       cell: '권한',
-      save: () =>
+      save: (undoing) =>
         setFeatureRole({
-          data: { userId: member.id, seenName: member.display_name, feature: feature.id, role, on: next },
+          data: {
+            userId: member.id,
+            feature: feature.id,
+            role,
+            on: next,
+            seenAt: undoing?.savedAt ?? member.updated_at,
+            undoing: !!undoing,
+          },
         }),
       done: `${title} ${done}`,
       unsure: ROLE_UNCONFIRMED,

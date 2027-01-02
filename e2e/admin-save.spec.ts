@@ -55,9 +55,13 @@ function memberRow(page: Page, email: string) {
   }
 }
 
-async function openMember(page: Page, email: string) {
+async function openMembers(page: Page) {
   await logInAs(page, { role: 'admin' })
   await page.goto('/settings/members?view=people')
+}
+
+async function openMember(page: Page, email: string) {
+  await openMembers(page)
   const member = memberRow(page, email)
   await waitForReact(member.accept)
   await expect(member.accept).toBeEnabled()
@@ -153,7 +157,7 @@ for (const { name, use } of SIZES) {
       await row.getByRole('button', { name: `${email} 되돌리기`, exact: true }).click()
       await expect(accept).toBeEnabled()
       expect([savedRole(email), savedFeatures(email)]).toEqual(['pending', []])
-      await undo(page, `${email} 계정을 승인 대기로 되돌렸어요. 준 권한도 뺐어요`)
+      await undo(page, `${email} 계정을 승인 대기로 되돌렸어요. 뺀 권한: 섬김표 편집자`)
       await expect(role('섬김표 편집자')).toHaveAttribute('aria-pressed', 'true')
       expect([savedRole(email), savedFeatures(email)]).toEqual(['editor', ['serving:editor']])
     })
@@ -335,6 +339,52 @@ test('그사이 다른 관리자가 권한을 바꿨으면 되돌리기가 덮�
   await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
   await expect(approved).toBeVisible()
   expect(savedRole(email)).toBe('admin')
+})
+
+test('그사이 다른 관리자가 역할을 다시 줬다 뺐으면 오래된 되돌리기로 관리자 역할이 살아나지 않는다', async ({
+  page,
+}) => {
+  const email = addPendingAccount()
+  const setRole = (role: string) =>
+    runSql(
+      `update public.profiles set role = :'role', updated_at = now()
+        where id = (select id from auth.users where email = :'email');`,
+      { email, role },
+    )
+  setRole('admin')
+  await openMembers(page)
+  const { row, role } = memberRow(page, email)
+  const more = row.getByRole('button', { expanded: false })
+  await waitForReact(more)
+  await more.click()
+  const admin = role('계정과 권한 관리자')
+  const remove = async () => {
+    await admin.click()
+    await expect(admin).toHaveAttribute('aria-pressed', 'false')
+    await expect(admin).toBeEnabled()
+  }
+  await remove()
+  for (const next of ['admin', 'editor', 'reader']) setRole(next)
+  await undo(page, `${email} · 계정과 권한 관리자 뺐어요`)
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
+  expect(savedFeatures(email)).not.toContain('accounts:admin')
+})
+
+test('같은 사람의 권한을 이어서 바꾸면 마지막 것만 되돌릴 수 있고, 되돌리기가 실패하지 않는다', async ({ page }) => {
+  const email = addPendingAccount()
+  const { accept, approved, role } = await openMember(page, email)
+  await accept.click()
+  await approved.click()
+  for (const name of ['섬김표 편집자', '봉사표 편집자']) {
+    await role(name).click()
+    await expect(role(name)).toHaveAttribute('aria-pressed', 'true')
+    await expect(role(name)).toBeEnabled()
+  }
+  const undoButton = page.locator('[data-sonner-toast]').getByRole('button', { name: '되돌리기', exact: true })
+  await expect(undoButton).toHaveCount(1)
+  await undoButton.click()
+  await expect(role('봉사표 편집자')).toHaveAttribute('aria-pressed', 'false')
+  expect(savedFeatures(email)).toEqual(['serving:editor'])
 })
 
 test('승인한 뒤 이름을 저장하면 권한 되돌리기가 사라지고, 저장에 실패하면 남아서 쓸 수 있다', async ({ page }) => {

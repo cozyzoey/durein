@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react'
 import { startTransition, useEffect, useRef, useState } from 'react'
 
+import { BASE_FEATURES, describeRoles } from '@/shared/config/features'
 import type { Change, SaveChange } from '@/shared/lib/use-row-saves'
 import { toFormData } from '@durein/platform/form-data'
-import type { AppRole } from '@durein/platform/viewer'
+import type { AppRole, Viewer } from '@durein/platform/viewer'
 import { Button } from '@durein/ui/button'
 import { cn } from '@durein/ui/lib/utils'
 
@@ -27,7 +28,7 @@ export function MemberStatus({
   member,
   section,
   seenAt,
-  hasRoles,
+  granted,
   disabled,
   rolesOpen,
   onToggleRoles,
@@ -36,7 +37,7 @@ export function MemberStatus({
   member: Member
   section: MemberSection
   seenAt: string
-  hasRoles: boolean
+  granted: Viewer['moduleRoles']
   disabled: boolean
   rolesOpen?: boolean
   onToggleRoles?: () => void
@@ -61,6 +62,7 @@ export function MemberStatus({
   function change(seen: AppRole, role: AppRole, done: string, lastSavedAt?: string): Change {
     return {
       key: 'status',
+      voids: 'role',
       cell: '계정',
       save: (undoing) =>
         setMemberStatus({
@@ -79,12 +81,12 @@ export function MemberStatus({
 
   async function choose(to: Status, lastSavedAt?: string) {
     const role = to === 'approved' ? 'reader' : to
-    const emptied = to === 'pending' && status === 'approved' && hasRoles
+    const emptied = to === 'pending' && status === 'approved' ? describeRoles(granted, BASE_FEATURES).join(', ') : ''
     block()
     setAskedAt(null)
     setPicked(to)
     await onSave({
-      ...change(member.role, role, `${STATUS_DONE[to]}${emptied ? '. 준 권한도 뺐어요' : ''}`, lastSavedAt),
+      ...change(member.role, role, `${STATUS_DONE[to]}${emptied && `. 뺀 권한: ${emptied}`}`, lastSavedAt),
       undo: change(role, member.role, STATUS_UNDONE[status]),
     })
     startTransition(() => setPicked(null))

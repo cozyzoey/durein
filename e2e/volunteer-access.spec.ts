@@ -181,11 +181,11 @@ for (const board of BOARDS) {
   })
 }
 
-type PoolRow = { id: string; role_id: string; position: number; name: string }
+type PoolRow = { id: string; role_id: string; position: number; valid_to: string | null; name: string }
 
 function pool(board: string) {
   return readJson<PoolRow>(
-    `select c.id, c.role_id, c.position, coalesce(c.label, p.name, n.name) as name
+    `select c.id, c.role_id, c.position, c.valid_to, coalesce(c.label, p.name, n.name) as name
       from public.duty_role_candidates c
       join public.duty_roles r on r.id = c.role_id
       left join public.people p on p.id = c.person_id
@@ -295,20 +295,20 @@ for (const board of BOARDS) {
     }
     expect(bodies.size).toBe(1)
 
-    const ids = JSON.stringify(pool(board.id).map(({ id }) => id))
-    const setEnd = (end: string) =>
+    const ends = pool(board.id).map(({ id, valid_to }) => ({ id, valid_to }))
+    const setEnds = (rows: typeof ends) =>
       runSql(
-        `update public.duty_role_candidates set valid_to = nullif(:'end', '')::date
-          where id in (select value::uuid from json_array_elements_text(:'ids'));`,
-        { ids, end },
+        `update public.duty_role_candidates c set valid_to = e.valid_to
+          from json_to_recordset(:'rows') as e (id uuid, valid_to date) where c.id = e.id;`,
+        { rows: JSON.stringify(rows) },
       )
     try {
-      setEnd('2000-01-01')
+      setEnds(ends.map(({ id }) => ({ id, valid_to: '2000-01-01' })))
       await become(page, 'anonymous')
       await open()
       await expect(info.getByText('등록된 담당자가 없어요.')).toBeVisible()
     } finally {
-      setEnd('')
+      setEnds(ends)
     }
   })
 }

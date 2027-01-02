@@ -326,30 +326,6 @@ $$;
 ALTER FUNCTION "public"."notify_feedback"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."notify_signup"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-declare
-  v_role public.app_role;
-begin
-  update public.profiles set email_verified_at = now()
-  where id = new.id and email_verified_at is null
-  returning role into v_role;
-  if v_role = 'pending' then
-    perform public.notify_webhook('signup', new.id);
-  end if;
-  return null;
-exception when others then
-  raise warning '가입 알림을 처리하지 못했어요 (%)', sqlstate;
-  return null;
-end;
-$$;
-
-
-ALTER FUNCTION "public"."notify_signup"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1246,8 +1222,7 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "role" "public"."app_role" DEFAULT 'pending'::"public"."app_role" NOT NULL,
     "person_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "email_verified_at" timestamp with time zone
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
 
@@ -1255,10 +1230,6 @@ ALTER TABLE "public"."profiles" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."profiles" IS '[공용] 로그인 계정과 권한. people과 연결된다';
-
-
-
-COMMENT ON COLUMN "public"."profiles"."email_verified_at" IS '메일의 코드나 링크로 처음 인증한 시각';
 
 
 
@@ -2435,10 +2406,6 @@ GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
 
 
 REVOKE ALL ON FUNCTION "public"."notify_feedback"() FROM PUBLIC;
-
-
-
-REVOKE ALL ON FUNCTION "public"."notify_signup"() FROM PUBLIC;
 
 
 

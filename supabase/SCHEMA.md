@@ -408,7 +408,6 @@
 | person_id | uuid |  | people |
 | created_at | timestamp with time zone | 필수 |  |
 | updated_at | timestamp with time zone | 필수 |  |
-| email_verified_at | timestamp with time zone |  |  |
 
 권한 규칙: profiles self or admin (select), profiles self update (update)
 

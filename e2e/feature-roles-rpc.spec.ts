@@ -395,7 +395,7 @@ test('profiles.role만 바꾸는 이전 방식도 기능별 역할로 저장된�
   for (const [role, features] of [
     ['editor', EDITOR],
     ['admin', ALL],
-    ['rejected', ALL],
+    ['rejected', []],
     ['admin', ALL],
     ['editor', EDITOR],
     ['pending', []],
@@ -413,10 +413,10 @@ test('profiles.role만 바꾸는 이전 방식도 기능별 역할로 저장된�
 
 test('이전 방식으로 바꿨다가 되돌리면 일부만 받은 기능이 그대로 돌아온다', () => {
   for (const [features, mine, others] of [
-    [['serving'], 'editor', ['admin', 'reader']],
-    [['people', 'bulletin'], 'editor', ['admin', 'reader']],
-    [['accounts'], 'admin', ['editor', 'reader']],
-    [['accounts', 'volunteer'], 'admin', ['editor', 'reader']],
+    [['serving'], 'editor', ['admin', 'reader', 'rejected']],
+    [['people', 'bulletin'], 'editor', ['admin', 'reader', 'rejected']],
+    [['accounts'], 'admin', ['editor', 'reader', 'rejected']],
+    [['accounts', 'volunteer'], 'admin', ['editor', 'reader', 'rejected']],
   ] as [Feature[], Role, Role[]][]) {
     for (const other of others) {
       const user = addUser(mine)
@@ -432,51 +432,23 @@ test('이전 방식으로 바꿨다가 되돌리면 일부만 받은 기능이 �
   }
 })
 
-test('이전 앱에서 한 승인을 취소하면 그 승인으로 받은 역할이 남지 않고, 거절하면 받은 역할이 남는다', async ({
-  page,
-}) => {
+test('이전 앱에서 승인을 취소하거나 거절한 계정은 다시 승인해도 기본 기능의 역할이 없다', async ({ page }) => {
   const { token } = await addAdmin(page)
-  const approve = async (user: string, from: Role) => {
-    expect((await setStatus(token, user, from, 'approved')).code).toBe('ok')
-    return rolesOf(user)
-  }
-  for (const [from, features] of [
-    ['pending', []],
-    ['rejected', []],
-    ['rejected', ['serving']],
-  ] as [Role, Feature[]][]) {
+  for (const from of ['pending', 'rejected'] as const) {
     for (const to of ['admin', 'editor', 'reader'] as const) {
-      const user = addUser(from, rolesFor(features))
-      setRole(user, to)
-      setRole(user, from)
-      expect(await approve(user, from), `${from} ${features} → ${to} → ${from}`).toEqual(
-        to === 'reader' ? [] : rolesFor(features),
-      )
+      for (const added of [null, 'sample:writer', 'people:editor']) {
+        const user = addUser(from)
+        setRole(user, to)
+        if (added) expect(await setModuleRole(token, user, added, true)).toBe('ok')
+        setRole(user, from)
+        expect((await setStatus(token, user, from, 'approved')).code).toBe('ok')
+        expect([summaryOf(user), rolesOf(user)], `${from} → ${to}, ${added} → ${from} → 승인`).toEqual([
+          'reader',
+          added === 'sample:writer' ? [added] : [],
+        ])
+      }
     }
   }
-  for (const rejectAgain of [
-    (user: string) => setRole(user, 'rejected'),
-    (user: string) => setStatus(token, user, 'approved', 'rejected'),
-  ]) {
-    const user = addUser('admin')
-    setRole(user, 'rejected')
-    setRole(user, 'reader')
-    await rejectAgain(user)
-    expect(await approve(user, 'rejected'), '교인으로 다시 승인했던 예전 관리자').toEqual([])
-  }
-  const editor = addUser('pending')
-  setRole(editor, 'editor')
-  setRole(editor, 'rejected')
-  expect(await approve(editor, 'rejected'), '승인받아 쓰다가 거절된 편집자').toEqual(rolesFor(EDITOR))
-  expect(await setModuleRole(token, editor, 'people:editor', false)).toBe('ok')
-  setRole(editor, 'rejected')
-  expect(await approve(editor, 'rejected'), '다시 승인한 뒤 바꾼 역할').toEqual(
-    rolesFor(['serving', 'volunteer', 'bulletin']),
-  )
-  setRole(editor, 'rejected')
-  setRole(editor, 'admin')
-  expect((await setStatus(token, editor, 'approved', 'rejected')).code).toBe('ok')
-  expect(await approve(editor, 'rejected'), '새 함수의 거절은 직전 역할을 모두 남긴다').toEqual(rolesFor(ALL))
 })
 
 test('새 함수로 거절했다가 승인하면 역할이 모두 돌아오고, 새 메뉴의 역할은 어느 방식으로도 남는다', async ({

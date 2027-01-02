@@ -436,7 +436,9 @@ test('관리자로 올릴지 묻는 동안 권한이 바뀌면 묻기를 멈추�
   await memberRow(page, other).approve.click()
   await expect(memberRow(page, other).status).toHaveText('권한 저장됨')
   await expect(promote).toHaveCount(0)
-  await expect(memberRow(page, email).accept).toBeVisible()
+  for (const button of [memberRow(page, email).accept, memberRow(page, email).approve])
+    await expect(button).toBeVisible()
+  await expect(memberRow(page, email).row.getByRole('button', { name: /관리자로 승인$/ })).toBeVisible()
   expect(savedRole(email)).toBe('pending')
 })
 

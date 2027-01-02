@@ -361,13 +361,26 @@ for (const width of [195, 390, 1440]) {
       `update public.profiles set person_id = null where id = (select id from auth.users where email = :'email');`,
       { email: unlinkedName },
     )
+    const longNames = [
+      '이름검토'.repeat(8),
+      '긴 이름 검토'.repeat(5),
+      'LongName'.repeat(5),
+      '가나다 라마바 사아자',
+    ].map((name) => {
+      const email = addWaiting()
+      runSql(
+        `update public.profiles set display_name = :'name' where id = (select id from auth.users where email = :'email');`,
+        { email, name },
+      )
+      return email
+    })
     const approved = addWaiting(addPerson())
     setRole(approved, 'editor')
     const turnedDown = addWaiting()
     setRole(turnedDown, 'rejected')
     await openMembers(page, linked)
     const height = (email: string) => memberRow(page, email).row.evaluate((row) => row.getBoundingClientRect().height)
-    for (const email of [linked, unlinked, unlinkedName]) {
+    for (const email of [linked, unlinked, unlinkedName, ...longNames]) {
       const { accept, reject, rejected, role, row } = memberRow(page, email)
       const before = await height(email)
       await reject.press('Enter')

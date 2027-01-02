@@ -226,7 +226,7 @@ export function MemberRole({
           )}
         </div>
         {backToWaiting}
-        {!backToWaiting && section !== 'accounts' && (
+        {!backToWaiting && !(section === 'accounts' && member.role === 'rejected') && (
           <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
             {approveButton('editor', '편집자로 승인')}
             {approveButton('admin', '관리자로 승인')}

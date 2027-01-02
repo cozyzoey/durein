@@ -5,9 +5,13 @@ import type { SaveChange } from '@/shared/lib/use-row-saves'
 import { toFormData } from '@durein/platform/form-data'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
+import { cn } from '@durein/ui/lib/utils'
 
 import { setMemberPerson } from '../api/actions'
 import type { Member } from '../model/member'
+
+const NAME =
+  '-ml-2 h-auto min-h-11 max-w-full justify-start px-2 py-1 text-left text-lg font-semibold break-words whitespace-normal has-[>svg]:px-2'
 
 export function MemberName({
   member: { id, email, display_name: name, role },
@@ -50,9 +54,12 @@ export function MemberName({
 
   if (role === 'rejected') {
     return (
-      <p className="flex min-h-11 items-center py-1 pr-10 text-lg font-semibold break-words">
-        <span className="min-w-0">{name || '이름 없음'}</span>
-      </p>
+      <Button asChild variant="ghost" className={cn(NAME, 'pointer-events-none')}>
+        <p>
+          <span className="min-w-0">{name || '이름 없음'}</span>
+          <Pencil className="invisible" aria-hidden />
+        </p>
+      </Button>
     )
   }
 
@@ -62,7 +69,7 @@ export function MemberName({
         ref={nameButton}
         type="button"
         variant="ghost"
-        className="-ml-2 h-auto min-h-11 max-w-full justify-start px-2 py-1 text-left text-lg font-semibold break-words whitespace-normal has-[>svg]:px-2"
+        className={NAME}
         aria-label={`${name} 이름 바꾸기`}
         disabled={disabled}
         onClick={() => setOpen(true)}

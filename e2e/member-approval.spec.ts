@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import {
+  errorToast,
   expect,
   expectEasyToTap,
   logIn,
@@ -218,6 +219,21 @@ test('키보드로 승인하거나 거절한 줄에서 알림 없이도 승인 �
     await expect.poll(() => member.row.evaluate((row) => row.contains(document.activeElement))).toBe(true)
     expect(saved(email).role).toBe('pending')
   }
+})
+
+test('그사이 다른 관리자가 다시 거절했으면 그 줄의 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
+  const email = addWaiting()
+  const { row, reject, rejected } = await openMembers(page, email)
+  const back = row.getByRole('button', { name: /승인 대기로 되돌리기$/ })
+  await reject.click()
+  await expect(rejected).toBeVisible()
+  for (const role of ['reader', 'rejected'] as const) setRole(email, role)
+  await back.click()
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
+  expect(saved(email).role).toBe('rejected')
+  await back.click()
+  await expect(reject).toBeEnabled()
+  expect(saved(email).role).toBe('pending')
 })
 
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {

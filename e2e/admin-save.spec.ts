@@ -401,6 +401,9 @@ test('승인한 뒤 이름을 저장하면 권한 되돌리기가 사라지고, 
   await expect(status).toHaveText('이름 저장됨')
   await expect(undoButton).toHaveCount(0)
   expect(savedRole(email)).toBe('editor')
+  await row.getByRole('button', { name: /승인 대기로 되돌리기$/ }).click()
+  await expect(row.getByRole('button', { name: /거절$/ })).toBeEnabled()
+  await expect.poll(() => savedRole(email)).toBe('pending')
 })
 
 test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권한을 보여 준다', async ({ page }) => {

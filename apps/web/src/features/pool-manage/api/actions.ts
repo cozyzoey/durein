@@ -7,10 +7,16 @@ import type { SaveResult } from '@/shared/lib/use-row-saves'
 import { requireEditor } from '@durein/platform/viewer.server'
 import { addDays, seoulToday } from '@durein/platform/dates'
 import { formData as asFormData } from '@durein/platform/form-data'
-import { createPublicClient } from '@durein/platform/supabase/server'
+import { createClient, createPublicClient } from '@durein/platform/supabase/server'
 
 import { candidateName, reorderIds } from '../model/candidates'
 import { listActiveCandidates } from './load-pools.server'
+
+async function requireRoleEditor(roleId: string) {
+  const { data } = await createClient().from('duty_roles').select('board_id').eq('id', roleId).maybeSingle()
+  if (!data) throw new Error('없는 역할이에요.')
+  return requireEditor(data.board_id as BoardId)
+}
 
 const CANDIDATE_COLUMNS = 'id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to'
 
@@ -39,11 +45,11 @@ export const loadPublicPools = createServerFn({ method: 'GET' })
 export const addCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)
   .handler(async ({ data: formData }): Promise<SaveResult> => {
-    const { supabase } = await requireEditor()
     const roleId = String(formData.get('role_id') ?? '')
     const kind = String(formData.get('kind') ?? '')
     const value = String(formData.get('value') ?? '').trim()
     if (!roleId || !value) return { ok: false, message: '후보를 골라 주세요.' }
+    const { supabase } = await requireRoleEditor(roleId)
     let ref: { person_id?: string; unit_id?: string; label?: string }
     let name = value
     if (kind === 'person') {
@@ -89,16 +95,16 @@ export const addCandidate = createServerFn({ method: 'POST' })
 export const endCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)
   .handler(async ({ data: formData }): Promise<SaveResult> => {
-    const { supabase } = await requireEditor()
     const id = String(formData.get('id') ?? '')
     const today = seoulToday()
-    const { data: row, error: readError } = await supabase
+    const { data: row, error: readError } = await createClient()
       .from('duty_role_candidates')
       .select(`${CANDIDATE_COLUMNS}, candidate_absences(id)`)
       .eq('id', id)
       .maybeSingle()
     if (readError) return { ok: false, message: '빼지 못했어요.' }
     if (!row || (row.valid_to && row.valid_to < today)) return { ok: false, message: '이미 빠져 있어요.' }
+    const { supabase } = await requireRoleEditor(row.role_id)
     const candidates = supabase.from('duty_role_candidates')
     const { error } =
       row.valid_from >= today && row.candidate_absences.length === 0
@@ -112,10 +118,10 @@ export const endCandidate = createServerFn({ method: 'POST' })
 export const restoreCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)
   .handler(async ({ data: formData }): Promise<SaveResult> => {
-    const { supabase } = await requireEditor()
     const { id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to } = JSON.parse(
       String(formData.get('row')),
     )
+    const { supabase } = await requireRoleEditor(role_id)
     const { error } = await supabase
       .from('duty_role_candidates')
       .upsert({ id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to })
@@ -128,7 +134,7 @@ export const reorderCandidates = createServerFn({ method: 'POST' })
     ids: Array.isArray(input.ids) ? input.ids.map(String) : [],
   }))
   .handler(async ({ data: { roleId, ids } }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireRoleEditor(roleId)
     const { data } = await supabase
       .from('duty_role_candidates')
       .select('id')

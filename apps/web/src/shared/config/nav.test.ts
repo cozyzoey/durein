@@ -13,10 +13,20 @@ describe('visibleNavItems', () => {
     ['승인 대기', { ...ANONYMOUS, userId: 'pending', role: 'pending' as const }, ['섬김표', '봉사표', '전체']],
     ['교인', { ...ANONYMOUS, userId: 'reader', role: 'reader' as const }, ['섬김표', '봉사표', '전체']],
     ['거절됨', { ...ANONYMOUS, userId: 'rejected', role: 'rejected' as const }, ['섬김표', '봉사표', '전체']],
-    ['편집자', { ...ANONYMOUS, isEditor: true }, ['섬김표', '봉사표', '전체']],
+    ['섬김표 편집자', { ...ANONYMOUS, moduleRoles: { serving: ['editor'] } }, ['섬김표', '봉사표', '전체']],
+    [
+      '사람·팀 편집자',
+      { ...ANONYMOUS, moduleRoles: { people: ['editor'] } },
+      ['섬김표', '봉사표', '전체', '사람·팀'],
+    ],
+    [
+      '계정과 권한만 맡은 관리자',
+      { ...ANONYMOUS, isAdmin: true },
+      ['주보', '섬김표', '봉사표', '전체', '계정과 권한', '받은 의견'],
+    ],
     [
       '관리자',
-      { ...ANONYMOUS, isEditor: true, isAdmin: true },
+      { ...ANONYMOUS, isAdmin: true, moduleRoles: { people: ['editor'] } },
       ['주보', '섬김표', '봉사표', '전체', '사람·팀', '계정과 권한', '받은 의견'],
     ],
   ])('%s', (_, viewer, labels) => {

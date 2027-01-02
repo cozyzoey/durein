@@ -40,12 +40,12 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
           두레인
         </AppLink>
         <nav className="flex flex-col items-center gap-1.5 lg:items-stretch lg:gap-1" aria-label="메뉴">
-          <NavLinks items={[...desktop.filter((item) => !item.minRole), ...moduleItems(viewer)]} />
-          {desktop.some((item) => item.minRole) && (
+          <NavLinks items={[...desktop.filter((item) => !item.need), ...moduleItems(viewer)]} />
+          {desktop.some((item) => item.need) && (
             <>
               <h2 className="text-muted-foreground mt-4 hidden px-3.5 pb-1 text-base font-bold lg:block">관리</h2>
               <hr className="my-2 w-10 lg:hidden" />
-              <NavLinks items={desktop.filter((item) => item.minRole)} />
+              <NavLinks items={desktop.filter((item) => item.need)} />
             </>
           )}
         </nav>

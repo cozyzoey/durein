@@ -4,6 +4,7 @@ import { useRef } from 'react'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
+import { canEdit } from '@durein/platform/viewer'
 import { useViewer } from '@durein/platform/use-viewer'
 import { PUBLIC_CACHE } from '@durein/platform/cache'
 import { createPublicClient } from '@durein/platform/supabase/server'
@@ -34,6 +35,7 @@ export const Route = createFileRoute('/_app/roster/$board/')({
 function RosterPage() {
   const data = Route.useLoaderData()
   const { viewer } = useViewer()
+  const editor = canEdit(viewer, data.boardId)
   const scroller = useRef<HTMLDivElement>(null)
   const startDate = useLocation({ select: ({ state }) => state.rosterDate })
 
@@ -52,11 +54,11 @@ function RosterPage() {
         title={BOARD_LABELS[data.boardId]}
         actions={
           <>
-            <div className={cn('contents', viewer.isEditor && 'max-lg:hidden')}>
+            <div className={cn('contents', editor && 'max-lg:hidden')}>
               <RosterInfoDialog board={data.boardId} trigger={<RosterInfoButton />} />
               <HistorySheet board={data.boardId} trigger={<HistoryButton />} />
             </div>
-            {viewer.isEditor && (
+            {editor && (
               <>
                 <ModeToggle editing={false} href={`/roster/${data.boardId}/edit`} getState={getState} />
                 <MoreMenu board={data.boardId} />

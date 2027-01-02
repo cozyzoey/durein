@@ -10,14 +10,14 @@ import {
 } from 'lucide-react'
 
 import { canSeeUnreleased } from '@durein/platform/release'
-import type { Viewer } from '@durein/platform/viewer'
+import { canEdit, type Viewer } from '@durein/platform/viewer'
 
 export type NavItem = {
   href: string
   label: string
   icon: LucideIcon
   match: RegExp
-  minRole?: 'editor' | 'admin'
+  need?: 'people' | 'accounts'
   only?: 'mobile' | 'desktop'
   unreleased?: true
 }
@@ -32,13 +32,13 @@ export const NAV_ITEMS: NavItem[] = [
     match: /^\/roster\/volunteer(\/|$)/,
   },
   { href: '/more', label: '전체', icon: LayoutGrid, match: /^\/more$/, only: 'mobile' },
-  { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, minRole: 'admin', only: 'desktop' },
+  { href: '/people', label: '사람·팀', icon: Users, match: /^\/people(\/|$)/, need: 'people', only: 'desktop' },
   {
     href: '/settings/members',
     label: '계정과 권한',
     icon: ShieldCheck,
     match: /^\/settings\/members$/,
-    minRole: 'admin',
+    need: 'accounts',
     only: 'desktop',
   },
   {
@@ -46,7 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: '받은 의견',
     icon: MessagesSquare,
     match: /^\/settings\/feedback$/,
-    minRole: 'admin',
+    need: 'accounts',
     only: 'desktop',
   },
 ]
@@ -55,7 +55,7 @@ export function visibleNavItems(viewer: Viewer, isDev?: boolean) {
   return NAV_ITEMS.filter(
     (item) =>
       (!item.unreleased || canSeeUnreleased(viewer, isDev)) &&
-      (!item.minRole || (item.minRole === 'editor' ? viewer.isEditor : viewer.isAdmin)),
+      (!item.need || (item.need === 'people' ? canEdit(viewer, 'people') : viewer.isAdmin)),
   )
 }
 

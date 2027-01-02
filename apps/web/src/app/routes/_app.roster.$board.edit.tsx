@@ -32,7 +32,7 @@ function parseEditSearch(search: Record<string, unknown>): EditSearch {
 const loadEditableBoard = createServerFn()
   .validator((input: { board: BoardId; panel?: RosterPanel }) => input)
   .handler(async ({ data: { board, panel } }) => {
-    const { supabase } = await guardPage(`/roster/${board}/edit`, 'editor')
+    const { supabase } = await guardPage(`/roster/${board}/edit`, board)
     const today = seoulToday()
     const [data, notice, panelData] = await Promise.all([
       loadBoard(supabase, board, today, 'edit'),

@@ -8,7 +8,7 @@ import { pageHead } from '@durein/platform/head'
 import { guardPage } from '@durein/platform/viewer.server'
 
 const loadUnits = createServerFn().handler(async () => {
-  const { supabase } = await guardPage('/people/units', 'editor')
+  const { supabase } = await guardPage('/people/units', 'people')
   return readUnits(supabase, seoulToday())
 })
 

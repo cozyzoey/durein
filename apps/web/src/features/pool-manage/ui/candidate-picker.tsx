@@ -1,5 +1,7 @@
 import { useState, useTransition } from 'react'
 
+import { useViewer } from '@durein/platform/use-viewer'
+import { canEdit } from '@durein/platform/viewer'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { cn } from '@durein/ui/lib/utils'
 import { AppLink } from '@durein/ui/app-link'
@@ -10,6 +12,7 @@ import { addCandidate } from '../api/actions'
 export type CandidateOption = PickerOption & { kind: 'person' | 'unit'; id: string }
 
 export function CandidatePicker({ roleId, options }: { roleId: string; options: CandidateOption[] }) {
+  const { viewer } = useViewer()
   const run = useFormAction(addCandidate)
   const [pending, start] = useTransition()
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
@@ -33,9 +36,11 @@ export function CandidatePicker({ roleId, options }: { roleId: string; options: 
         onPick={(option) => submit(option.kind, option.id, option.name)}
         onPickText={(text) => submit('label', text, text)}
         emptyHint={
-          <AppLink href="/people" className="underline underline-offset-4">
-            사람·팀에서 먼저 등록
-          </AppLink>
+          canEdit(viewer, 'people') && (
+            <AppLink href="/people" className="underline underline-offset-4">
+              사람·팀에서 먼저 등록
+            </AppLink>
+          )
         }
       />
       {result?.message && (

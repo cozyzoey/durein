@@ -62,11 +62,12 @@ function memberRow(page: Page, email: string) {
   const row = page.getByRole('main').getByRole('listitem').filter({ hasText: email })
   return {
     row,
-    accept: row.getByRole('button', { name: /^(?!.*로 승인).* 승인$/ }),
+    accept: row.getByRole('button', { name: /승인$/ }),
     reject: row.getByRole('button', { name: /거절$/ }),
     confirmReject: row.getByRole('button', { name: '거절하기', exact: true }),
     rejected: row.getByText('거절됨', { exact: true }),
-    role: (name: string) => row.getByRole('radio', { name, exact: true }),
+    approved: row.getByRole('button', { name: /권한 주기$/ }),
+    back: row.getByRole('button', { name: /되돌리기$/ }),
   }
 }
 
@@ -77,7 +78,7 @@ function section(page: Page, name: string) {
 async function openMembers(page: Page, email: string) {
   await page.context().clearCookies()
   await logInAs(page, { role: 'admin' })
-  await page.goto('/settings/members')
+  await page.goto('/settings/members?view=people')
   const member = memberRow(page, email)
   await waitForReact(member.row.getByRole('button').first())
   await expect(member.row.getByRole('button').first()).toBeEnabled()
@@ -109,7 +110,7 @@ for (const { name, use } of SIZES) {
 
     test('승인 대기에서 한 번 눌러 교인으로 승인하거나 거절하고 되돌린다', async ({ page }) => {
       const email = addWaiting()
-      const { accept, reject, rejected, role } = await openMembers(page, email)
+      const { accept, reject, rejected, approved } = await openMembers(page, email)
       const title = section(page, '승인 대기').getByRole('heading')
       const before = Number((await title.innerText()).match(/승인 대기 (\d+)명/)![1])
       await expectEasyToTap(accept)
@@ -118,9 +119,9 @@ for (const { name, use } of SIZES) {
       expect(right.x - left.x - left.width, '승인과 거절 사이').toBeGreaterThanOrEqual(16)
 
       await accept.click()
-      await expect(role('교인')).toBeChecked()
+      await expect(approved).toBeVisible()
       expect(saved(email).role).toBe('reader')
-      await undo(page, `${email} 계정을 교인으로 바꿨어요`)
+      await undo(page, `${email} 계정을 승인했어요`)
       await expect(accept).toBeEnabled()
       expect(saved(email).role).toBe('pending')
 
@@ -135,7 +136,7 @@ for (const { name, use } of SIZES) {
 
     test('거절한 계정은 거절됨에 모이고 거기서 다시 승인한다', async ({ page }) => {
       const email = addWaiting()
-      const { row, accept, reject, rejected, role } = await openMembers(page, email)
+      const { row, accept, reject, rejected, approved } = await openMembers(page, email)
       await reject.click()
       await expect(rejected).toBeVisible()
       await page.reload()
@@ -144,7 +145,7 @@ for (const { name, use } of SIZES) {
       await expect(row.getByRole('textbox')).toHaveCount(0)
       await waitForReact(accept)
       await accept.click()
-      await expect(role('교인')).toBeChecked()
+      await expect(approved).toBeVisible()
       expect(saved(email).role).toBe('reader')
     })
 
@@ -159,7 +160,7 @@ for (const { name, use } of SIZES) {
         const box = (await member[action].boundingBox())!
         const point = [box.x + box.width / 2, box.y + box.height / 2] as const
         await page.mouse.dblclick(...point)
-        await expect(member.row.getByRole('status')).toHaveText('권한 저장됨')
+        await expect(member.row.getByRole('status')).toHaveText('계정 저장됨')
         await page.mouse.click(...point)
         await page.waitForTimeout(700)
         expect(emails.map((email) => saved(email).role)).toEqual(['pending', role])
@@ -169,7 +170,9 @@ for (const { name, use } of SIZES) {
     test('이미 승인한 계정은 한 번 더 물은 뒤에 거절한다', async ({ page }) => {
       const email = addWaiting()
       setRole(email, 'editor')
-      const { row, reject, confirmReject, rejected, role } = await openMembers(page, email)
+      const member = await openMembers(page, email)
+      const { row, reject, confirmReject, accept } = member
+      await row.getByRole('button', { expanded: false }).click()
       await reject.dblclick()
       await expect(confirmReject).toBeVisible()
       expect(saved(email).role).toBe('editor')
@@ -181,10 +184,10 @@ for (const { name, use } of SIZES) {
       await expect(reject).toBeFocused()
       await reject.click()
       await confirmReject.click()
-      await expect(rejected).toBeVisible()
+      await expect(accept).toBeEnabled()
       expect(saved(email).role).toBe('rejected')
       await undo(page, `${email} 계정을 거절했어요`)
-      await expect(role('편집자')).toBeChecked()
+      await expect(reject).toBeEnabled()
       expect(saved(email).role).toBe('editor')
     })
   })
@@ -204,17 +207,17 @@ test('키보드로 거절하면 초점이 그 줄에 남고 한 번 더 눌러�
 test('키보드로 승인하거나 거절한 줄에서 알림 없이도 승인 대기로 되돌린다', async ({ page }) => {
   const email = addWaiting()
   const member = await openMembers(page, email)
-  const back = member.row.getByRole('button', { name: `${email} 승인 대기로 되돌리기`, exact: true })
-  for (const [action, role, stops] of [
-    ['accept', 'reader', 2],
-    ['reject', 'rejected', 1],
+  const { back } = member
+  for (const [action, role, next] of [
+    ['accept', 'reader', member.approved],
+    ['reject', 'rejected', member.rejected],
   ] as const) {
     await member[action].focus()
     await page.keyboard.press('Enter')
     await expect(back).toBeEnabled()
     expect(saved(email).role).toBe(role)
-    await expect(member.row.locator('[data-state=on]')).toBeFocused()
-    for (let stop = 0; stop < stops; stop++) await page.keyboard.press('Tab')
+    await expect(next).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(back).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(member.reject).toBeEnabled()
@@ -226,13 +229,12 @@ test('키보드로 승인하거나 거절한 줄에서 알림 없이도 승인 �
 test('다른 관리자가 다시 거절한 뒤 다른 계정을 저장해도 그 줄의 되돌리기가 덮어쓰지 않는다', async ({ page }) => {
   const other = addWaiting()
   const email = addWaiting()
-  const { row, reject, rejected } = await openMembers(page, email)
-  const back = row.getByRole('button', { name: /승인 대기로 되돌리기$/ })
+  const { back, reject, rejected } = await openMembers(page, email)
   await reject.click()
   await expect(rejected).toBeVisible()
   for (const role of ['reader', 'rejected'] as const) setRole(email, role)
   await memberRow(page, other).accept.click()
-  await expect(memberRow(page, other).role('교인')).toBeChecked()
+  await expect(memberRow(page, other).approved).toBeVisible()
   await back.click()
   await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
   expect(saved(email).role).toBe('rejected')
@@ -244,13 +246,13 @@ test('다른 관리자가 다시 거절한 뒤 다른 계정을 저장해도 그
 test('다른 관리자가 승인했다 다시 거절한 계정은 오래된 화면에서 승인되지 않는다', async ({ page }) => {
   const email = addWaiting()
   setRole(email, 'rejected')
-  const { accept, role } = await openMembers(page, email)
+  const { accept, approved } = await openMembers(page, email)
   for (const next of ['reader', 'rejected'] as const) setRole(email, next)
   await accept.click()
   await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 저장하지 않았어요')
   expect(saved(email).role).toBe('rejected')
   await accept.click()
-  await expect(role('교인')).toBeChecked()
+  await expect(approved).toBeVisible()
   expect(saved(email).role).toBe('reader')
 })
 
@@ -284,10 +286,10 @@ for (const action of ['거절', '이름 저장'] as const) {
     const person = addPerson()
     const other = addWaiting()
     const email = addWaiting()
-    const { row, accept, reject, role } = await openMembers(page, email)
+    const { row, accept, reject, approved, back } = await openMembers(page, email)
     if (action === '이름 저장') {
       await accept.click()
-      await expect(role('교인')).toBeChecked()
+      await expect(approved).toBeVisible()
       await row.getByRole('textbox').fill(person)
     }
     const last = action === '거절' ? 'rejected' : 'reader'
@@ -302,10 +304,10 @@ for (const action of ['거절', '이름 저장'] as const) {
       { times: 1 },
     )
     await (action === '거절' ? reject : row.getByRole('button', { name: person })).click()
-    await expect(row.getByRole('status')).toHaveText(action === '거절' ? '권한 저장됨' : '이름 저장됨')
+    await expect(row.getByRole('status')).toHaveText(action === '거절' ? '계정 저장됨' : '이름 저장됨')
     await memberRow(page, other).accept.click()
-    await expect(memberRow(page, other).role('교인')).toBeChecked()
-    await row.getByRole('button', { name: /승인 대기로 되돌리기$/ }).click()
+    await expect(memberRow(page, other).approved).toBeVisible()
+    await back.click()
     await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
     expect(saved(email).role).toBe(last)
   })
@@ -328,11 +330,13 @@ test('목록을 연 뒤 본인이 이름을 바꾼 계정은 이전 이름을 �
 
 test('처리하는 사이 가입한 사람이 있어도 줄이 밀리지 않고, 묻는 사이 이름이 바뀌면 묻기를 멈춘다', async ({ page }) => {
   const email = addWaiting()
+  setRole(email, 'reader')
   const other = addWaiting()
   const { row } = await openMembers(page, other)
   const asked = memberRow(page, email).row
-  await asked.getByRole('button', { name: /관리자로 승인$/ }).click()
-  const promote = asked.getByRole('button', { name: '관리자로 올리기', exact: true })
+  await asked.getByRole('button', { expanded: false }).click()
+  await asked.getByRole('button', { name: /계정과 권한 관리자$/ }).click()
+  const promote = asked.getByRole('button', { name: '관리자로 추가', exact: true })
   await expect(promote).toBeVisible()
   const top = () => row.evaluate((element) => element.getBoundingClientRect().top + scrollY)
   const before = await top()
@@ -346,9 +350,9 @@ test('처리하는 사이 가입한 사람이 있어도 줄이 밀리지 않고,
   await expect(memberRow(page, other).rejected).toBeVisible()
   await expect(memberRow(page, late).row).toBeVisible()
   expect(await top()).toBe(before)
-  await expect(asked.getByText('바뀐 이름')).toBeVisible()
+  await expect(asked.getByText('바뀐 이름').first()).toBeVisible()
   await expect(promote).toHaveCount(0)
-  expect(saved(email).role).toBe('pending')
+  expect(saved(email).role).toBe('reader')
 })
 
 for (const width of [195, 390, 1440]) {
@@ -367,9 +371,9 @@ for (const width of [195, 390, 1440]) {
         .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top + scrollY))
     const before = await tops()
     for (const [index, email] of emails.slice(0, 4).entries()) {
-      const { accept, reject, rejected, role } = memberRow(page, email)
+      const { accept, reject, rejected, approved } = memberRow(page, email)
       await (index % 2 ? accept : reject).press('Enter')
-      await expect(index % 2 ? role('교인') : rejected).toBeVisible()
+      await expect(index % 2 ? approved : rejected).toBeVisible()
       expect(await tops()).toEqual(before)
     }
   })
@@ -398,37 +402,27 @@ for (const width of [195, 390, 1440]) {
       )
       return email
     })
-    const approved = addWaiting(addPerson())
-    setRole(approved, 'editor')
     const turnedDown = addWaiting()
     setRole(turnedDown, 'rejected')
     await openMembers(page, linked)
     const height = (email: string) => memberRow(page, email).row.evaluate((row) => row.getBoundingClientRect().height)
     for (const email of [linked, unlinked, unlinkedName, ...longNames]) {
-      const { accept, reject, rejected, role, row } = memberRow(page, email)
+      const { accept, reject, rejected, approved, back } = memberRow(page, email)
       const before = await height(email)
       await reject.press('Enter')
       await expect(rejected).toBeVisible()
       expect(await height(email), '거절').toBe(before)
-      const back = row.getByRole('button', { name: /승인 대기로 되돌리기$/ })
       await expect(back).toBeEnabled()
       await back.press('Enter')
       await expect(reject).toBeEnabled()
       await accept.press('Enter')
-      await expect(role('교인')).toBeChecked()
+      await expect(approved).toBeVisible()
       expect(await height(email), '승인').toBe(before)
     }
-    const editor = memberRow(page, approved)
-    const before = await height(approved)
-    await editor.reject.press('Enter')
-    expect(await height(approved), '거절 묻기').toBe(before)
-    await editor.confirmReject.press('Enter')
-    await expect(editor.rejected).toBeVisible()
-    expect(await height(approved), '승인한 계정 거절').toBe(before)
     const again = memberRow(page, turnedDown)
     const rejectedHeight = await height(turnedDown)
     await again.accept.press('Enter')
-    await expect(again.role('교인')).toBeChecked()
+    await expect(again.approved).toBeVisible()
     expect(await height(turnedDown), '거절한 계정 승인').toBe(rejectedHeight)
   })
 }

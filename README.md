@@ -27,7 +27,7 @@ pnpm dev
 | pnpm                    | `npm install -g pnpm`                                                                   |
 | Docker(윈도우, 인텔 맥) | <https://docs.docker.com/get-started/get-docker>. 애플 실리콘 맥과 리눅스는 없어도 된다 |
 
-- **로그인**: `http://localhost:3000/login`에서 시험 계정(관리자, 편집자, 교인, 승인 대기, 거절됨)을 누른다. 관리자 계정에는 로그인할 때마다 모든 메뉴의 모든 역할이 생긴다. 주소로 바로 로그인하려면 `/auth/local?role=admin&next=/me`를 연다. `role`은 `admin`, `editor`, `reader`, `pending`, `rejected`다.
+- **로그인**: `http://localhost:3000/login`에서 시험 계정(관리자, 편집자, 교인, 승인 대기, 거절됨)을 누른다. 관리자 계정에는 로그인할 때마다 모든 기능의 모든 역할이 생긴다. 편집자 계정은 섬김표, 봉사표, 사람·팀, 주보의 편집자다. 기능 하나만 맡은 계정은 관리자로 `/settings/members`에서 편집자 계정의 역할을 빼서 만든다. 주소로 바로 로그인하려면 `/auth/local?role=admin&next=/me`를 연다. `role`은 `admin`, `editor`, `reader`, `pending`, `rejected`다.
 - **Supabase 명령**: `pnpm supabase <명령>`으로 실행한다. Docker가 없으면 Supabase CLI의 실험 기능으로 DB를 켠다. `pnpm exec supabase`는 이 DB를 찾지 못한다.
 - **DB 화면**: `http://127.0.0.1:54323`
 - **DB 끄기**: `pnpm supabase stop`. 자료는 남는다.
@@ -62,7 +62,7 @@ pnpm dev
 1. `modules/sample`을 `modules/expense`로 복사하고, 폴더 안의 `sample`을 모두 `expense`로 바꾼 뒤 `pnpm install`을 실행한다.
 2. `module.ts`에 이름, 아이콘, 역할을 적는다. `release`는 `dev`로 둔다.
 3. 표는 [DB 변경](#db-변경)대로 만든다. `supabase/migrations/20261227120100_sample__notes.sql`을 본보기로 쓴다.
-4. `pnpm dev`를 다시 실행하고 관리자 시험 계정으로 다시 로그인한다. 운영에서는 `/settings/members`의 "메뉴 역할"에서 역할을 준다. 역할이 없으면 관리자도 메뉴를 열지 못한다.
+4. `pnpm dev`를 다시 실행하고 관리자 시험 계정으로 다시 로그인한다. 운영에서는 `/settings/members`에서 역할을 준다. 역할이 없으면 관리자도 메뉴를 열지 못한다.
 5. 운영에 보일 때 `release`를 바꾼다.
 
 | `release` | 메뉴를 여는 사람                        |

@@ -11,6 +11,7 @@ import {
 import { listAssignments, listRoles } from '@/entities/duty/api/queries'
 import { BOARD_IDS } from '@/entities/duty/model/types'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
+import { canEdit } from '@durein/platform/viewer'
 import { guardUnreleased } from '@durein/platform/viewer.server'
 import { useViewer } from '@durein/platform/use-viewer'
 import { PRIVATE_CACHE } from '@durein/platform/cache'
@@ -99,7 +100,7 @@ function BulletinPage() {
         date={date}
         dates={dates.includes(date) ? dates : [date, ...dates].sort().reverse()}
         actions={
-          viewer.isEditor && (
+          canEdit(viewer, 'bulletin') && (
             <>
               <Button
                 asChild
@@ -126,7 +127,7 @@ function BulletinPage() {
       ) : (
         <p className="text-muted-foreground px-4 py-10 text-center text-base">아직 발행하지 않은 주보예요.</p>
       )}
-      {viewer.isEditor && (
+      {canEdit(viewer, 'bulletin') && (
         <div className="mx-auto mt-6 flex max-w-xl flex-wrap gap-2 px-4 md:max-w-320 md:px-8 lg:px-12">
           <Button asChild variant="secondary" className="press h-11 rounded-xl text-base">
             <AppLink href={`/bulletins/${date}/history`}>발행 이력</AppLink>

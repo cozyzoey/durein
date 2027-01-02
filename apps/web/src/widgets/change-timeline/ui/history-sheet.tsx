@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, use
 
 import { listChanges } from '@/entities/duty/api/queries'
 import { type AssignmentChange, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
+import { canEdit } from '@durein/platform/viewer'
 import { useViewer } from '@durein/platform/use-viewer'
 import { useReturnFocus } from '@durein/ui/lib/use-return-focus'
 import { cn } from '@durein/ui/lib/utils'
@@ -67,7 +68,7 @@ export function HistorySheet({
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           {changes ? (
-            <ChangeTimeline changes={changes} canRevert={viewer.isEditor} onChanged={() => load()} />
+            <ChangeTimeline changes={changes} canRevert={canEdit(viewer, board)} onChanged={() => load()} />
           ) : (
             <p className="text-muted-foreground m-auto text-base">불러오는 중이에요.</p>
           )}

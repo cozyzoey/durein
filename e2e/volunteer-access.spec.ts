@@ -109,7 +109,8 @@ for (const { name, use } of SIZES) {
       await expect(main.getByRole('link', { name: '봉사표 편집' })).toBeVisible()
       await expect(main.getByRole('button', { name: '봉사표 변경 이력' })).toBeVisible()
       await expect(main.getByRole('link', { name: '주보 편집' })).toHaveCount(0)
-      await expect(main.getByRole('link', { name: '사람·팀' })).toHaveCount(0)
+      await expect(main.getByRole('link', { name: '사람·팀' })).toBeVisible()
+      await expect(main.getByRole('link', { name: '계정과 권한' })).toHaveCount(0)
     })
   })
 }

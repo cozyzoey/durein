@@ -7,6 +7,7 @@ import { type Plugin, runnerImport } from 'vite'
 import type { Module } from '@durein/platform/module'
 
 const MODULES_FILE = fileURLToPath(new URL('../src/shared/config/modules.ts', import.meta.url))
+const FEATURES_FILE = fileURLToPath(new URL('../src/shared/config/features.ts', import.meta.url))
 const ACCOUNTS = {
   admin: '관리자 시험 계정',
   editor: '편집자 시험 계정',
@@ -17,7 +18,13 @@ const ACCOUNTS = {
 
 type Role = keyof typeof ACCOUNTS
 
-async function createLoginPath(url: string, key: string, role: Role, modules: Module[], next: string) {
+async function createLoginPath(
+  url: string,
+  key: string,
+  role: Role,
+  features: Pick<Module, 'id' | 'roles'>[],
+  next: string,
+) {
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const email = `local-${role}@example.com`
   const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email })
@@ -27,8 +34,8 @@ async function createLoginPath(url: string, key: string, role: Role, modules: Mo
   const profile = await supabase.from('profiles').update({ role, display_name: ACCOUNTS[role] }).eq('id', id)
   if (profile.error) throw profile.error
   if (role === 'admin') {
-    const members = modules.flatMap((module) =>
-      Object.keys(module.roles).map((name) => ({ module: module.id, user_id: id, role: name })),
+    const members = features.flatMap((feature) =>
+      Object.keys(feature.roles).map((name) => ({ module: feature.id, user_id: id, role: name })),
     )
     const { error } = await supabase.from('module_members').upsert(members, { ignoreDuplicates: true })
     if (error) throw error
@@ -55,8 +62,12 @@ export function localLogin(): Plugin {
         const role = params.get('role') ?? 'admin'
         try {
           if (!Object.hasOwn(ACCOUNTS, role)) throw new Error(`role은 ${Object.keys(ACCOUNTS).join(', ')} 중 하나예요.`)
-          const { module } = await runnerImport<{ MODULES: Module[] }>(MODULES_FILE)
-          redirect(response, await createLoginPath(url, key, role as Role, module.MODULES, params.get('next') ?? '/'))
+          const [modules, base] = await Promise.all([
+            runnerImport<{ MODULES: Module[] }>(MODULES_FILE),
+            runnerImport<{ BASE_FEATURES: Module[] }>(FEATURES_FILE),
+          ])
+          const features = [...base.module.BASE_FEATURES, ...modules.module.MODULES]
+          redirect(response, await createLoginPath(url, key, role as Role, features, params.get('next') ?? '/'))
         } catch (error) {
           server.config.logger.error(`[local-login] ${error instanceof Error ? error.message : error}`)
           redirect(response, '/login?error=1')

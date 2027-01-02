@@ -41,11 +41,13 @@ export function PeopleTable({
   people,
   units,
   duties,
+  canEditDuties,
   startQuery,
 }: {
   people: Person[]
   units: UnitChoice[]
   duties: DutyChoice[]
+  canEditDuties: boolean
   startQuery: string
 }) {
   const ready = useHydrated()
@@ -166,6 +168,7 @@ export function PeopleTable({
               person={person}
               units={units}
               duties={duties}
+              canEditDuties={canEditDuties}
               state={saves[person.id]}
               onSave={(change) => save(person.id, change)}
             />
@@ -187,12 +190,14 @@ function PersonRow({
   person,
   units,
   duties,
+  canEditDuties,
   state,
   onSave,
 }: {
   person: Person
   units: UnitChoice[]
   duties: DutyChoice[]
+  canEditDuties: boolean
   state?: SaveState
   onSave: SaveChange
 }) {
@@ -383,9 +388,12 @@ function PersonRow({
         <ChipList
           label={`${name} 맡은 역할`}
           items={[
-            ...leading.map((unit) => ({ id: unit.id, label: `${unit.name} ${leaderLabel(unit.kind)}` })),
-            ...person.duties.map((duty) => ({ id: duty.id, label: duty.name })),
-          ].map((item) => ({ ...item, removeLabel: `${name} ${item.label} 역할 빼기` }))}
+            ...leading.map((unit) => ({ id: unit.id, label: `${unit.name} ${leaderLabel(unit.kind)}`, fixed: false })),
+            ...person.duties.map((duty) => ({ id: duty.id, label: duty.name, fixed: !canEditDuties })),
+          ].map(({ fixed, ...item }) => ({
+            ...item,
+            removeLabel: fixed ? undefined : `${name} ${item.label} 역할 빼기`,
+          }))}
           onRemove={(chip) => (leading.some((unit) => unit.id === chip) ? lead(chip, false) : dropDuty(chip))}
         >
           <AddMenu
@@ -398,7 +406,7 @@ function PersonRow({
                   .filter((unit) => !unit.leader)
                   .map((unit) => ({ id: unit.id, name: `${unit.name} ${leaderLabel(unit.kind)}` })),
               },
-              ...[...new Set(duties.map((duty) => duty.group))].map((group) => ({
+              ...(canEditDuties ? [...new Set(duties.map((duty) => duty.group))] : []).map((group) => ({
                 title: group || '섬김',
                 items: duties.filter((duty) => duty.group === group && !taken.has(duty.id)),
               })),

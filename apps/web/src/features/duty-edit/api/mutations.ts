@@ -86,24 +86,26 @@ export async function revertChange(changeId: number) {
   if (error) throw error
 }
 
+function assertSaved({ data, error }: { data: unknown[] | null; error: unknown }) {
+  if (error) throw error
+  if (!data?.length) throw new Error('저장한 행이 없어요.')
+}
+
 export async function saveRole(role: Partial<DutyRole> & { board_id: BoardId; name: string }) {
   const supabase = createClient()
   const { id, ...rest } = role
-  const query = id ? supabase.from('duty_roles').update(rest).eq('id', id) : supabase.from('duty_roles').insert(rest)
-  const { error } = await query
-  if (error) throw error
+  const roles = supabase.from('duty_roles')
+  assertSaved(await (id ? roles.update(rest).eq('id', id) : roles.insert(rest)).select('id'))
 }
 
 export async function reorderRoles(ordered: { id: string; sort: number }[]) {
   const supabase = createClient()
   const results = await Promise.all(
-    ordered.map(({ id, sort }) => supabase.from('duty_roles').update({ sort }).eq('id', id)),
+    ordered.map(({ id, sort }) => supabase.from('duty_roles').update({ sort }).eq('id', id).select('id')),
   )
-  const failed = results.find((r) => r.error)
-  if (failed?.error) throw failed.error
+  results.forEach(assertSaved)
 }
 
 export async function deleteRole(id: string) {
-  const { error } = await createClient().from('duty_roles').delete().eq('id', id)
-  if (error) throw error
+  assertSaved(await createClient().from('duty_roles').delete().eq('id', id).select('id'))
 }

@@ -100,7 +100,7 @@ for (const { name, use } of SIZES) {
       await expect(page.getByRole('dialog').getByLabel('규칙 문서')).toBeVisible()
     })
 
-    test('편집자의 전체 화면에 봉사표만 늘고 주보는 없다', async ({ page }) => {
+    test('편집자의 전체 화면에 봉사표 편집이 있고 주보는 없다', async ({ page }) => {
       await logInAs(page, { role: 'editor' })
       await page.goto('/more')
       const main = page.getByRole('main')

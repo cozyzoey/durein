@@ -1,6 +1,7 @@
 do $$
 declare
-  v_sunday date := current_date - extract(dow from current_date)::int;
+  v_today date := (now() at time zone 'Asia/Seoul')::date;
+  v_sunday date := v_today - extract(dow from v_today)::int;
   v_bulletin uuid := gen_random_uuid();
   v_version uuid := gen_random_uuid();
 begin

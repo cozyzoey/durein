@@ -21,7 +21,8 @@ import { useRouter } from '@tanstack/react-router'
 import { GripVertical, X } from 'lucide-react'
 import { toast } from 'sonner'
 
-import type { DutyRole } from '@/entities/duty/model/types'
+import { shortRoleName } from '@/entities/duty/model/grid'
+import { type BoardId, DUTY_LABELS, type DutyRole } from '@/entities/duty/model/types'
 import { useFormAction } from '@durein/ui/lib/use-form-action'
 import { cn } from '@durein/ui/lib/utils'
 import { Button } from '@durein/ui/button'
@@ -32,18 +33,21 @@ import { type CandidateRow, candidateName } from '../model/candidates'
 import { type CandidateOption, CandidatePicker } from './candidate-picker'
 
 function roleLabel(role: DutyRole) {
-  return role.group_name ? `${role.group_name} ${role.name}` : role.name
+  return role.group_name ? `${role.group_name} ${shortRoleName(role)}` : role.name
 }
 
 export function PoolEditor({
+  board,
   roles,
   options,
   candidates,
 }: {
+  board: BoardId
   roles: DutyRole[]
   options: CandidateOption[]
   candidates: CandidateRow[]
 }) {
+  const duty = DUTY_LABELS[board]
   const [roleId, setRoleId] = useState(roles[0]?.id ?? '')
   const role = roles.find((r) => r.id === roleId) ?? roles[0]
   const counts = new Map<string, number>()
@@ -56,14 +60,14 @@ export function PoolEditor({
     else groups.push({ name, roles: [r] })
   }
 
-  if (!role) return <p className="text-muted-foreground p-6 text-base">섬김 역할이 없어요.</p>
+  if (!role) return <p className="text-muted-foreground p-6 text-base">{duty} 역할이 없어요.</p>
   const list = candidates.filter((c) => c.role_id === role.id)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <div className="border-b p-4 md:hidden">
         <Select value={role.id} onValueChange={setRoleId}>
-          <SelectTrigger className="h-11 w-full text-base" aria-label="섬김 고르기">
+          <SelectTrigger className="h-11 w-full text-base" aria-label={`${duty} 고르기`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="max-h-80">
@@ -75,7 +79,7 @@ export function PoolEditor({
           </SelectContent>
         </Select>
       </div>
-      <nav aria-label="섬김" className="hidden w-64 shrink-0 overflow-y-auto border-r p-3 md:block">
+      <nav aria-label={duty} className="hidden w-64 shrink-0 overflow-y-auto border-r p-3 md:block">
         {groups.map((group) => (
           <div key={`${group.name}-${group.roles[0].id}`} className="mb-3">
             {group.name && <p className="text-muted-foreground px-3 pt-2 pb-1 text-base font-semibold">{group.name}</p>}
@@ -103,7 +107,7 @@ export function PoolEditor({
         <div>
           <h3 className="text-xl font-bold">
             {roleLabel(role)}
-            {!role.scheduled && <span className="text-muted-foreground ml-2 text-base font-normal">(고정 섬김)</span>}
+            {!role.scheduled && <span className="text-muted-foreground ml-2 text-base font-normal">(고정 {duty})</span>}
           </h3>
           <p className="text-muted-foreground mt-1 text-base">
             위에서부터 차례로 배정해요. 손잡이를 끌어서 순서를 바꿔요.

@@ -1,7 +1,7 @@
 import { ListOrdered } from 'lucide-react'
 import { type ComponentProps, type ReactNode, type Ref, useImperativeHandle, useState } from 'react'
 
-import type { BoardId } from '@/entities/duty/model/types'
+import { type BoardId, DUTY_LABELS } from '@/entities/duty/model/types'
 import { loadPublicPools } from '@/features/pool-manage/api/actions'
 import { loadPublicRuleDoc } from '@/features/rule-run/api/actions'
 import { formatDateTime } from '@durein/platform/dates'
@@ -12,13 +12,11 @@ import { Skeleton } from '@durein/ui/skeleton'
 
 type Tab = 'pools' | 'rules'
 type Info = {
-  pools: Awaited<ReturnType<typeof loadPublicPools>> | null
+  pools: Awaited<ReturnType<typeof loadPublicPools>>
   doc: Awaited<ReturnType<typeof loadPublicRuleDoc>>
 }
 
-export function rosterInfoLabel(board: BoardId) {
-  return board === 'serving' ? '담당자·규칙' : '배정 규칙'
-}
+export const ROSTER_INFO_LABEL = '담당자·규칙'
 
 export type RosterInfoHandle = { open: () => void }
 
@@ -31,15 +29,14 @@ export function RosterInfoDialog({
   trigger?: ReactNode
   ref?: Ref<RosterInfoHandle>
 }) {
-  const serving = board === 'serving'
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<Tab>(serving ? 'pools' : 'rules')
+  const [tab, setTab] = useState<Tab>('pools')
   const [info, setInfo] = useState<Info | null>(null)
   const [failed, setFailed] = useState(false)
 
   function load() {
     setFailed(false)
-    Promise.all([serving ? loadPublicPools() : null, loadPublicRuleDoc({ data: { boardId: board } })])
+    Promise.all([loadPublicPools({ data: { boardId: board } }), loadPublicRuleDoc({ data: { boardId: board } })])
       .then(([pools, doc]) => setInfo({ pools, doc }))
       .catch(() => setFailed(true))
   }
@@ -56,20 +53,16 @@ export function RosterInfoDialog({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:border-0 sm:max-w-3xl">
         <DialogHeader className="gap-3 border-b px-4 py-4 pr-14 text-left sm:px-6 sm:pr-14">
-          <DialogTitle className="text-xl font-bold md:text-2xl">
-            {serving ? '섬김 담당자와 배정 규칙' : '배정 규칙'}
-          </DialogTitle>
+          <DialogTitle className="text-xl font-bold md:text-2xl">{DUTY_LABELS[board]} 담당자와 배정 규칙</DialogTitle>
           <DialogDescription className="sr-only">배정에 쓰는 담당자 목록과 규칙이에요.</DialogDescription>
-          {serving && (
-            <ChoiceTabs
-              items={[
-                { key: 'pools', label: '섬김 담당자' },
-                { key: 'rules', label: '배정 규칙' },
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
-          )}
+          <ChoiceTabs
+            items={[
+              { key: 'pools', label: `${DUTY_LABELS[board]} 담당자` },
+              { key: 'rules', label: '배정 규칙' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4 text-base md:p-6">
           {failed ? (
@@ -86,7 +79,7 @@ export function RosterInfoDialog({
               <Skeleton className="h-24 w-full" />
             </div>
           ) : tab === 'pools' ? (
-            <PoolList pools={info.pools ?? []} />
+            <PoolList pools={info.pools} />
           ) : (
             <RuleDoc doc={info.doc} />
           )}
@@ -96,7 +89,7 @@ export function RosterInfoDialog({
   )
 }
 
-export function RosterInfoButton({ board, ...props }: ComponentProps<'button'> & { board: BoardId }) {
+export function RosterInfoButton(props: ComponentProps<'button'>) {
   return (
     <button
       type="button"
@@ -104,12 +97,12 @@ export function RosterInfoButton({ board, ...props }: ComponentProps<'button'> &
       className="press text-muted-foreground flex h-11 w-11 items-center justify-center gap-2 rounded-xl text-base font-semibold md:h-12 md:w-auto md:px-4 md:text-[17px]"
     >
       <ListOrdered className="size-5.5" aria-hidden />
-      <span className="max-md:sr-only">{rosterInfoLabel(board)}</span>
+      <span className="max-md:sr-only">{ROSTER_INFO_LABEL}</span>
     </button>
   )
 }
 
-function PoolList({ pools }: { pools: NonNullable<Info['pools']> }) {
+function PoolList({ pools }: { pools: Info['pools'] }) {
   if (pools.length === 0) return <p className="text-muted-foreground">등록된 담당자가 없어요.</p>
   return (
     <div className="flex flex-col gap-3">

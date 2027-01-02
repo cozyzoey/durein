@@ -17,11 +17,11 @@ test('메일 코드로 처음 로그인하면 승인 대기 상태이고 편집 
   await logIn(page, 'pending@example.com')
   await expect(page.getByText('관리자가 승인하면 섬김표를 고칠 수 있어요.')).toBeVisible()
 
-  await page.goto('/roster/serving/edit')
-  await expect(page).toHaveURL('/me')
-
-  await page.goto('/roster/volunteer/edit')
-  await expect(page).toHaveURL('/roster/serving')
+  for (const board of ['serving', 'volunteer']) {
+    await page.goto('/more')
+    await page.goto(`/roster/${board}/edit`)
+    await expect(page).toHaveURL('/me')
+  }
 })
 
 test('set_assignments 직접 호출은 편집자가 되기 전에는 거부되고 된 뒤에는 성공한다', async ({ page }) => {

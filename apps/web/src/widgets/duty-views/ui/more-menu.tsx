@@ -4,7 +4,11 @@ import { useRef } from 'react'
 import type { BoardId } from '@/entities/duty/model/types'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@durein/ui/dropdown-menu'
 import { HistorySheet, type HistorySheetHandle } from '@/widgets/change-timeline/ui/history-sheet'
-import { RosterInfoDialog, type RosterInfoHandle, rosterInfoLabel } from '@/widgets/roster-panel/ui/roster-info-dialog'
+import {
+  RosterInfoDialog,
+  type RosterInfoHandle,
+  ROSTER_INFO_LABEL,
+} from '@/widgets/roster-panel/ui/roster-info-dialog'
 
 export function MoreMenu({ board }: { board: BoardId }) {
   const info = useRef<RosterInfoHandle>(null)
@@ -25,7 +29,7 @@ export function MoreMenu({ board }: { board: BoardId }) {
         >
           <DropdownMenuItem onSelect={() => info.current?.open()}>
             <ListOrdered className="size-5" aria-hidden />
-            {rosterInfoLabel(board)}
+            {ROSTER_INFO_LABEL}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => history.current?.open()}>
             <History className="size-5" aria-hidden />

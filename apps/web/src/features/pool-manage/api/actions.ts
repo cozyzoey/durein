@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { listRoles } from '@/entities/duty/api/queries'
 import { shortRoleName } from '@/entities/duty/model/grid'
-import { roleActiveOn } from '@/entities/duty/model/types'
+import { type BoardId, isBoardId, roleActiveOn } from '@/entities/duty/model/types'
 import type { SaveResult } from '@/shared/lib/use-row-saves'
 import { requireEditor } from '@durein/platform/viewer.server'
 import { addDays, seoulToday } from '@durein/platform/dates'
@@ -14,24 +14,27 @@ import { listActiveCandidates } from './load-pools.server'
 
 const CANDIDATE_COLUMNS = 'id, role_id, person_id, unit_id, label, position, is_primary, valid_from, valid_to'
 
-export const loadPublicPools = createServerFn({ method: 'GET' }).handler(async () => {
-  const supabase = createPublicClient()
-  const today = seoulToday()
-  const roles = (await listRoles(supabase, 'serving')).filter((r) => roleActiveOn(r, today))
-  const candidates = await listActiveCandidates(
-    supabase,
-    roles.map((r) => r.id),
-    today,
-  )
-  return roles
-    .map((role) => ({
-      id: role.id,
-      group: role.group_name,
-      name: shortRoleName(role),
-      names: candidates.filter((c) => c.role_id === role.id).map(candidateName),
-    }))
-    .filter((role) => role.names.length > 0)
-})
+export const loadPublicPools = createServerFn({ method: 'GET' })
+  .validator((input: { boardId: BoardId }) => ({ boardId: input.boardId }))
+  .handler(async ({ data: { boardId } }) => {
+    if (!isBoardId(boardId)) return []
+    const supabase = createPublicClient()
+    const today = seoulToday()
+    const roles = (await listRoles(supabase, boardId)).filter((r) => roleActiveOn(r, today))
+    const candidates = await listActiveCandidates(
+      supabase,
+      roles.map((r) => r.id),
+      today,
+    )
+    return roles
+      .map((role) => ({
+        id: role.id,
+        group: role.group_name,
+        name: shortRoleName(role),
+        names: candidates.filter((c) => c.role_id === role.id).map(candidateName),
+      }))
+      .filter((role) => role.names.length > 0)
+  })
 
 export const addCandidate = createServerFn({ method: 'POST' })
   .validator(asFormData)

@@ -33,6 +33,7 @@ import {
   type BoardId,
   type Candidate,
   cellKey,
+  DUTY_LABELS,
   type DutyAssignment,
   type DutyRole,
 } from '@/entities/duty/model/types'
@@ -505,7 +506,7 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
               ref={searchInput}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="이름으로 내 섬김 찾기"
+              placeholder={`이름으로 내 ${DUTY_LABELS[boardId]} 찾기`}
               className="h-11 pl-9 text-base"
               aria-label="이름 찾기"
             />
@@ -541,11 +542,9 @@ export const DutyGrid = memo(function DutyGrid(props: DutyGridProps) {
                 </Button>
               }
             />
-            {boardId === 'serving' && (
-              <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('pools')}>
-                <Users /> 섬김 담당자
-              </Button>
-            )}
+            <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('pools')}>
+              <Users /> {DUTY_LABELS[boardId]} 담당자
+            </Button>
             <Button variant="outline" className="h-11 text-base" onClick={() => props.onOpenPanel?.('rules')}>
               <ListOrdered /> 배정 규칙
             </Button>

@@ -4,7 +4,7 @@ import { useRef } from 'react'
 
 import { loadBoard } from '@/entities/duty/api/load-board'
 import { BOARD_LABELS, type BoardId, isBoardId } from '@/entities/duty/model/types'
-import { guardBoardEdit } from '@durein/platform/viewer.server'
+import { guardPage } from '@durein/platform/viewer.server'
 import { loadPools } from '@/features/pool-manage/api/load-pools.server'
 import { loadRules } from '@/features/rule-run/api/load-rules.server'
 import { loadRosterNotice } from '@/features/rule-run/api/roster-notice.server'
@@ -32,13 +32,13 @@ function parseEditSearch(search: Record<string, unknown>): EditSearch {
 const loadEditableBoard = createServerFn()
   .validator((input: { board: BoardId; panel?: RosterPanel }) => input)
   .handler(async ({ data: { board, panel } }) => {
-    const { supabase } = await guardBoardEdit(`/roster/${board}/edit`, board)
+    const { supabase } = await guardPage(`/roster/${board}/edit`, 'editor')
     const today = seoulToday()
     const [data, notice, panelData] = await Promise.all([
       loadBoard(supabase, board, today, 'edit'),
       loadRosterNotice(supabase, board, today),
-      panel === 'pools' && board === 'serving'
-        ? loadPools(supabase, today).then((pools): RosterPanelData => ({ kind: 'pools', pools }))
+      panel === 'pools'
+        ? loadPools(supabase, board, today).then((pools): RosterPanelData => ({ kind: 'pools', pools }))
         : panel === 'rules'
           ? loadRules(supabase, board, today).then((rules): RosterPanelData => ({ kind: 'rules', rules }))
           : null,

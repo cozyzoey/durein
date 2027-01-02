@@ -15,18 +15,16 @@ test('비로그인으로 첫 화면을 열면 섬김표를 읽는다', async ({ 
   ).toBeVisible()
 })
 
-test('비로그인으로 섬김표 편집을 열면 로그인으로 보낸다', async ({ page }) => {
-  await page.goto('/roster/serving/edit')
-  await expect(page).toHaveURL(
-    (url) => url.pathname === '/login' && url.searchParams.get('next') === '/roster/serving/edit',
-  )
-  await expect(page.getByRole('button', { name: '로그인 메일 받기' })).toBeVisible()
-})
-
-test('비로그인으로 봉사표를 열면 섬김표로 보낸다', async ({ page }) => {
-  await page.goto('/roster/volunteer')
-  await expect(page).toHaveURL('/roster/serving')
-})
+for (const [label, path] of [
+  ['섬김표', '/roster/serving'],
+  ['봉사표', '/roster/volunteer'],
+]) {
+  test(`비로그인으로 ${label} 편집을 열면 로그인으로 보낸다`, async ({ page }) => {
+    await page.goto(`${path}/edit`)
+    await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('next') === `${path}/edit`)
+    await expect(page.getByRole('button', { name: '로그인 메일 받기' })).toBeVisible()
+  })
+}
 
 test('환경 파일의 값이 서버와 브라우저 코드에 들어가지 않는다', async ({ page, request }) => {
   const cron = await request.get('/api/cron/roster', { headers: { authorization: 'Bearer e2e-blocked' } })

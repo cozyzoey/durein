@@ -4,7 +4,7 @@ import type { AppRole } from '@durein/platform/viewer'
 
 import { STATUS_DONE, STATUS_UNCONFIRMED, statusOf } from '../model/member-status'
 
-const STATUS_CHANGED = 'PT409'
+export const STATUS_CHANGED = 'PT409'
 const FAILED = { ok: false, message: '저장하지 못했어요. 다시 눌러 주세요.' }
 const UNCONFIRMED = { ok: false, message: STATUS_UNCONFIRMED }
 export const DELETED = { ok: false, message: '지워진 계정이라 저장하지 못했어요.' }

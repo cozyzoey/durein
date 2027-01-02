@@ -370,6 +370,44 @@ test('그사이 다른 관리자가 역할을 다시 줬다 뺐으면 오래된 
   expect(savedFeatures(email)).not.toContain('accounts:admin')
 })
 
+test('두 관리자가 같은 사람의 관리자 역할을 동시에 빼면 한 명에게만 뺐다고 하고, 다른 한 명은 되돌릴 수 없다', async ({
+  page,
+  browser,
+}) => {
+  const email = addPendingAccount()
+  runSql(
+    `update public.profiles set role = 'admin', updated_at = now()
+      where id = (select id from auth.users where email = :'email');`,
+    { email },
+  )
+  const other = await browser.newContext()
+  const pages = [page, await other.newPage()]
+  const buttons = await Promise.all(
+    pages.map(async (each) => {
+      await openMembers(each)
+      const { row, role } = memberRow(each, email)
+      const more = row.getByRole('button', { expanded: false })
+      await waitForReact(more)
+      await more.click()
+      await expect(role('계정과 권한 관리자')).toBeEnabled()
+      return role('계정과 권한 관리자')
+    }),
+  )
+  await Promise.all(buttons.map((button) => button.click()))
+  const done = `${email} · 계정과 권한 관리자 뺐어요`
+  const toasts = await Promise.all(
+    pages.map(async (each) => {
+      const toast = each.locator('[data-sonner-toast]').filter({ hasText: /뺐어요|그사이 계정이 바뀌어/ })
+      await expect(toast).toHaveCount(1)
+      return toast.innerText()
+    }),
+  )
+  expect(toasts.filter((text) => text.includes(done))).toHaveLength(1)
+  expect(toasts.filter((text) => text.includes('저장하지 않았어요'))).toHaveLength(1)
+  expect(savedFeatures(email)).not.toContain('accounts:admin')
+  await other.close()
+})
+
 test('같은 사람의 권한을 이어서 바꾸면 마지막 것만 되돌릴 수 있고, 되돌리기가 실패하지 않는다', async ({ page }) => {
   const email = addPendingAccount()
   const { accept, approved, role } = await openMember(page, email)

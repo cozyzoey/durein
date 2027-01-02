@@ -7,8 +7,8 @@ import { FEATURES } from '@/shared/config/features'
 import type { SaveResult } from '@/shared/lib/use-row-saves'
 
 import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
-import { ROLE_UNCONFIRMED } from '../model/member-status'
-import { CHANGED, DELETED, saveMemberStatus, UNDO_BLOCKED } from './save-member-status'
+import { type RoleInput, saveFeatureRole } from './save-feature-role'
+import { saveMemberStatus } from './save-member-status'
 
 const ROLES = Object.keys(ROLE_LABELS) as AppRole[]
 
@@ -22,34 +22,14 @@ export const setMemberStatus = createServerFn({ method: 'POST' })
     return saveMemberStatus(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
   })
 
-type RoleInput = { userId: string; feature: string; role: string; on: boolean; seenAt: string; undoing: boolean }
-
-const DB_REJECTED = '22023'
-
 export const setFeatureRole = createServerFn({ method: 'POST' })
   .validator((input: RoleInput) => input)
-  .handler(async ({ data: { userId, feature, role, on, seenAt, undoing } }): Promise<SaveResult> => {
+  .handler(async ({ data }) => {
     const { supabase } = await requireAdmin()
-    if (!FEATURES.some(({ id, roles }) => id === feature && Object.hasOwn(roles, role))) {
+    if (!FEATURES.some(({ id, roles }) => id === data.feature && Object.hasOwn(roles, data.role))) {
       return { ok: false, message: '없는 권한이에요.' }
     }
-    const { data: member, error: unread } = await supabase
-      .from('profiles')
-      .select('updated_at')
-      .eq('id', userId)
-      .maybeSingle()
-    if (unread) return { ok: false, message: '권한을 저장하지 못했어요.' }
-    if (!member) return DELETED
-    if (member.updated_at !== seenAt) return undoing ? UNDO_BLOCKED : CHANGED
-    const { data: savedAt, error } = await supabase.rpc('admin_set_module_role', {
-      p_user_id: userId,
-      p_module: feature,
-      p_role: role,
-      p_on: on,
-    })
-    if (!error) return { ok: true, message: '저장했어요.', savedAt: String(savedAt) }
-    if (!error.code) return { ok: false, message: ROLE_UNCONFIRMED }
-    return { ok: false, message: error.code === DB_REJECTED ? `${error.message}.` : '권한을 저장하지 못했어요.' }
+    return saveFeatureRole(supabase, data)
   })
 
 export const setMemberPerson = createServerFn({ method: 'POST' })

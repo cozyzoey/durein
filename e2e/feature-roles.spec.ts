@@ -41,8 +41,16 @@ function savedRoles(email: string) {
   ).map(({ role }) => role)
 }
 
+const addedEmails: string[] = []
+
+test.afterEach(() => {
+  const emails = JSON.stringify(addedEmails.splice(0))
+  runSql(`delete from auth.users where email in (select jsonb_array_elements_text(:'emails'));`, { emails })
+})
+
 function addApproved(name: string, roles: string[] = []) {
   const email = newEmail('holder')
+  addedEmails.push(email)
   runSql(
     `insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
       values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', :'email', now(), now());

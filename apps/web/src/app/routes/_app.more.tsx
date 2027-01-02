@@ -21,7 +21,7 @@ import { useViewer } from '@durein/platform/use-viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
 import { PUBLIC_CACHE } from '@durein/platform/cache'
-import { canSeeUnreleased } from '@durein/platform/release'
+import { canSeeBoard, canSeeUnreleased } from '@durein/platform/release'
 import { pageHead } from '@durein/platform/head'
 import { openModules } from '@/shared/config/modules'
 import { cn } from '@durein/ui/lib/utils'
@@ -79,6 +79,7 @@ function HistoryRow({ board }: { board: BoardId }) {
 function MorePage() {
   const { viewer, ready } = useViewer()
   const showUnreleased = canSeeUnreleased(viewer)
+  const showVolunteer = canSeeBoard('volunteer', viewer)
   const modules = openModules(viewer)
   const { name } = useMyName()
   const initial = name ? name.slice(0, 1) : '?'
@@ -146,7 +147,7 @@ function MorePage() {
                 tone="bg-sea-soft text-sea-ink"
                 label="섬김표 편집"
               />
-              {showUnreleased && (
+              {showVolunteer && (
                 <LinkRow
                   href="/roster/volunteer/edit"
                   icon={<HandHeart />}
@@ -155,7 +156,7 @@ function MorePage() {
                 />
               )}
               <HistoryRow board="serving" />
-              {showUnreleased && <HistoryRow board="volunteer" />}
+              {showVolunteer && <HistoryRow board="volunteer" />}
               {viewer.isAdmin && (
                 <>
                   <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />

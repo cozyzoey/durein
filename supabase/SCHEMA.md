@@ -19,9 +19,9 @@
 - [duty_roles](#duty_roles): [섬김표·봉사표] 표의 역할
 - [feedback](#feedback): [공용] 앱에서 받은 의견
 - [generation_runs](#generation_runs): [섬김표·봉사표] 규칙으로 배정을 만든 실행 기록
-- [module_members](#module_members): [공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다
+- [module_members](#module_members): [공용] 기능별 역할. 권한은 이 표로 확인한다. 역할 이름은 각 메뉴의 module.ts가 정한다
 - [people](#people): [공용] 교인. 이름과 직분
-- [people_private](#people_private): [공용] 교인 연락처와 메모. 편집자만 읽는다
+- [people_private](#people_private): [공용] 교인 연락처와 메모. 사람·팀 편집자만 읽는다
 - [prayer_members](#prayer_members): [기도제목] 기도제목을 올리는 청년부 사람. people과 연결하지 않는다
 - [prayer_requests](#prayer_requests): [기도제목] 주차별 기도제목. week_start는 일요일이고, 다음 주로 넘어온 글은 series_id가 같다
 - [prayer_rollovers](#prayer_rollovers): [기도제목] 지난주 글을 이번 주로 가져온 기록. prayer_ensure_member_week만 쓴다
@@ -300,7 +300,7 @@
 
 ### module_members
 
-[공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다
+[공용] 기능별 역할. 권한은 이 표로 확인한다. 역할 이름은 각 메뉴의 module.ts가 정한다
 
 | 칸 | 형식 | 필수 | 참조 |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@
 
 ### people_private
 
-[공용] 교인 연락처와 메모. 편집자만 읽는다
+[공용] 교인 연락처와 메모. 사람·팀 편집자만 읽는다
 
 | 칸 | 형식 | 필수 | 참조 |
 | --- | --- | --- | --- |
@@ -550,12 +550,15 @@
 - `admin_list_members()` → `TABLE(id uuid, email text, display_name text, role app_role, person_id uuid, created_at timestamp with time zone, updated_at timestamp with time zone, last_sign_in_at timestamp with time zone)`
 - `admin_set_member_person(p_user_id uuid, p_person_id uuid)` → `timestamp with time zone`
 - `admin_set_member_role(p_user_id uuid, p_role app_role)` → `void`
-- `claim_first_admin()` → `boolean`
+- `admin_set_member_status(p_user_id uuid, p_from text, p_to text, p_saved_at timestamp with time zone)` → `timestamp with time zone`
+- `admin_set_module_role(p_user_id uuid, p_module text, p_role text, p_on boolean)` → `timestamp with time zone`
+- `can_edit_items(p_items jsonb)` → `boolean`
+- `editable_boards()` → `text[]`
 - `has_admin()` → `boolean`
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
-- `is_editor()` → `boolean`
 - `is_rejected()` → `boolean`
+- `legacy_role(p_user_id uuid)` → `app_role`
 - `notify_webhook(p_kind text, p_id uuid)` → `void`
 - `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`

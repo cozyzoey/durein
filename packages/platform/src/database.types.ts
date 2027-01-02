@@ -657,8 +657,17 @@ isOneToOne: false
 "admin_set_member_role":
 { Args: { "p_role": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: undefined
                            },
-"claim_first_admin":
-{ Args: Record<PropertyKey, never>; Returns: boolean
+"admin_set_member_status":
+{ Args: { "p_from": string,"p_saved_at"?: string,"p_to": string,"p_user_id": string }; Returns: string
+                           },
+"admin_set_module_role":
+{ Args: { "p_module": string,"p_on": boolean,"p_role": string,"p_user_id": string }; Returns: string
+                           },
+"can_edit_items":
+{ Args: { "p_items": Json }; Returns: boolean
+                           },
+"editable_boards":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "has_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -669,11 +678,11 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
-"is_editor":
-{ Args: Record<PropertyKey, never>; Returns: boolean
-                           },
 "is_rejected":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"legacy_role":
+{ Args: { "p_user_id": string }; Returns: Database["public"]['Enums']["app_role"]
                            },
 "notify_webhook":
 { Args: { "p_id": string,"p_kind": string }; Returns: undefined

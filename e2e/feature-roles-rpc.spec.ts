@@ -449,8 +449,20 @@ test('이전 앱에서 한 승인을 취소하면 그 승인으로 받은 역할
       const user = addUser(from, rolesFor(features))
       setRole(user, to)
       setRole(user, from)
-      expect(await approve(user, from), `${from} ${features} → ${to} → ${from}`).toEqual(rolesFor(features))
+      expect(await approve(user, from), `${from} ${features} → ${to} → ${from}`).toEqual(
+        to === 'reader' ? [] : rolesFor(features),
+      )
     }
+  }
+  for (const rejectAgain of [
+    (user: string) => setRole(user, 'rejected'),
+    (user: string) => setStatus(token, user, 'approved', 'rejected'),
+  ]) {
+    const user = addUser('admin')
+    setRole(user, 'rejected')
+    setRole(user, 'reader')
+    await rejectAgain(user)
+    expect(await approve(user, 'rejected'), '교인으로 다시 승인했던 예전 관리자').toEqual([])
   }
   const editor = addUser('pending')
   setRole(editor, 'editor')
@@ -461,6 +473,10 @@ test('이전 앱에서 한 승인을 취소하면 그 승인으로 받은 역할
   expect(await approve(editor, 'rejected'), '다시 승인한 뒤 바꾼 역할').toEqual(
     rolesFor(['serving', 'volunteer', 'bulletin']),
   )
+  setRole(editor, 'rejected')
+  setRole(editor, 'admin')
+  expect((await setStatus(token, editor, 'approved', 'rejected')).code).toBe('ok')
+  expect(await approve(editor, 'rejected'), '새 함수의 거절은 직전 역할을 모두 남긴다').toEqual(rolesFor(ALL))
 })
 
 test('일부 기능만 고치는 사람은 계정에 연결된 교인을 지우지 못하고, 모든 기능의 편집자는 전처럼 지운다', () => {

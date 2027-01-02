@@ -171,6 +171,7 @@ begin
   end if;
   update public.profiles
   set role = case p_to when 'approved' then public.legacy_role(public.feature_roles(id)) else p_to::public.app_role end,
+    replaced_status = null,
     updated_at = now()
   where id = p_user_id
     and case when role in ('pending', 'rejected') then role::text else 'approved' end = p_from
@@ -999,7 +1000,7 @@ begin
   v_new := case
     when new.role = 'pending' then '{}'
     when new.role = 'rejected' and old.role not in ('pending', 'rejected') and new.replaced_status = 'rejected'
-      then new.replaced_roles
+      then array(select unnest(v_old) intersect select unnest(new.replaced_roles))
     when new.role in ('rejected', public.legacy_role(v_old)) then v_old
     when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
     when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
@@ -1524,7 +1525,7 @@ COMMENT ON COLUMN "public"."profiles"."replaced_roles" IS 'role이 마지막으�
 
 
 
-COMMENT ON COLUMN "public"."profiles"."replaced_status" IS 'role이 마지막으로 바뀌기 전의 값. 승인한 뒤 역할을 따로 바꾸면 비운다';
+COMMENT ON COLUMN "public"."profiles"."replaced_status" IS 'role이 마지막으로 바뀌기 전의 값. 새 함수로 바꾸면 비운다';
 
 
 

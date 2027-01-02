@@ -162,10 +162,11 @@ alter table public.profiles
   add column replaced_roles text[] not null default '{}',
   add column replaced_status public.app_role;
 comment on column public.profiles.replaced_roles is 'role이 마지막으로 바뀌기 전의 기능별 역할. 이전 앱에서 되돌리면 그대로 복원한다';
-comment on column public.profiles.replaced_status is 'role이 마지막으로 바뀌기 전의 값. 승인한 뒤 역할을 따로 바꾸면 비운다';
+comment on column public.profiles.replaced_status is 'role이 마지막으로 바뀌기 전의 값. 새 함수로 바꾸면 비운다';
 
 -- profiles.role만 바꾸는 이전 앱과 SQL도 같은 뜻의 기능별 역할로 저장되게 한다.
--- 거절하면 역할을 남겨 다시 승인할 때 돌아오게 한다. 승인을 취소해 승인 대기나 거절로 돌아가면 그 승인으로 받은 역할은 남기지 않는다.
+-- 승인 대기로 돌아가면 역할을 비우고, 거절하면 다시 승인할 때 돌아오도록 남긴다.
+-- 거절됐던 계정을 이전 앱에서 승인했다가 다시 거절하면 승인 취소인지 새 거절인지 알 수 없어, 승인 전과 후에 모두 있던 역할만 남긴다.
 create function public.sync_module_roles()
 returns trigger
 language plpgsql
@@ -179,7 +180,7 @@ begin
   v_new := case
     when new.role = 'pending' then '{}'
     when new.role = 'rejected' and old.role not in ('pending', 'rejected') and new.replaced_status = 'rejected'
-      then new.replaced_roles
+      then array(select unnest(v_old) intersect select unnest(new.replaced_roles))
     when new.role in ('rejected', public.legacy_role(v_old)) then v_old
     when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
     when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
@@ -273,6 +274,7 @@ begin
   end if;
   update public.profiles
   set role = case p_to when 'approved' then public.legacy_role(public.feature_roles(id)) else p_to::public.app_role end,
+    replaced_status = null,
     updated_at = now()
   where id = p_user_id
     and case when role in ('pending', 'rejected') then role::text else 'approved' end = p_from

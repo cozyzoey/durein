@@ -190,7 +190,10 @@ async function logInWithKakao({ url }: Auth, user: KakaoUser) {
   callback.searchParams.set('state', new URL(started.headers.get('location') ?? '').searchParams.get('state') ?? '')
   callback.searchParams.set('code', Buffer.from(JSON.stringify(user)).toString('base64url'))
   const finished = await fetch(callback, { redirect: 'manual' })
-  expect(finished.headers.get('location'), '카카오 로그인').toContain('access_token=')
+  const location = new URL(finished.headers.get('location') ?? '')
+  const token = new URLSearchParams(location.hash.slice(1)).get('access_token')
+  expect(token, '카카오 로그인').not.toBeNull()
+  return token
 }
 
 let kakaoIds = Date.now()
@@ -257,11 +260,19 @@ test('카카오가 이메일을 주지 않아도 알리고 나중에 이메일�
   const notice = signupOf('kakao', String(id))
   await expect.poll(() => webhook.received).toEqual(asRequests(notice))
 
-  await logInWithKakao(auth, { id, email: newEmail('later') })
-  runSql(`update auth.users set email = :'email', email_confirmed_at = now() where id = :'id';`, {
-    id: notice.id,
-    email: newEmail('later'),
+  const token = await logInWithKakao(auth, { id, email: newEmail('later') })
+  const email = newEmail('added')
+  const added = await fetch(`${auth.url}/user`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ email }),
   })
+  expect(added.status, '이메일 추가').toBe(200)
+  const change = runSql(`select email_change_token_new from auth.users where id = :'id';`, { id: notice.id })
+  const verified = await postAuth(auth, '/verify', { type: 'email_change', token_hash: change })
+  expect(verified.status, '추가한 이메일 인증').toBe(200)
+  const confirmed = `select id from auth.users where email = :'email' and email_confirmed_at is not null`
+  expect(readJson(confirmed, { email }), '이메일이 인증된 회원').toEqual([{ id: notice.id }])
   expect(sentCount() - before).toBe(1)
 })
 

@@ -43,10 +43,10 @@ describe('계정 순서', () => {
     expect(keepOrder(ORDER, changed)).toBe(ORDER)
   })
 
-  it('그사이 가입한 계정은 승인 대기 맨 위에 넣고 지워진 계정은 뺀다', () => {
+  it('그사이 가입한 계정은 승인 대기 끝에 넣어 있던 줄을 밀지 않고 지워진 계정은 뺀다', () => {
     const later = [...MEMBERS.filter((m) => m.id !== 'na'), member('later', 'pending', '', 5)]
     expect(keepOrder(ORDER, later)).toEqual({
-      waiting: ['later', 'new', 'old'],
+      waiting: ['new', 'old', 'later'],
       accounts: ['ga', 'na2', 'blank'],
       rejected: ['no2', 'no'],
     })

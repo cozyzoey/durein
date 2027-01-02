@@ -31,11 +31,8 @@ export function keepOrder(order: MemberOrder, members: Member[]): MemberOrder {
   const added = firstOrder(members.filter((member) => !placed.has(member.id)))
   const removed = [...placed].some((id) => !present.has(id))
   if (!removed && Object.values(added).flat().length === 0) return order
-  return {
-    waiting: [...added.waiting, ...order.waiting.filter((id) => present.has(id))],
-    accounts: [...order.accounts.filter((id) => present.has(id)), ...added.accounts],
-    rejected: [...added.rejected, ...order.rejected.filter((id) => present.has(id))],
-  }
+  const keep = (section: MemberSection) => [...order[section].filter((id) => present.has(id)), ...added[section]]
+  return { waiting: keep('waiting'), accounts: keep('accounts'), rejected: keep('rejected') }
 }
 
 export function findMembers(members: Member[], query: string) {

@@ -326,6 +326,31 @@ test('목록을 연 뒤 본인이 이름을 바꾼 계정은 이전 이름을 �
   expect(saved(email).role).toBe('pending')
 })
 
+test('처리하는 사이 가입한 사람이 있어도 줄이 밀리지 않고, 묻는 사이 이름이 바뀌면 묻기를 멈춘다', async ({ page }) => {
+  const email = addWaiting()
+  const other = addWaiting()
+  const { row } = await openMembers(page, other)
+  const asked = memberRow(page, email).row
+  await asked.getByRole('button', { name: /관리자로 승인$/ }).click()
+  const promote = asked.getByRole('button', { name: '관리자로 올리기', exact: true })
+  await expect(promote).toBeVisible()
+  const top = () => row.evaluate((element) => element.getBoundingClientRect().top + scrollY)
+  const before = await top()
+  const late = addWaiting()
+  runSql(
+    `update public.profiles set display_name = '바뀐 이름', updated_at = now()
+      where id = (select id from auth.users where email = :'email');`,
+    { email },
+  )
+  await memberRow(page, other).reject.click()
+  await expect(memberRow(page, other).rejected).toBeVisible()
+  await expect(memberRow(page, late).row).toBeVisible()
+  expect(await top()).toBe(before)
+  await expect(asked.getByText('바뀐 이름')).toBeVisible()
+  await expect(promote).toHaveCount(0)
+  expect(saved(email).role).toBe('pending')
+})
+
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
   const email = newEmail('status')
   await logIn(page, email, '상태 시험')

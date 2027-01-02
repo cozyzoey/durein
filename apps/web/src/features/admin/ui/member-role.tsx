@@ -19,7 +19,7 @@ const CONFIRMS = {
   rejected: { title: '거절 확인', action: '거절하기' },
 }
 
-type Asked = { from: AppRole; to: keyof typeof CONFIRMS }
+type Asked = { from: AppRole; at: string; to: keyof typeof CONFIRMS }
 
 export function MemberRole({
   member,
@@ -40,7 +40,7 @@ export function MemberRole({
   const askButtons = useRef<Partial<Record<Asked['to'], HTMLButtonElement | null>>>({})
   const cancelled = useRef<Asked['to']>(undefined)
   const label = memberLabel(member)
-  const asking = asked?.from === member.role ? asked.to : null
+  const asking = asked?.from === member.role && asked.at === member.updated_at ? asked.to : null
   const approved = APPROVED_ROLES.includes(member.role)
   if (asked && !asking) setAsked(null)
 
@@ -88,7 +88,7 @@ export function MemberRole({
 
   function ask(to: Asked['to']) {
     setBlockingTaps(true)
-    setAsked({ from: member.role, to })
+    setAsked({ from: member.role, at: member.updated_at, to })
   }
 
   function press(value: string) {

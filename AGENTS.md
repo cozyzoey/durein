@@ -57,7 +57,7 @@
 
 ## 데이터
 
-- 실명은 DB와 `seed-private/`(gitignore)에만 둔다. 코드, 문서, 커밋 메시지, PR에 적지 않는다.
+- 실명은 DB와 `seed-private/`(gitignore)에만 둔다. 코드, 문서, 커밋 메시지, 이슈, PR에 적지 않는다.
 - 쓰기 권한은 RLS와 RPC로 지킨다. 화면 검사만으로 막지 않는다.
 - 섬김표와 봉사표의 칸은 `set_assignments`로만 바꾼다.
 - 발행한 주보 버전과 규칙 문서(`rule_documents`)는 고치지 않고 새 버전을 만든다.

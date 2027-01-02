@@ -1,0 +1,25 @@
+name: 개발 요청
+description: 새 기능을 요청하거나 오류를 알려 주세요.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **이 글은 누구나 볼 수 있어요.** 교인 실명, 연락처, 실명이 보이는 화면 캡처는 올리지 마세요.
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇이 필요한가요?
+      description: 오류라면 무엇을 눌렀고 어떻게 됐는지 적어 주세요.
+      placeholder: '예: 섬김표에서 내 이름만 모아 보고 싶어요.'
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 왜 필요한가요?
+      placeholder: '예: 표가 길어서 내 차례를 찾기 어려워요.'
+  - type: input
+    id: where
+    attributes:
+      label: 어느 화면인가요?
+      placeholder: '예: 섬김표'

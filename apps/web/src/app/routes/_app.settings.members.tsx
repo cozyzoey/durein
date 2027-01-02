@@ -10,19 +10,19 @@ const loadMembers = createServerFn().handler(async () => {
   const { supabase, viewer } = await guardPage('/settings/members', 'admin')
   const [members, profiles, people, moduleRoles] = await Promise.all([
     supabase.rpc('admin_list_members'),
-    supabase.from('profiles').select('id, updated_at'),
+    supabase.from('profiles').select('id, role, updated_at'),
     supabase.from('people').select('id, name, title').eq('active', true).order('name'),
     supabase.from('module_members').select('user_id, module, role'),
   ])
   if (members.error || profiles.error || people.error || moduleRoles.error)
     throw new Error('계정 목록을 불러오지 못했어요.')
-  const savedAt = new Map(profiles.data.map((profile) => [profile.id, profile.updated_at]))
+  const saved = new Map(profiles.data.map(({ id, role, updated_at }) => [id, { role, updated_at }]))
   return {
     viewerId: viewer.userId,
-    members: (members.data as Omit<Member, 'updated_at'>[]).map((member) => ({
-      ...member,
-      updated_at: savedAt.get(member.id) ?? '',
-    })) satisfies Member[],
+    members: (members.data as Member[]).flatMap((member) => {
+      const now = saved.get(member.id)
+      return now ? [{ ...member, ...now } as Member] : []
+    }),
     moduleRoles: moduleRoles.data as { user_id: string; module: string; role: string }[],
     people: (people.data as { id: string; name: string; title: string | null }[]).map((p) => ({
       key: p.id,

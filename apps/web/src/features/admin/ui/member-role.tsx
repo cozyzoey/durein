@@ -60,12 +60,16 @@ export function MemberRole({
     return {
       key: 'role',
       cell: '권한',
-      save: (undoing) => {
-        const savedAt = undoing?.savedAt ?? lastSavedAt
-        return setMemberRole({
-          data: toFormData({ id: member.id, role, seen, ...(savedAt && { undoing: savedAt }) }),
-        })
-      },
+      save: (undoing) =>
+        setMemberRole({
+          data: toFormData({
+            id: member.id,
+            role,
+            seen,
+            seen_at: undoing?.savedAt ?? lastSavedAt ?? member.updated_at,
+            ...((undoing || lastSavedAt) && { undoing: '1' }),
+          }),
+        }),
       done: `${label} 계정을 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }

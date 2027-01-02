@@ -17,7 +17,8 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const { supabase } = await requireAdmin()
     const [role, seen] = ['role', 'seen'].map((name) => ROLES.find((known) => known === data.get(name)))
     if (!role || !seen) return { ok: false, message: '없는 권한이에요.' }
-    return saveMemberRole(supabase, String(data.get('id')), role, seen, data.get('undoing') as string | null)
+    const seenAt = data.get('seen_at') as string | null
+    return saveMemberRole(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
   })
 
 export const setModuleRole = createServerFn({ method: 'POST' })

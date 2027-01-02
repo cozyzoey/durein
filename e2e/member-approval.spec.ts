@@ -240,6 +240,28 @@ test('다른 관리자가 다시 거절한 뒤 다른 계정을 저장해도 그
   expect(saved(email).role).toBe('pending')
 })
 
+test('다른 관리자가 승인했다 다시 거절한 계정은 오래된 화면에서 승인되지 않는다', async ({ page }) => {
+  const email = addWaiting()
+  setRole(email, 'rejected')
+  const { accept, role } = await openMembers(page, email)
+  for (const next of ['reader', 'rejected'] as const) setRole(email, next)
+  await accept.click()
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 저장하지 않았어요')
+  expect(saved(email).role).toBe('rejected')
+  await accept.click()
+  await expect(role('교인')).toBeChecked()
+  expect(saved(email).role).toBe('reader')
+})
+
+test('두 계정이 같은 교인에 연결돼 있었으면 거절을 되돌릴 때 연결이 돌아온다', () => {
+  const person = addPerson()
+  const emails = [addWaiting(person), addWaiting(person)]
+  setRole(emails[0], 'rejected')
+  expect(emails.map(readLinkedPerson)).toEqual(['', person])
+  setRole(emails[0], 'pending')
+  expect(emails.map(readLinkedPerson)).toEqual([person, person])
+})
+
 for (const action of ['거절', '이름 저장'] as const) {
   test(`${action} 응답이 오기 전에 다른 관리자가 바꿨으면 그 줄의 되돌리기가 덮어쓰지 않는다`, async ({ page }) => {
     const person = addPerson()

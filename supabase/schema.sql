@@ -341,14 +341,19 @@ CREATE OR REPLACE FUNCTION "public"."move_rejected_person"() RETURNS "trigger"
 begin
   if new.role::text = 'rejected' then
     new.rejected_person_id := new.person_id;
+    new.rejected_person_shared := exists (
+      select 1 from public.profiles where person_id = new.person_id and id <> new.id
+    );
     new.person_id := null;
     return new;
   end if;
   perform 1 from public.people where id = old.rejected_person_id for update;
-  if not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
+  if old.rejected_person_shared
+    or not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
     new.person_id := old.rejected_person_id;
   end if;
   new.rejected_person_id := null;
+  new.rejected_person_shared := false;
   return new;
 end;
 $$;
@@ -1240,7 +1245,8 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "person_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "rejected_person_id" "uuid"
+    "rejected_person_id" "uuid",
+    "rejected_person_shared" boolean DEFAULT false NOT NULL
 );
 
 
@@ -1252,6 +1258,10 @@ COMMENT ON TABLE "public"."profiles" IS '[공용] 로그인 계정과 권한. pe
 
 
 COMMENT ON COLUMN "public"."profiles"."rejected_person_id" IS '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."rejected_person_shared" IS '거절할 때 다른 계정도 그 교인에 연결돼 있었는지';
 
 
 

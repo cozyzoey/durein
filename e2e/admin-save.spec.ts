@@ -413,7 +413,7 @@ test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권�
     email,
   })
   await approve.click()
-  await expect(errorToast(page)).toContainText('그사이 권한이 바뀌어 저장하지 않았어요')
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 저장하지 않았어요')
   await expect(status).toHaveText('권한 저장 안 됨')
   await expect(role('관리자')).toBeChecked()
   await expect(page.getByRole('button', { name: '되돌리기', exact: true })).toHaveCount(0)

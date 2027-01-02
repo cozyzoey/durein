@@ -409,6 +409,7 @@
 | created_at | timestamp with time zone | 필수 |  |
 | updated_at | timestamp with time zone | 필수 |  |
 | rejected_person_id | uuid |  | people |
+| rejected_person_shared | boolean | 필수 |  |
 
 권한 규칙: profiles self or admin (select), profiles self update (update)
 

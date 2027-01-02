@@ -12,21 +12,22 @@ const UNDO_BLOCKED = {
   ok: false,
   message: '그사이 계정이 바뀌어 되돌리지 않았어요. 지금 권한을 확인해 주세요.',
 }
-const CHANGED = { ok: false, message: '그사이 권한이 바뀌어 저장하지 않았어요. 지금 권한을 확인해 주세요.' }
+const CHANGED = { ok: false, message: '그사이 계정이 바뀌어 저장하지 않았어요. 지금 이름과 권한을 확인해 주세요.' }
 
 export async function saveMemberRole(
   supabase: SupabaseClient,
   id: string,
   role: AppRole,
   seen: AppRole,
-  undoing: string | null,
+  seenAt: string | null,
+  undoing: boolean,
 ) {
   const stale = undoing ? UNDO_BLOCKED : CHANGED
   const { data: savedAt, error: rejected } = await supabase.rpc('admin_change_member_role', {
     p_user_id: id,
     p_from: seen,
     p_to: role,
-    ...(undoing && { p_saved_at: undoing }),
+    ...(seenAt && { p_saved_at: seenAt }),
   })
   const changed = rejected?.code === ROLE_CHANGED
   if (rejected?.code && !changed) return FAILED

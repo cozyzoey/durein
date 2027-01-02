@@ -3,9 +3,11 @@ alter type public.app_role add value 'reader' before 'editor';
 alter type public.app_role add value 'rejected';
 
 alter table public.profiles
-  add column rejected_person_id uuid references public.people (id) on delete set null;
+  add column rejected_person_id uuid references public.people (id) on delete set null,
+  add column rejected_person_shared boolean not null default false;
 create index profiles_rejected_person_id_idx on public.profiles (rejected_person_id);
 comment on column public.profiles.rejected_person_id is '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
+comment on column public.profiles.rejected_person_shared is '거절할 때 다른 계정도 그 교인에 연결돼 있었는지';
 
 create function public.is_rejected()
 returns boolean
@@ -31,14 +33,19 @@ as $$
 begin
   if new.role::text = 'rejected' then
     new.rejected_person_id := new.person_id;
+    new.rejected_person_shared := exists (
+      select 1 from public.profiles where person_id = new.person_id and id <> new.id
+    );
     new.person_id := null;
     return new;
   end if;
   perform 1 from public.people where id = old.rejected_person_id for update;
-  if not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
+  if old.rejected_person_shared
+    or not exists (select 1 from public.profiles where person_id = old.rejected_person_id and id <> new.id) then
     new.person_id := old.rejected_person_id;
   end if;
   new.rejected_person_id := null;
+  new.rejected_person_shared := false;
   return new;
 end;
 $$;

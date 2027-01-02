@@ -6,7 +6,7 @@ test('관리자는 계정 목록에서 자기 권한을 바꿀 수 없다', asyn
   const row = page.getByRole('listitem').filter({ hasText: email })
   await expect(row.getByText('관리자 · 내 계정')).toBeVisible()
   await expect(row.getByRole('radio')).toHaveCount(0)
-  await expect(row.getByRole('button', { name: /승인|올리기/ })).toHaveCount(0)
+  await expect(row.getByRole('button', { name: /승인|올리기|거절/ })).toHaveCount(0)
 })
 
 test('편집자가 계정과 권한 주소를 열면 계정 목록을 보지 못한다', async ({ page }) => {

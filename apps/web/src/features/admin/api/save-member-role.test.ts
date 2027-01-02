@@ -16,9 +16,9 @@ function rows(...body: { role: string }[]): Reply {
 }
 
 const STALE: Reply = { status: 409, body: { code: 'PT409', message: 'member role changed' } }
-const CHANGED = '그사이 권한이 바뀌어 저장하지 않았어요. 지금 권한을 확인해 주세요.'
+const CHANGED = '그사이 계정이 바뀌어 저장하지 않았어요. 지금 이름과 권한을 확인해 주세요.'
 
-function save(write: Reply, read: Reply, undoing: string | null = null) {
+function save(write: Reply, read: Reply, undoing = false) {
   async function reply(input: RequestInfo | URL) {
     const url = input instanceof Request ? input.url : String(input)
     const answer = url.includes('/rpc/admin_change_member_role') ? write : read
@@ -29,7 +29,7 @@ function save(write: Reply, read: Reply, undoing: string | null = null) {
     })
   }
   const supabase = createClient('http://localhost:1', 'test-key', { global: { fetch: reply }, db: { retry: false } })
-  return saveMemberRole(supabase, 'member', 'admin', 'pending', undoing)
+  return saveMemberRole(supabase, 'member', 'admin', 'pending', SAVED_AT, undoing)
 }
 
 describe('계정 권한 저장 결과', () => {
@@ -63,7 +63,7 @@ describe('계정 권한 저장 결과', () => {
 
 describe('화면에서 본 권한과 지금 권한이 다를 때', () => {
   it('되돌리기는 되돌리지 않았다고 알린다', async () => {
-    expect(await save(STALE, rows({ role: 'pending' }), SAVED_AT)).toEqual({
+    expect(await save(STALE, rows({ role: 'pending' }), true)).toEqual({
       ok: false,
       message: '그사이 계정이 바뀌어 되돌리지 않았어요. 지금 권한을 확인해 주세요.',
     })

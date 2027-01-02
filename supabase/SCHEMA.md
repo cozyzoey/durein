@@ -408,8 +408,10 @@
 | person_id | uuid |  | people |
 | created_at | timestamp with time zone | 필수 |  |
 | updated_at | timestamp with time zone | 필수 |  |
+| rejected_person_id | uuid |  | people |
+| rejected_person_peers | uuid[] | 필수 |  |
 
-권한 규칙: profiles self or admin (select), profiles self update (update)
+권한 규칙: profiles self or admin (select)
 
 ### roster_cron_runs
 
@@ -545,14 +547,15 @@
 `net` 스키마를 API에 공개하거나 일반 사용자(`anon`, `authenticated`)가 부를 수 있는 동적 SQL 함수를 만들면 웹훅 주소가 드러난다.
 
 - `admin_change_member_role(p_user_id uuid, p_from app_role, p_to app_role, p_saved_at timestamp with time zone)` → `timestamp with time zone`
-- `admin_list_members()` → `TABLE(id uuid, email text, display_name text, role app_role, person_id uuid, created_at timestamp with time zone, last_sign_in_at timestamp with time zone)`
-- `admin_set_member_person(p_user_id uuid, p_person_id uuid)` → `void`
+- `admin_list_members()` → `TABLE(id uuid, email text, display_name text, role app_role, person_id uuid, created_at timestamp with time zone, updated_at timestamp with time zone, last_sign_in_at timestamp with time zone)`
+- `admin_set_member_person(p_user_id uuid, p_person_id uuid)` → `timestamp with time zone`
 - `admin_set_member_role(p_user_id uuid, p_role app_role)` → `void`
 - `claim_first_admin()` → `boolean`
 - `has_admin()` → `boolean`
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_editor()` → `boolean`
+- `is_rejected()` → `boolean`
 - `notify_webhook(p_kind text, p_id uuid)` → `void`
 - `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`

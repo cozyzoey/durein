@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { requireAdmin } from '@durein/platform/viewer.server'
-import type { AppRole } from '@durein/platform/viewer'
+import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
 import type { SaveResult } from '@/shared/lib/use-row-saves'
@@ -9,7 +9,7 @@ import type { SaveResult } from '@/shared/lib/use-row-saves'
 import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
 import { saveMemberRole } from './save-member-role'
 
-const ROLES: AppRole[] = ['pending', 'editor', 'admin']
+const ROLES = Object.keys(ROLE_LABELS) as AppRole[]
 
 export const setMemberRole = createServerFn({ method: 'POST' })
   .validator(formData)
@@ -17,7 +17,8 @@ export const setMemberRole = createServerFn({ method: 'POST' })
     const { supabase } = await requireAdmin()
     const [role, seen] = ['role', 'seen'].map((name) => ROLES.find((known) => known === data.get(name)))
     if (!role || !seen) return { ok: false, message: '없는 권한이에요.' }
-    return saveMemberRole(supabase, String(data.get('id')), role, seen, data.get('undoing') as string | null)
+    const seenAt = data.get('seen_at') as string | null
+    return saveMemberRole(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
   })
 
 export const setModuleRole = createServerFn({ method: 'POST' })
@@ -38,11 +39,12 @@ export const setMemberPerson = createServerFn({ method: 'POST' })
   .validator(formData)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin()
-    const { error } = await supabase.rpc('admin_set_member_person', {
+    const { data: savedAt, error } = await supabase.rpc('admin_set_member_person', {
       p_user_id: String(data.get('id')),
       p_person_id: String(data.get('person_id')),
     })
-    return error ? { ok: false, message: '이름을 저장하지 못했어요.' } : { ok: true, message: '이름을 저장했어요.' }
+    if (error) return { ok: false, message: '이름을 저장하지 못했어요.' }
+    return { ok: true, message: '이름을 저장했어요.', savedAt: String(savedAt) }
   })
 
 const FEEDBACK_CHANGED = '그사이 값이 바뀌어 저장하지 않았어요. 지금 값을 확인해 주세요.'

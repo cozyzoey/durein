@@ -5,12 +5,16 @@ import type { SaveChange } from '@/shared/lib/use-row-saves'
 import { toFormData } from '@durein/platform/form-data'
 import { Button } from '@durein/ui/button'
 import { EntityPicker, type PickerOption } from '@durein/ui/entity-picker'
+import { cn } from '@durein/ui/lib/utils'
 
 import { setMemberPerson } from '../api/actions'
 import type { Member } from '../model/member'
 
+const NAME =
+  '-ml-2 h-auto min-h-11 max-w-full justify-start px-2 py-1 text-left text-lg font-semibold break-words whitespace-normal has-[>svg]:px-2'
+
 export function MemberName({
-  member: { id, email, display_name: name },
+  member: { id, email, display_name: name, role },
   people,
   disabled,
   onSave,
@@ -48,13 +52,24 @@ export function MemberName({
     return ok
   }
 
+  if (role === 'rejected') {
+    return (
+      <Button asChild variant="ghost" className={cn(NAME, 'pointer-events-none')}>
+        <p>
+          <span className="min-w-0">{name || '이름 없음'}</span>
+          <Pencil className="invisible" aria-hidden />
+        </p>
+      </Button>
+    )
+  }
+
   if (name && !open) {
     return (
       <Button
         ref={nameButton}
         type="button"
         variant="ghost"
-        className="-ml-2 h-auto min-h-11 max-w-full justify-start px-2 py-1 text-left text-lg font-semibold break-words whitespace-normal has-[>svg]:px-2"
+        className={NAME}
         aria-label={`${name} 이름 바꾸기`}
         disabled={disabled}
         onClick={() => setOpen(true)}

@@ -25,8 +25,10 @@ COMMENT ON SCHEMA "public" IS 'standard public schema';
 
 CREATE TYPE "public"."app_role" AS ENUM (
     'pending',
+    'reader',
     'editor',
-    'admin'
+    'admin',
+    'rejected'
 );
 
 
@@ -71,7 +73,7 @@ $$;
 ALTER FUNCTION "public"."admin_change_member_role"("p_user_id" "uuid", "p_from" "public"."app_role", "p_to" "public"."app_role", "p_saved_at" timestamp with time zone) OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."admin_list_members"() RETURNS TABLE("id" "uuid", "email" "text", "display_name" "text", "role" "public"."app_role", "person_id" "uuid", "created_at" timestamp with time zone, "updated_at" timestamp with time zone, "last_sign_in_at" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -80,10 +82,10 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select p.id, u.email::text, p.display_name, p.role, p.person_id, p.created_at, u.last_sign_in_at
+    select p.id, u.email::text, p.display_name, p.role, p.person_id, p.created_at, p.updated_at, u.last_sign_in_at
     from public.profiles p
     join auth.users u on u.id = p.id
-    order by p.created_at;
+    order by p.created_at, p.id;
 end;
 $$;
 
@@ -91,13 +93,14 @@ $$;
 ALTER FUNCTION "public"."admin_list_members"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."admin_set_member_person"("p_user_id" "uuid", "p_person_id" "uuid") RETURNS "void"
+CREATE OR REPLACE FUNCTION "public"."admin_set_member_person"("p_user_id" "uuid", "p_person_id" "uuid") RETURNS timestamp with time zone
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 declare
   v_name text;
   v_old public.profiles;
+  v_saved_at timestamptz;
 begin
   if not public.is_admin() then
     raise exception 'forbidden' using errcode = '42501';
@@ -110,13 +113,18 @@ begin
   if not found then
     raise exception '없는 계정이에요' using errcode = '22023';
   end if;
+  if v_old.role::text = 'rejected' then
+    raise exception '거절된 계정이에요' using errcode = '22023';
+  end if;
   update public.profiles
   set person_id = p_person_id, display_name = v_name, updated_at = now()
-  where id = p_user_id;
+  where id = p_user_id
+  returning updated_at into v_saved_at;
   update public.assignment_changes
   set changed_by_name = v_name
   where changed_by = p_user_id
     and (changed_by_name is null or (v_old.person_id is not null and changed_by_name = v_old.display_name));
+  return v_saved_at;
 end;
 $$;
 
@@ -222,7 +230,7 @@ CREATE OR REPLACE FUNCTION "public"."has_module_role"("p_module" "text", VARIADI
     where user_id = (select auth.uid())
       and module = p_module
       and (cardinality(p_roles) = 0 or role = any (p_roles))
-  )
+  ) and not public.is_rejected()
 $$;
 
 
@@ -255,6 +263,20 @@ $$;
 
 
 ALTER FUNCTION "public"."is_editor"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."is_rejected"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role::text = 'rejected'
+  )
+$$;
+
+
+ALTER FUNCTION "public"."is_rejected"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."log_assignment_change"() RETURNS "trigger"
@@ -310,6 +332,39 @@ $$;
 
 
 ALTER FUNCTION "public"."log_assignment_change"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."move_rejected_person"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if new.role::text = 'rejected' then
+    perform 1 from public.people where id = new.person_id for update;
+    new.rejected_person_id := new.person_id;
+    new.rejected_person_peers := array(
+      select id from public.profiles
+      where id <> new.id
+        and (person_id = new.person_id or (rejected_person_id = new.person_id and new.id = any (rejected_person_peers)))
+    );
+    new.person_id := null;
+    return new;
+  end if;
+  perform 1 from public.people where id = old.rejected_person_id for update;
+  if not exists (
+    select 1 from public.profiles
+    where person_id = old.rejected_person_id and id <> new.id and id <> all (old.rejected_person_peers)
+  ) then
+    new.person_id := old.rejected_person_id;
+  end if;
+  new.rejected_person_id := null;
+  new.rejected_person_peers := '{}';
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."move_rejected_person"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."notify_feedback"() RETURNS "trigger"
@@ -701,6 +756,7 @@ CREATE OR REPLACE FUNCTION "public"."set_my_name"("p_name" "text") RETURNS "void
 declare
   v_uid uuid := (select auth.uid());
   v_name text := left(btrim(p_name), 40);
+  v_role text;
   v_people uuid[];
 begin
   if v_uid is null then
@@ -709,9 +765,14 @@ begin
   if coalesce(v_name, '') = '' then
     raise exception '이름이 비어 있어요' using errcode = '22023';
   end if;
+  select role::text into v_role from public.profiles where id = v_uid for update;
+  if v_role = 'rejected' then
+    raise exception '거절된 계정이에요' using errcode = 'PT403';
+  end if;
   select array_agg(id) into v_people
   from public.people
   where active and replace(name, ' ', '') = replace(v_name, ' ', '');
+  perform 1 from public.people where cardinality(v_people) = 1 and id = v_people[1] for update;
   if cardinality(v_people) <> 1
     or exists (select 1 from public.profiles where person_id = v_people[1] and id <> v_uid) then
     v_people := null;
@@ -1238,7 +1299,9 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "role" "public"."app_role" DEFAULT 'pending'::"public"."app_role" NOT NULL,
     "person_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "rejected_person_id" "uuid",
+    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL
 );
 
 
@@ -1246,6 +1309,14 @@ ALTER TABLE "public"."profiles" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."profiles" IS '[공용] 로그인 계정과 권한. people과 연결된다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."rejected_person_id" IS '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."rejected_person_peers" IS '거절하기 전부터 그 교인에 함께 연결돼 있던 계정. 되돌릴 때 새로 연결된 계정과 구분한다';
 
 
 
@@ -1725,6 +1796,10 @@ CREATE INDEX "profiles_person_id_idx" ON "public"."profiles" USING "btree" ("per
 
 
 
+CREATE INDEX "profiles_rejected_person_id_idx" ON "public"."profiles" USING "btree" ("rejected_person_id");
+
+
+
 CREATE INDEX "roster_cron_runs_board_idx" ON "public"."roster_cron_runs" USING "btree" ("board_id");
 
 
@@ -1774,6 +1849,10 @@ CREATE OR REPLACE TRIGGER "duty_assignments_log" AFTER INSERT OR DELETE OR UPDAT
 
 
 CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" FOR EACH ROW EXECUTE FUNCTION "public"."notify_feedback"();
+
+
+
+CREATE OR REPLACE TRIGGER "profiles_move_rejected_person" BEFORE UPDATE OF "role" ON "public"."profiles" FOR EACH ROW WHEN (((("old"."role")::"text" = 'rejected'::"text") <> (("new"."role")::"text" = 'rejected'::"text"))) EXECUTE FUNCTION "public"."move_rejected_person"();
 
 
 
@@ -1936,6 +2015,11 @@ ALTER TABLE ONLY "public"."profiles"
 
 
 
+ALTER TABLE ONLY "public"."profiles"
+    ADD CONSTRAINT "profiles_rejected_person_id_fkey" FOREIGN KEY ("rejected_person_id") REFERENCES "public"."people"("id") ON DELETE SET NULL;
+
+
+
 ALTER TABLE ONLY "public"."roster_cron_runs"
     ADD CONSTRAINT "roster_cron_runs_board_id_fkey" FOREIGN KEY ("board_id") REFERENCES "public"."duty_boards"("id") ON DELETE CASCADE;
 
@@ -2037,7 +2121,7 @@ CREATE POLICY "bulletin_style_calls editors insert" ON "public"."bulletin_style_
 
 
 
-CREATE POLICY "bulletin_style_calls own read" ON "public"."bulletin_style_calls" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "bulletin_style_calls own read" ON "public"."bulletin_style_calls" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2156,7 +2240,7 @@ CREATE POLICY "module_members admin insert" ON "public"."module_members" FOR INS
 
 
 
-CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2225,10 +2309,6 @@ CREATE POLICY "profiles self or admin" ON "public"."profiles" FOR SELECT TO "aut
 
 
 
-CREATE POLICY "profiles self update" ON "public"."profiles" FOR UPDATE TO "authenticated" USING (("id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("id" = ( SELECT "auth"."uid"() AS "uid")));
-
-
-
 ALTER TABLE "public"."roster_cron_runs" ENABLE ROW LEVEL SECURITY;
 
 
@@ -2239,7 +2319,7 @@ CREATE POLICY "rule_assist_calls editors insert" ON "public"."rule_assist_calls"
 
 
 
-CREATE POLICY "rule_assist_calls own read" ON "public"."rule_assist_calls" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "rule_assist_calls own read" ON "public"."rule_assist_calls" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2416,8 +2496,18 @@ GRANT ALL ON FUNCTION "public"."is_editor"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."is_rejected"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."is_rejected"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."is_rejected"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."log_assignment_change"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."move_rejected_person"() FROM PUBLIC;
 
 
 
@@ -2650,17 +2740,33 @@ GRANT SELECT ON TABLE "public"."prayer_teams" TO "authenticated";
 
 
 
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "anon";
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "authenticated";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "anon";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";
 
 
 
-GRANT UPDATE("display_name") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("id") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
-GRANT UPDATE("updated_at") ON TABLE "public"."profiles" TO "authenticated";
+GRANT SELECT("display_name") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("role") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("person_id") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 

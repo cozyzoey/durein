@@ -7,6 +7,7 @@ export type Member = {
   role: AppRole
   person_id: string | null
   created_at: string
+  updated_at: string
 }
 
 export function memberLabel({ display_name, email }: Pick<Member, 'display_name' | 'email'>) {

@@ -6,13 +6,13 @@ import {
   logIn,
   newEmail,
   readAccessToken,
+  type Role,
   runSql,
   SUPABASE_URL,
   test,
   waitingForLock,
 } from './helpers.ts'
 
-type Role = 'pending' | 'editor' | 'admin'
 type Account = { id: string; token: string }
 
 function setRole(id: string, role: Role) {
@@ -72,9 +72,10 @@ function overwriteRole(token: string | null, { id }: Pick<Account, 'id'>, to: Ro
 test('관리자만 권한을 바꾸고 자기 관리자 권한은 내리지 못한다', async ({ page }) => {
   const target = addTarget('pending')
   const editor = await addAccount(page, 'editor')
-  const waiting = await addAccount(page, 'pending')
+  const others = []
+  for (const role of ['pending', 'reader', 'rejected'] as const) others.push((await addAccount(page, role)).token)
   const admin = await addAccount(page, 'admin')
-  for (const token of [null, waiting.token, editor.token]) {
+  for (const token of [null, ...others, editor.token]) {
     expect(await changeRole(token, target, 'pending', 'admin')).toBe('42501')
   }
   expect(await changeRole(editor.token, editor, 'editor', 'admin')).toBe('42501')
@@ -109,7 +110,7 @@ test('이전 권한을 받지 않는 함수도 관리자만 쓰고 자기 관리
   }
   expect(await overwriteRole(admin.token, admin, 'editor')).toBe('22023')
   expect([target, admin].map(savedRole)).toEqual(['pending', 'admin'])
-  for (const role of ['editor', 'admin', 'pending'] as const) {
+  for (const role of ['editor', 'admin', 'reader', 'rejected', 'pending'] as const) {
     expect(await overwriteRole(admin.token, target, role)).toBe('ok')
     expect(savedRole(target)).toBe(role)
   }

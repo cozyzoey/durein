@@ -38,6 +38,7 @@ function memberRow(page: Page, email: string) {
   const row = page.getByRole('main').getByRole('listitem').filter({ hasText: email })
   return {
     row,
+    accept: row.getByRole('button', { name: `${email} 승인`, exact: true }),
     approve: row.getByRole('button', { name: `${email} 편집자로 승인`, exact: true }),
     role: (name: string) => row.getByRole('radio', { name, exact: true }),
     promote: row.getByRole('button', { name: '관리자로 올리기', exact: true }),
@@ -131,12 +132,12 @@ for (const { name, use } of SIZES) {
 
     test('승인과 관리자로 올리기를 빠르게 두 번 눌러도 바꾼 권한이 그대로다', async ({ page }) => {
       const email = addPendingAccount()
-      const { approve, role, promote } = await openMember(page, email)
+      const { accept, role, promote } = await openMember(page, email)
       const steps = [
-        { button: approve, name: '편집자', saved: 'editor' },
-        { button: promote, name: '관리자', saved: 'admin' },
+        { button: accept, name: '교인', to: '교인으로', saved: 'reader' },
+        { button: promote, name: '관리자', to: '관리자로', saved: 'admin' },
       ]
-      for (const { button, name, saved } of steps) {
+      for (const { button, name, to, saved } of steps) {
         if (button === promote) await role('관리자').click()
         await button.click({ trial: true })
         const box = (await button.boundingBox())!
@@ -150,14 +151,14 @@ for (const { name, use } of SIZES) {
           return item?.querySelector('[role=radio]:not(:disabled)')
         }, point)
         await page.mouse.click(point.x, point.y)
-        await expect(page.getByText(`${email} 계정을 ${name}로 바꿨어요`)).toBeVisible()
-        await role('승인 대기').click({ trial: true })
+        await expect(page.getByText(`${email} 계정을 ${to} 바꿨어요`)).toBeVisible()
+        await role('편집자').click({ trial: true })
         await expect(role(name)).toBeChecked()
         expect(savedRole(email)).toBe(saved)
       }
-      await role('승인 대기').click()
-      await expect(page.getByText(`${email} 계정을 승인 대기로 바꿨어요`)).toBeVisible()
-      expect(savedRole(email)).toBe('pending')
+      await role('교인').click()
+      await expect(page.getByText(`${email} 계정을 교인으로 바꿨어요`)).toBeVisible()
+      expect(savedRole(email)).toBe('reader')
     })
 
     test('권한을 바꾸고 되돌리기를 한 번 누르면 이전 권한으로 저장된다', async ({ page }) => {
@@ -172,10 +173,10 @@ for (const { name, use } of SIZES) {
 
       await approve.click()
       await expect(role('편집자')).toBeChecked()
-      await expect(role('승인 대기')).toBeEnabled()
-      await role('승인 대기').click()
-      await expect(page.getByText(`${email} 계정을 승인 대기로 바꿨어요`)).toBeVisible()
-      expect(savedRole(email)).toBe('pending')
+      await expect(role('교인')).toBeEnabled()
+      await role('교인').click()
+      await expect(page.getByText(`${email} 계정을 교인으로 바꿨어요`)).toBeVisible()
+      expect(savedRole(email)).toBe('reader')
     })
 
     test('관리자는 빠르게 두 번 눌러도 저장되지 않고 관리자로 올리기를 눌러야 저장된다', async ({ page }) => {
@@ -185,11 +186,12 @@ for (const { name, use } of SIZES) {
       await role('관리자').click({ trial: true })
       const box = (await role('관리자').boundingBox())!
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
-      await expect(role('편집자')).toBeChecked()
+      await expect(promote).toBeVisible()
       expect(savedRole(email)).toBe('editor')
+      await cancel.click()
+      await expect(role('관리자')).toBeFocused()
 
       await role('관리자').click()
-      await expect(promote).toBeVisible()
       await expect(cancel).toBeFocused()
       expect(savedRole(email)).toBe('editor')
       await promote.click()
@@ -399,6 +401,9 @@ test('승인한 뒤 이름을 저장하면 권한 되돌리기가 사라지고, 
   await expect(status).toHaveText('이름 저장됨')
   await expect(undoButton).toHaveCount(0)
   expect(savedRole(email)).toBe('editor')
+  await row.getByRole('button', { name: /승인 대기로 되돌리기$/ }).click()
+  await expect(row.getByRole('button', { name: /거절$/ })).toBeEnabled()
+  await expect.poll(() => savedRole(email)).toBe('pending')
 })
 
 test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권한을 보여 준다', async ({ page }) => {
@@ -408,7 +413,7 @@ test('오래된 화면에서 권한을 바꾸면 저장하지 않고 지금 권�
     email,
   })
   await approve.click()
-  await expect(errorToast(page)).toContainText('그사이 권한이 바뀌어 저장하지 않았어요')
+  await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 저장하지 않았어요')
   await expect(status).toHaveText('권한 저장 안 됨')
   await expect(role('관리자')).toBeChecked()
   await expect(page.getByRole('button', { name: '되돌리기', exact: true })).toHaveCount(0)
@@ -431,7 +436,9 @@ test('관리자로 올릴지 묻는 동안 권한이 바뀌면 묻기를 멈추�
   await memberRow(page, other).approve.click()
   await expect(memberRow(page, other).status).toHaveText('권한 저장됨')
   await expect(promote).toHaveCount(0)
-  await expect(role('승인 대기')).toBeChecked()
+  for (const button of [memberRow(page, email).accept, memberRow(page, email).approve])
+    await expect(button).toBeVisible()
+  await expect(memberRow(page, email).row.getByRole('button', { name: /관리자로 승인$/ })).toBeVisible()
   expect(savedRole(email)).toBe('pending')
 })
 
@@ -498,16 +505,15 @@ test('이름을 저장하다 연결이 끊기면 화면이 남고 그 줄에서 
 test('키보드로 승인하면 초점이 그 줄에 남아 다음 계정을 이어서 승인할 수 있다', async ({ page }) => {
   const second = addPendingAccount()
   const first = addPendingAccount()
-  const { approve, role } = await openMember(page, first)
-  await approve.focus()
+  const { accept, role } = await openMember(page, first)
+  await accept.focus()
   await page.keyboard.press('Enter')
-  await expect(role('편집자')).toBeFocused()
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await expect(memberRow(page, second).approve).toBeFocused()
+  await expect(role('교인')).toBeFocused()
+  for (let stop = 0; stop < 4; stop++) await page.keyboard.press('Tab')
+  await expect(memberRow(page, second).accept).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(memberRow(page, second).role('편집자')).toBeFocused()
-  expect([first, second].map(savedRole)).toEqual(['editor', 'editor'])
+  await expect(memberRow(page, second).role('교인')).toBeFocused()
+  expect([first, second].map(savedRole)).toEqual(['reader', 'reader'])
 })
 
 test('태그가 너무 많으면 자르지 않고 알리고, 줄이면 저장된다', async ({ page }) => {

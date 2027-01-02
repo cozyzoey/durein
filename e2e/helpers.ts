@@ -42,12 +42,12 @@ export async function waitForReact(target: Locator) {
     .toBe(true)
 }
 
-async function readLoginMail(email: string) {
+async function readLoginMail(email: string, count = 1) {
   let text = ''
   await expect(async () => {
     const found = await fetch(`${MAIL_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
     const { messages } = (await found.json()) as { messages: { ID: string }[] }
-    expect(messages, `${email}로 온 메일`).toHaveLength(1)
+    expect(messages, `${email}로 온 메일`).toHaveLength(count)
     const mail = await fetch(`${MAIL_URL}/api/v1/message/${messages[0].ID}`)
     text = ((await mail.json()) as { Text: string }).Text
   }).toPass({ timeout: 10_000 })
@@ -76,15 +76,19 @@ async function waitForMailTemplate() {
   mailReady = true
 }
 
-export async function logIn(page: Page, email: string, name = '시험 계정') {
+export async function enterCode(page: Page, email: string, mails = 1) {
   await waitForMailTemplate()
   await page.goto('/login?next=/me')
   const send = page.getByRole('button', { name: '로그인 메일 받기' })
   await waitForReact(send)
   await page.getByLabel('이메일').fill(email)
   await send.click()
-  await page.getByLabel('코드').fill(findCode(await readLoginMail(email)))
+  await page.getByLabel('코드').fill(findCode(await readLoginMail(email, mails)))
   await page.getByRole('button', { name: '코드로 로그인' }).click()
+}
+
+export async function logIn(page: Page, email: string, name = '시험 계정') {
+  await enterCode(page, email)
   const start = page.getByRole('button', { name: '시작하기' })
   await waitForReact(start)
   await page.getByLabel('이름').fill(name)
@@ -164,7 +168,7 @@ export async function drag(page: Page, from: { x: number; y: number }, by: { x: 
   await client.detach()
 }
 
-type Role = 'pending' | 'editor' | 'admin'
+export type Role = 'pending' | 'reader' | 'editor' | 'admin' | 'rejected'
 type Account = { role: Role; displayName?: string }
 
 const sessions = new Map<string, { email: string; cookies: Cookie[] }>()

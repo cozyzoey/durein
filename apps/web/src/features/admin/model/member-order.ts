@@ -1,6 +1,12 @@
 import type { Member } from './member'
 
-export type MemberOrder = { waiting: string[]; accounts: string[] }
+export type MemberSection = 'waiting' | 'accounts' | 'rejected'
+export type MemberOrder = Record<MemberSection, string[]>
+
+export function sectionOf({ role }: Pick<Member, 'role'>): MemberSection {
+  if (role === 'pending') return 'waiting'
+  return role === 'rejected' ? 'rejected' : 'accounts'
+}
 
 const newestFirst = (a: Member, b: Member) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)
 const byName = (a: Member, b: Member) =>
@@ -11,22 +17,22 @@ const byName = (a: Member, b: Member) =>
 const ids = (members: Member[]) => members.map((member) => member.id)
 
 export function firstOrder(members: Member[]): MemberOrder {
+  const inSection = (section: MemberSection) => members.filter((member) => sectionOf(member) === section)
   return {
-    waiting: ids(members.filter((member) => member.role === 'pending').sort(newestFirst)),
-    accounts: ids(members.filter((member) => member.role !== 'pending').sort(byName)),
+    waiting: ids(inSection('waiting').sort(newestFirst)),
+    accounts: ids(inSection('accounts').sort(byName)),
+    rejected: ids(inSection('rejected').sort(newestFirst)),
   }
 }
 
 export function keepOrder(order: MemberOrder, members: Member[]): MemberOrder {
-  const placed = new Set([...order.waiting, ...order.accounts])
+  const placed = new Set(Object.values(order).flat())
   const present = new Set(ids(members))
   const added = firstOrder(members.filter((member) => !placed.has(member.id)))
   const removed = [...placed].some((id) => !present.has(id))
-  if (!removed && added.waiting.length + added.accounts.length === 0) return order
-  return {
-    waiting: [...added.waiting, ...order.waiting.filter((id) => present.has(id))],
-    accounts: [...order.accounts.filter((id) => present.has(id)), ...added.accounts],
-  }
+  if (!removed && Object.values(added).flat().length === 0) return order
+  const keep = (section: MemberSection) => [...order[section].filter((id) => present.has(id)), ...added[section]]
+  return { waiting: keep('waiting'), accounts: keep('accounts'), rejected: keep('rejected') }
 }
 
 export function findMembers(members: Member[], query: string) {

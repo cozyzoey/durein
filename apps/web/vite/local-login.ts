@@ -10,7 +10,9 @@ const MODULES_FILE = fileURLToPath(new URL('../src/shared/config/modules.ts', im
 const ACCOUNTS = {
   admin: '관리자 시험 계정',
   editor: '편집자 시험 계정',
-  pending: '일반 시험 계정',
+  reader: '교인 시험 계정',
+  pending: '승인 대기 시험 계정',
+  rejected: '거절된 시험 계정',
 }
 
 type Role = keyof typeof ACCOUNTS

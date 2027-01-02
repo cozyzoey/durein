@@ -27,7 +27,7 @@ pnpm dev
 | pnpm                    | `npm install -g pnpm`                                                                   |
 | Docker(윈도우, 인텔 맥) | <https://docs.docker.com/get-started/get-docker>. 애플 실리콘 맥과 리눅스는 없어도 된다 |
 
-- **로그인**: `http://localhost:3000/login`에서 시험 계정(관리자, 편집자, 일반)을 누른다. 관리자 계정에는 로그인할 때마다 모든 메뉴의 모든 역할이 생긴다. 주소로 바로 로그인하려면 `/auth/local?role=admin&next=/me`를 연다. `role`은 `admin`, `editor`, `pending`이다.
+- **로그인**: `http://localhost:3000/login`에서 시험 계정(관리자, 편집자, 교인, 승인 대기, 거절됨)을 누른다. 관리자 계정에는 로그인할 때마다 모든 메뉴의 모든 역할이 생긴다. 주소로 바로 로그인하려면 `/auth/local?role=admin&next=/me`를 연다. `role`은 `admin`, `editor`, `reader`, `pending`, `rejected`다.
 - **Supabase 명령**: `pnpm supabase <명령>`으로 실행한다. Docker가 없으면 Supabase CLI의 실험 기능으로 DB를 켠다. `pnpm exec supabase`는 이 DB를 찾지 못한다.
 - **DB 화면**: `http://127.0.0.1:54323`
 - **DB 끄기**: `pnpm supabase stop`. 자료는 남는다.

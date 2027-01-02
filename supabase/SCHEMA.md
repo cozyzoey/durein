@@ -410,6 +410,7 @@
 | updated_at | timestamp with time zone | 필수 |  |
 | rejected_person_id | uuid |  | people |
 | rejected_person_peers | uuid[] | 필수 |  |
+| replaced_roles | text[] | 필수 |  |
 
 권한 규칙: profiles self or admin (select)
 
@@ -554,11 +555,12 @@
 - `admin_set_module_role(p_user_id uuid, p_module text, p_role text, p_on boolean)` → `timestamp with time zone`
 - `can_edit_items(p_items jsonb)` → `boolean`
 - `editable_boards()` → `text[]`
+- `feature_roles(p_user_id uuid)` → `text[]`
 - `has_admin()` → `boolean`
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_rejected()` → `boolean`
-- `legacy_role(p_user_id uuid)` → `app_role`
+- `legacy_role(p_roles text[])` → `app_role`
 - `notify_webhook(p_kind text, p_id uuid)` → `void`
 - `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`

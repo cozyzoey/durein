@@ -23,11 +23,12 @@ const FEATURES = {
   accounts: 'accounts:admin',
 }
 type Feature = keyof typeof FEATURES
-type Attempt = { name: string; needs: Feature[] | 'nobody'; sql: string }
+type Attempt = { name: string; needs: Feature[] | 'everyone' | 'nobody'; sql: string }
 
 const ALL = Object.keys(FEATURES) as Feature[]
 const EDITOR = ALL.filter((feature) => feature !== 'accounts')
 const DATE = week(20)
+const OPEN_DATE = week(21)
 
 function addUser(role: Role, modules: string[] = []) {
   const id = runSql(
@@ -152,12 +153,20 @@ function addRows() {
       ) insert into ids select 'version', id from added;
       with added as (insert into public.bulletin_templates (name, doc) values ('권한 시험', '{}') returning id)
         insert into ids select 'template', id from added;
+      with added as (
+        insert into public.bulletins (date, status) values (date '2100-01-01' + 300000 + (random() * 300000)::int, 'published')
+          returning id
+      ) insert into ids select 'open_bulletin', id from added;
+      insert into public.duty_dates (board_id, date, status) values ('serving', :'open_date', 'published')
+        on conflict (board_id, date) do update set status = 'published';
+      insert into public.duty_assignments (role_id, date, value)
+        select id, :'open_date', '공개' from ids where name = 'serving';
       with added as (insert into public.feedback (content) values ('권한 시험') returning id)
         insert into ids select 'feedback', id from added;
       insert into storage.objects (bucket_id, name)
         values ('bulletin-pdfs', :'pdf'), ('bulletin-images', :'pdf');
       select json_object_agg(name, id) from ids;`,
-      { date: DATE, pdf: `${newEmail('old')}.pdf` },
+      { date: DATE, open_date: OPEN_DATE, pdf: `${newEmail('old')}.pdf` },
     ),
   ) as Record<string, string>
 }
@@ -186,9 +195,9 @@ function boardAttempts(board: 'serving' | 'volunteer', ids: Record<string, strin
     '쉬는 기간 추가': `insert into public.candidate_absences (candidate_id, date_from, date_to) values ('${candidate}', '${DATE}', '${DATE}')`,
     '쉬는 기간 읽기': `select 1 from public.candidate_absences where candidate_id = '${candidate}'`,
     '쉬는 기간 지우기': `delete from public.candidate_absences where candidate_id = '${candidate}'`,
-    '공개 전 칸 읽기': `select 1 from public.duty_assignments where role_id = '${role}'`,
+    '공개 전 칸 읽기': `select 1 from public.duty_assignments where role_id = '${role}' and date = '${DATE}'`,
     '칸 직접 추가': `insert into public.duty_assignments (role_id, date, value) values ('${role}', '2099-01-04', '직접')`,
-    '칸 직접 고치기': `update public.duty_assignments set value = '직접' where role_id = '${role}'`,
+    '칸 직접 고치기': `update public.duty_assignments set value = '직접' where role_id = '${role}' and date = '${DATE}'`,
     '칸 직접 지우기': `delete from public.duty_assignments where role_id = '${role}'`,
     '칸 저장': callSql('save_assignments', [cell(role)]),
     '칸 비우기': callSql('save_assignments', [cell(role, '')]),
@@ -203,14 +212,14 @@ function boardAttempts(board: 'serving' | 'volunteer', ids: Record<string, strin
     '실행 기록 읽기': `select 1 from public.generation_runs where rule_spec_id = '${ids[`${board}_spec`]}'`,
     '실행 기록 고치기': `update public.generation_runs set applied_change_set = gen_random_uuid() where rule_spec_id = '${ids[`${board}_spec`]}'`,
     '자동 배정 기록 읽기': `select 1 from public.roster_cron_runs where board_id = '${board}' limit 1`,
-    '공개 전 변경 기록 읽기': `select 1 from public.assignment_changes where role_id = '${role}' limit 1`,
+    '공개 전 변경 기록 읽기': `select 1 from public.assignment_changes where role_id = '${role}' and not was_published limit 1`,
   }
   const moved = {
     '역할을 다른 표로 옮기기': `update public.duty_roles set board_id = '${other}' where id = '${role}'`,
     '날짜를 다른 표로 옮기기': `update public.duty_dates set board_id = '${other}', date = '2099-01-11' where board_id = '${board}' and date = '${DATE}'`,
     '후보를 다른 표로 옮기기': `update public.duty_role_candidates set role_id = '${ids[other]}' where id = '${candidate}'`,
     '쉬는 기간을 다른 표로 옮기기': `update public.candidate_absences set candidate_id = '${ids[`${other}_candidate`]}' where candidate_id = '${candidate}'`,
-    '칸을 다른 표로 옮기기': `update public.duty_assignments set role_id = '${ids[other]}', date = '2099-01-11' where role_id = '${role}'`,
+    '칸을 다른 표로 옮기기': `update public.duty_assignments set role_id = '${ids[other]}', date = '2099-01-11' where role_id = '${role}' and date = '${DATE}'`,
     '두 표를 섞어 저장': callSql('save_assignments', [cell(role), cell(ids[other])]),
     '두 표를 섞어 비우기': callSql('set_assignments', [cell(role, ''), cell(ids[other], '')]),
   }
@@ -225,7 +234,22 @@ function boardAttempts(board: 'serving' | 'volunteer', ids: Record<string, strin
 }
 
 function otherAttempts(ids: Record<string, string>, target: string): Attempt[] {
-  const groups: [Feature[] | 'nobody', Record<string, string>][] = [
+  const groups: [Attempt['needs'], Record<string, string>][] = [
+    [
+      'everyone',
+      {
+        '공개된 주보 읽기': `select 1 from public.bulletins where id = '${ids.open_bulletin}'`,
+        '주보 버전 읽기': `select 1 from public.bulletin_versions where id = '${ids.version}'`,
+        '공개된 칸 읽기': `select 1 from public.duty_assignments where role_id = '${ids.serving}' and date = '${OPEN_DATE}'`,
+        '공개된 변경 기록 읽기': `select 1 from public.assignment_changes where role_id = '${ids.serving}' and was_published limit 1`,
+        '역할 읽기': `select 1 from public.duty_roles where id = '${ids.serving}'`,
+        '날짜 읽기': `select 1 from public.duty_dates where board_id = 'serving' and date = '${DATE}'`,
+        '후보 읽기': `select 1 from public.duty_role_candidates where id = '${ids.serving_candidate}'`,
+        '사람 읽기': `select 1 from public.people where id = '${ids.person}'`,
+        '팀 이름 읽기': `select 1 from public.unit_names where unit_id = '${ids.unit}'`,
+      },
+    ],
+    [['bulletin'], { '공개 전 주보 읽기': `select 1 from public.bulletins where id = '${ids.bulletin}'` }],
     [
       ['people'],
       {
@@ -335,7 +359,9 @@ test('기능마다 그 역할을 가진 계정만 고치고, 승인 대기와 �
     const results = tryAndUndo(user, attempts)
     const done = attempts.filter((attempt) => isDone(results[attempt.name])).map((attempt) => attempt.name)
     const allowed = attempts
-      .filter(({ needs }) => needs !== 'nobody' && needs.every((need) => features.includes(need)))
+      .filter(
+        ({ needs }) => needs === 'everyone' || (needs !== 'nobody' && needs.every((need) => features.includes(need))),
+      )
       .map((attempt) => attempt.name)
     expect(done, `${name} 계정이 한 일`).toEqual(allowed)
   }
@@ -383,6 +409,42 @@ test('profiles.role만 바꾸는 이전 방식도 기능별 역할로 저장된�
   expect(rolesOf(user), '이미 일부 기능의 편집자면 넓히지 않는다').toEqual(['sample:writer', 'serving:editor'])
   setRole(user, 'reader')
   expect(rolesOf(user), '새 메뉴의 역할은 건드리지 않는다').toEqual(['sample:writer'])
+})
+
+test('이전 방식으로 바꿨다가 되돌리면 일부만 받은 기능이 그대로 돌아온다', () => {
+  for (const [features, mine, others] of [
+    [['serving'], 'editor', ['admin', 'reader']],
+    [['people', 'bulletin'], 'editor', ['admin', 'reader']],
+    [['accounts'], 'admin', ['editor', 'reader']],
+    [['accounts', 'volunteer'], 'admin', ['editor', 'reader']],
+  ] as [Feature[], Role, Role[]][]) {
+    for (const other of others) {
+      const user = addUser(mine)
+      runSql(`delete from public.module_members where user_id = :'user';`, { user })
+      giveRoles(user, rolesFor(features))
+      setRole(user, other)
+      expect(rolesOf(user), `${features} → ${other}`).toEqual(
+        rolesFor(other === 'admin' ? ALL : other === 'editor' ? EDITOR : []),
+      )
+      setRole(user, mine)
+      expect(rolesOf(user), `${features} → ${other} → ${mine}`).toEqual(rolesFor(features))
+    }
+  }
+})
+
+test('일부 기능만 고치는 사람은 계정에 연결된 교인을 지우지 못하고, 모든 기능의 편집자는 전처럼 지운다', () => {
+  const remove = (person: string) => [{ name: '지우기', sql: `delete from public.people where id = '${person}'` }]
+  const linked = addUser('reader')
+  const person = runSql(`insert into public.people (name) values ('연결시험') returning id;`)
+  runSql(`update public.profiles set person_id = :'person' where id = :'linked';`, { person, linked })
+  const people = addUser('reader', ['people:editor'])
+  const accountsToo = addUser('reader', ['people:editor', 'accounts:admin'])
+  const editor = addUser('editor')
+  for (const status of ['reader', 'rejected'] as const) {
+    setRole(linked, status)
+    expect(tryAndUndo(people, remove(person)), status).toEqual({ 지우기: '42501' })
+    for (const user of [accountsToo, editor]) expect(tryAndUndo(user, remove(person)), status).toEqual({ 지우기: '1' })
+  }
 })
 
 async function addAdmin(page: Page) {

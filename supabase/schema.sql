@@ -170,7 +170,7 @@ begin
     raise exception '자기 자신은 거절할 수 없어요' using errcode = '22023';
   end if;
   update public.profiles
-  set role = case p_to when 'approved' then public.legacy_role(id) else p_to::public.app_role end,
+  set role = case p_to when 'approved' then public.legacy_role(public.feature_roles(id)) else p_to::public.app_role end,
     updated_at = now()
   where id = p_user_id
     and case when role in ('pending', 'rejected') then role::text else 'approved' end = p_from
@@ -216,7 +216,7 @@ begin
     delete from public.module_members where user_id = p_user_id and module = p_module and role = p_role;
   end if;
   update public.profiles
-  set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(p_user_id) end,
+  set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(public.feature_roles(p_user_id)) end,
     updated_at = now()
   where id = p_user_id
   returning updated_at into v_saved_at;
@@ -281,6 +281,22 @@ $$;
 
 
 ALTER FUNCTION "public"."editable_boards"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."feature_roles"("p_user_id" "uuid") RETURNS "text"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select array(
+    select module || ':' || role from public.module_members
+    where user_id = p_user_id
+      and module || ':' || role in ('serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin')
+    order by 1
+  )
+$$;
+
+
+ALTER FUNCTION "public"."feature_roles"("p_user_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."handle_new_user"() RETURNS "trigger"
@@ -355,6 +371,30 @@ $$;
 ALTER FUNCTION "public"."is_rejected"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."keep_linked_person"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if (select auth.uid()) is not null
+    and not public.is_admin()
+    and not (
+      public.editable_boards() @> array['serving', 'volunteer']
+      and public.has_module_role('people', 'editor')
+      and public.has_module_role('bulletin', 'editor')
+    )
+    and exists (select 1 from public.profiles where person_id = old.id or rejected_person_id = old.id)
+  then
+    raise exception '계정에 연결된 교인이에요' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."keep_linked_person"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."keep_other_boards"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -382,24 +422,19 @@ $$;
 ALTER FUNCTION "public"."keep_other_boards"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."legacy_role"("p_user_id" "uuid") RETURNS "public"."app_role"
-    LANGUAGE "sql" STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION "public"."legacy_role"("p_roles" "text"[]) RETURNS "public"."app_role"
+    LANGUAGE "sql" STABLE
     SET "search_path" TO ''
     AS $$
   select case
-    when exists (
-      select 1 from public.module_members where user_id = p_user_id and module = 'accounts' and role = 'admin'
-    ) then 'admin'
-    when exists (
-      select 1 from public.module_members
-      where user_id = p_user_id and module in ('serving', 'volunteer', 'people', 'bulletin') and role = 'editor'
-    ) then 'editor'
+    when 'accounts:admin' = any (p_roles) then 'admin'
+    when cardinality(p_roles) > 0 then 'editor'
     else 'reader'
   end::public.app_role
 $$;
 
 
-ALTER FUNCTION "public"."legacy_role"("p_user_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."legacy_role"("p_roles" "text"[]) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."log_assignment_change"() RETURNS "trigger"
@@ -957,24 +992,25 @@ CREATE OR REPLACE FUNCTION "public"."sync_module_roles"() RETURNS "trigger"
     SET "search_path" TO ''
     AS $$
 declare
-  v_modules text[] := case new.role
-    when 'admin' then array['serving', 'volunteer', 'people', 'bulletin', 'accounts']
-    when 'editor' then array['serving', 'volunteer', 'people', 'bulletin']
+  v_old text[] := public.feature_roles(new.id);
+  v_new text[];
+begin
+  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(v_old) then
+    return new;
+  end if;
+  v_new := case
+    when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
+    when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
+    when new.role = 'editor' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor']
     else '{}'
   end;
-begin
-  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(new.id) then
-    return null;
-  end if;
   delete from public.module_members
-  where user_id = new.id
-    and module = any (array['serving', 'volunteer', 'people', 'bulletin', 'accounts'])
-    and module <> all (v_modules);
+  where user_id = new.id and module || ':' || role = any (v_old) and module || ':' || role <> all (v_new);
   insert into public.module_members (module, user_id, role)
-  select feature, new.id, case feature when 'accounts' then 'admin' else 'editor' end
-  from unnest(v_modules) as feature
+  select split_part(given, ':', 1), new.id, split_part(given, ':', 2) from unnest(v_new) as given
   on conflict do nothing;
-  return null;
+  new.replaced_roles := v_old;
+  return new;
 end;
 $$;
 
@@ -1454,7 +1490,8 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "rejected_person_id" "uuid",
-    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL
+    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL,
+    "replaced_roles" "text"[] DEFAULT '{}'::"text"[] NOT NULL
 );
 
 
@@ -1474,6 +1511,10 @@ COMMENT ON COLUMN "public"."profiles"."rejected_person_id" IS '거절할 때 푼
 
 
 COMMENT ON COLUMN "public"."profiles"."rejected_person_peers" IS '거절하기 전부터 그 교인에 함께 연결돼 있던 계정. 되돌릴 때 새로 연결된 계정과 구분한다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."replaced_roles" IS '이전 앱이 role을 바꾸기 전의 기능별 역할. 되돌리면 그대로 복원한다';
 
 
 
@@ -2009,6 +2050,10 @@ CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" 
 
 
 
+CREATE OR REPLACE TRIGGER "people_keep_linked_person" BEFORE DELETE ON "public"."people" FOR EACH ROW EXECUTE FUNCTION "public"."keep_linked_person"();
+
+
+
 CREATE OR REPLACE TRIGGER "people_keep_other_boards" BEFORE DELETE ON "public"."people" FOR EACH ROW EXECUTE FUNCTION "public"."keep_other_boards"();
 
 
@@ -2017,7 +2062,7 @@ CREATE OR REPLACE TRIGGER "profiles_move_rejected_person" BEFORE UPDATE OF "role
 
 
 
-CREATE OR REPLACE TRIGGER "profiles_sync_module_roles" AFTER UPDATE OF "role" ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."sync_module_roles"();
+CREATE OR REPLACE TRIGGER "profiles_sync_module_roles" BEFORE UPDATE OF "role" ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."sync_module_roles"();
 
 
 
@@ -2676,6 +2721,11 @@ GRANT ALL ON FUNCTION "public"."editable_boards"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."feature_roles"("p_user_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."feature_roles"("p_user_id" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."handle_new_user"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
 
@@ -2690,6 +2740,7 @@ GRANT ALL ON FUNCTION "public"."has_admin"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "service_role";
+GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "anon";
 
 
 
@@ -2705,12 +2756,16 @@ GRANT ALL ON FUNCTION "public"."is_rejected"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."keep_linked_person"() FROM PUBLIC;
+
+
+
 REVOKE ALL ON FUNCTION "public"."keep_other_boards"() FROM PUBLIC;
 
 
 
-REVOKE ALL ON FUNCTION "public"."legacy_role"("p_user_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."legacy_role"("p_user_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."legacy_role"("p_roles" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."legacy_role"("p_roles" "text"[]) TO "service_role";
 
 
 

@@ -63,6 +63,9 @@ as $$
   )
 $$;
 
+-- 공개된 주보의 읽기 규칙이 로그인하지 않은 사람에게도 이 함수를 부른다.
+grant execute on function public.has_module_role(text, text[]) to anon;
+
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -125,25 +128,38 @@ $$;
 revoke execute on function public.can_edit_items(jsonb) from public, anon;
 grant execute on function public.can_edit_items(jsonb) to authenticated, service_role;
 
-create function public.legacy_role(p_user_id uuid)
-returns public.app_role
+create function public.feature_roles(p_user_id uuid)
+returns text[]
 language sql
 stable
 security definer
 set search_path = ''
 as $$
+  select array(
+    select module || ':' || role from public.module_members
+    where user_id = p_user_id
+      and module || ':' || role in ('serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin')
+    order by 1
+  )
+$$;
+revoke execute on function public.feature_roles(uuid) from public, anon, authenticated;
+
+create function public.legacy_role(p_roles text[])
+returns public.app_role
+language sql
+stable
+set search_path = ''
+as $$
   select case
-    when exists (
-      select 1 from public.module_members where user_id = p_user_id and module = 'accounts' and role = 'admin'
-    ) then 'admin'
-    when exists (
-      select 1 from public.module_members
-      where user_id = p_user_id and module in ('serving', 'volunteer', 'people', 'bulletin') and role = 'editor'
-    ) then 'editor'
+    when 'accounts:admin' = any (p_roles) then 'admin'
+    when cardinality(p_roles) > 0 then 'editor'
     else 'reader'
   end::public.app_role
 $$;
-revoke execute on function public.legacy_role(uuid) from public, anon, authenticated;
+revoke execute on function public.legacy_role(text[]) from public, anon, authenticated;
+
+alter table public.profiles add column replaced_roles text[] not null default '{}';
+comment on column public.profiles.replaced_roles is '이전 앱이 role을 바꾸기 전의 기능별 역할. 되돌리면 그대로 복원한다';
 
 -- profiles.role만 바꾸는 이전 앱과 SQL도 같은 뜻의 기능별 역할로 저장되게 한다.
 create function public.sync_module_roles()
@@ -153,30 +169,31 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_modules text[] := case new.role
-    when 'admin' then array['serving', 'volunteer', 'people', 'bulletin', 'accounts']
-    when 'editor' then array['serving', 'volunteer', 'people', 'bulletin']
+  v_old text[] := public.feature_roles(new.id);
+  v_new text[];
+begin
+  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(v_old) then
+    return new;
+  end if;
+  v_new := case
+    when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
+    when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
+    when new.role = 'editor' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor']
     else '{}'
   end;
-begin
-  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(new.id) then
-    return null;
-  end if;
   delete from public.module_members
-  where user_id = new.id
-    and module = any (array['serving', 'volunteer', 'people', 'bulletin', 'accounts'])
-    and module <> all (v_modules);
+  where user_id = new.id and module || ':' || role = any (v_old) and module || ':' || role <> all (v_new);
   insert into public.module_members (module, user_id, role)
-  select feature, new.id, case feature when 'accounts' then 'admin' else 'editor' end
-  from unnest(v_modules) as feature
+  select split_part(given, ':', 1), new.id, split_part(given, ':', 2) from unnest(v_new) as given
   on conflict do nothing;
-  return null;
+  new.replaced_roles := v_old;
+  return new;
 end;
 $$;
 revoke execute on function public.sync_module_roles() from public, anon, authenticated, service_role;
 
 create trigger profiles_sync_module_roles
-  after update of role on public.profiles
+  before update of role on public.profiles
   for each row
   execute function public.sync_module_roles();
 
@@ -211,7 +228,7 @@ begin
     delete from public.module_members where user_id = p_user_id and module = p_module and role = p_role;
   end if;
   update public.profiles
-  set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(p_user_id) end,
+  set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(public.feature_roles(p_user_id)) end,
     updated_at = now()
   where id = p_user_id
   returning updated_at into v_saved_at;
@@ -246,7 +263,7 @@ begin
     raise exception '자기 자신은 거절할 수 없어요' using errcode = '22023';
   end if;
   update public.profiles
-  set role = case p_to when 'approved' then public.legacy_role(id) else p_to::public.app_role end,
+  set role = case p_to when 'approved' then public.legacy_role(public.feature_roles(id)) else p_to::public.app_role end,
     updated_at = now()
   where id = p_user_id
     and case when role in ('pending', 'rejected') then role::text else 'approved' end = p_from
@@ -296,6 +313,35 @@ create trigger units_keep_other_boards
   before delete on public.units
   for each row
   execute function public.keep_other_boards();
+
+-- 교인을 지우면 계정과의 연결도 풀린다. 네 기능을 모두 고치는 지금의 편집자는 전처럼 지울 수 있고, 일부 기능만 고치는 사람은 막는다.
+create function public.keep_linked_person()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is not null
+    and not public.is_admin()
+    and not (
+      public.editable_boards() @> array['serving', 'volunteer']
+      and public.has_module_role('people', 'editor')
+      and public.has_module_role('bulletin', 'editor')
+    )
+    and exists (select 1 from public.profiles where person_id = old.id or rejected_person_id = old.id)
+  then
+    raise exception '계정에 연결된 교인이에요' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+revoke execute on function public.keep_linked_person() from public, anon, authenticated, service_role;
+
+create trigger people_keep_linked_person
+  before delete on public.people
+  for each row
+  execute function public.keep_linked_person();
 
 create or replace function public.set_assignments(
   p_items jsonb,

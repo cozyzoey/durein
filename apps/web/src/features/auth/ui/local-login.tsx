@@ -3,7 +3,9 @@ import { Button } from '@durein/ui/button'
 const ROLES = [
   { role: 'admin', label: '관리자' },
   { role: 'editor', label: '편집자' },
-  { role: 'pending', label: '일반' },
+  { role: 'reader', label: '교인' },
+  { role: 'pending', label: '승인 대기' },
+  { role: 'rejected', label: '거절됨' },
 ]
 
 export function LocalLogin({ next }: { next: string }) {

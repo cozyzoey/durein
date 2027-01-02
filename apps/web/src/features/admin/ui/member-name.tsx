@@ -10,7 +10,7 @@ import { setMemberPerson } from '../api/actions'
 import type { Member } from '../model/member'
 
 export function MemberName({
-  member: { id, email, display_name: name },
+  member: { id, email, display_name: name, role },
   people,
   disabled,
   onSave,
@@ -46,6 +46,10 @@ export function MemberName({
     })
     if (ok && open) close()
     return ok
+  }
+
+  if (role === 'rejected') {
+    return <p className="flex min-h-11 items-center text-lg font-semibold break-words">{name || '이름 없음'}</p>
   }
 
   if (name && !open) {

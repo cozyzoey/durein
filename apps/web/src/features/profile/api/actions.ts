@@ -13,6 +13,7 @@ export const updateDisplayName = createServerFn({ method: 'POST' })
     const supabase = createClient()
     const { error } = await supabase.rpc('set_my_name', { p_name: name })
     if (error?.code === '42501') return { ok: false, message: '로그인이 필요해요.' }
+    if (error?.code === 'PT403') return { ok: false, message: '이 계정은 이름을 바꿀 수 없어요.' }
     if (error) return { ok: false, message: '저장하지 못했어요.' }
     return { ok: true, message: '저장했어요.' }
   })

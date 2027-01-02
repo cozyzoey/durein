@@ -3,11 +3,17 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { guardPage } from '@durein/platform/viewer.server'
 import { primeViewer } from '@durein/platform/use-viewer'
-import { ROLE_LABELS } from '@durein/platform/viewer'
+import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { DisplayNameForm } from '@/features/profile/ui/display-name-form'
 import { pageHead } from '@durein/platform/head'
 import { Badge } from '@durein/ui/badge'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
+
+const ROLE_NOTES: Partial<Record<AppRole, string>> = {
+  pending: '관리자가 계정을 확인하고 있어요. 섬김표와 봉사표는 지금도 볼 수 있어요.',
+  reader: '섬김표와 봉사표를 보고 내 이름을 찾을 수 있어요. 고치기는 편집자가 해요.',
+  rejected: '승인되지 않은 계정이에요. 섬김표와 봉사표는 로그인하지 않은 때와 똑같이 볼 수 있어요.',
+}
 
 const loadMe = createServerFn().handler(async () => {
   const { viewer } = await guardPage('/me', 'member')
@@ -26,6 +32,7 @@ export const Route = createFileRoute('/_app/me')({
 
 function MePage() {
   const { viewer } = Route.useLoaderData()
+  const note = viewer.role && ROLE_NOTES[viewer.role]
 
   return (
     <main className="w-full pb-10">
@@ -34,12 +41,8 @@ function MePage() {
         <div className="flex items-center gap-2 text-base">
           권한 {viewer.role && <Badge variant="secondary">{ROLE_LABELS[viewer.role]}</Badge>}
         </div>
-        {viewer.role === 'pending' && (
-          <p className="bg-muted rounded-md p-4 text-base leading-relaxed">
-            관리자가 승인하면 섬김표를 고칠 수 있어요. 그 전에도 읽기는 모두 할 수 있어요.
-          </p>
-        )}
-        <DisplayNameForm initial={viewer.displayName} />
+        {note && <p className="bg-muted rounded-md p-4 text-base leading-relaxed break-keep">{note}</p>}
+        {viewer.role !== 'rejected' && <DisplayNameForm initial={viewer.displayName} />}
       </PageBody>
     </main>
   )

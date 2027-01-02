@@ -16,7 +16,7 @@ const checkName = createServerFn()
   .handler(async ({ data: { next, method } }) => {
     const { viewer } = await guardPage(next, 'member')
     if (method) setCookie(LAST_LOGIN_COOKIE, method, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
-    if (viewer.displayName) throw redirect({ href: next })
+    if (viewer.displayName || viewer.role === 'rejected') throw redirect({ href: next })
   })
 
 export const Route = createFileRoute('/welcome')({

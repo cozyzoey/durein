@@ -2,12 +2,12 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ANONYMOUS } from '@durein/platform/viewer'
+import { type AppRole, ANONYMOUS } from '@durein/platform/viewer'
 
-const account = vi.hoisted(() => ({ displayName: '' }))
+const account = vi.hoisted(() => ({ displayName: '', role: 'reader' as AppRole }))
 
 vi.mock('@durein/platform/use-viewer', () => ({
-  useViewer: () => ({ viewer: { ...ANONYMOUS, userId: 'user', displayName: account.displayName }, ready: true }),
+  useViewer: () => ({ viewer: { ...ANONYMOUS, userId: 'user', ...account }, ready: true }),
 }))
 
 async function nameFor(displayName: string) {
@@ -25,6 +25,7 @@ async function nameFor(displayName: string) {
 describe('내 섬김을 찾을 때 쓰는 이름', () => {
   afterEach(() => {
     account.displayName = ''
+    account.role = 'reader'
   })
 
   it.each([
@@ -50,4 +51,9 @@ describe('내 섬김을 찾을 때 쓰는 이름', () => {
       expect(await nameFor(saved)).toBe(saved)
     },
   )
+
+  it('거절된 계정의 이름으로는 찾지 않는다', async () => {
+    account.role = 'rejected'
+    expect(await nameFor('홍길동')).toBe('')
+  })
 })

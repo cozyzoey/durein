@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
+import type { AppRole } from '@durein/platform/viewer'
 
-import { ROLE_UNCONFIRMED } from '../model/member-role'
+import { ROLE_UNCONFIRMED, TO_ROLE } from '../model/member-role'
 
 const ROLE_CHANGED = 'PT409'
 const FAILED = { ok: false, message: '권한을 바꾸지 못했어요.' }
@@ -36,5 +36,5 @@ export async function saveMemberRole(
   if (changed) return stale
   if (rejected) return saved.role === seen ? FAILED : UNCONFIRMED
   if (saved.role !== role) return FAILED
-  return { ok: true, message: `${ROLE_LABELS[role]}로 바꿨어요`, savedAt: String(savedAt) }
+  return { ok: true, message: `${TO_ROLE[role]} 바꿨어요`, savedAt: String(savedAt) }
 }

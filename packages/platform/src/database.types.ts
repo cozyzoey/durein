@@ -441,19 +441,25 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"person_id": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                    "created_at": string,"display_name": string,"id": string,"person_id": string | null,"rejected_person_id": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string,"id": string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id": string,"person_id"?: string | null,"rejected_person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"person_id"?: string | null,"rejected_person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "profiles_person_id_fkey"
       columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profiles_rejected_person_id_fkey"
+      columns: ["rejected_person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
@@ -706,7 +712,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "pending"|"editor"|"admin","prayer_position": "director"|"team_leader"|"team_member"
+            "app_role": "pending"|"reader"|"editor"|"admin"|"rejected","prayer_position": "director"|"team_leader"|"team_member"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -822,7 +828,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["pending", "editor", "admin"],"prayer_position": ["director", "team_leader", "team_member"]
+            "app_role": ["pending", "reader", "editor", "admin", "rejected"],"prayer_position": ["director", "team_leader", "team_member"]
           }
         }
 } as const

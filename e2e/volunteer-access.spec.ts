@@ -16,6 +16,7 @@ import {
   test,
   waitForReact,
   week,
+  type Role,
 } from './helpers.ts'
 
 const BOARD = '/roster/volunteer'
@@ -113,7 +114,8 @@ for (const { name, use } of SIZES) {
   })
 }
 
-type ReaderRole = 'anonymous' | 'pending' | 'editor' | 'admin'
+type ReaderRole = 'anonymous' | Role
+const READERS = ['anonymous', 'pending', 'reader', 'rejected'] as const
 
 async function become(page: Page, role: ReaderRole) {
   await page.context().clearCookies()
@@ -121,7 +123,7 @@ async function become(page: Page, role: ReaderRole) {
 }
 
 for (const { name, use } of SIZES) {
-  for (const role of ['anonymous', 'pending'] as const) {
+  for (const role of READERS) {
     test.describe(`${name} ${role}`, () => {
       test.use(use)
 
@@ -165,7 +167,7 @@ for (const { name, use } of SIZES) {
 
 for (const board of BOARDS) {
   test(`${board.label} 변경 이력에서 공개 전 변경과 되돌리기는 편집자에게만 보인다`, async ({ page }) => {
-    for (const role of ['anonymous', 'pending', 'editor'] as const) {
+    for (const role of [...READERS, 'editor'] as const) {
       await become(page, role)
       await page.goto(board.path)
       if (role === 'editor') {
@@ -250,7 +252,7 @@ for (const { name, use } of SIZES) {
         await expect.poll(names).toEqual(original)
         expect(pool(other.id)).toEqual(otherPool)
 
-        for (const role of ['anonymous', 'pending'] as const) {
+        for (const role of READERS) {
           await become(page, role)
           await replay(page, add)
           expect(names(), `${role} 더하기`).toEqual(original)
@@ -270,7 +272,7 @@ for (const { name, use } of SIZES) {
 }
 
 for (const board of BOARDS) {
-  test(`네 역할이 같은 ${board.label} 담당자 목록을 받고, 비어 있으면 안내가 나온다`, async ({ page }) => {
+  test(`모든 역할이 같은 ${board.label} 담당자 목록을 받고, 비어 있으면 안내가 나온다`, async ({ page }) => {
     const [{ name }] = pool(board.id)
     const open = async () => {
       await page.goto(board.path)
@@ -286,7 +288,7 @@ for (const board of BOARDS) {
     await pressTool(page, '담당자·규칙')
     const load = (await loading).request()
     const bodies = new Set<string>()
-    for (const role of ['anonymous', 'pending', 'editor', 'admin'] as const) {
+    for (const role of [...READERS, 'editor', 'admin'] as const) {
       await become(page, role)
       const { cache, body } = await replay(page, load)
       expect(cache, role).toBe(PUBLIC)
@@ -328,24 +330,29 @@ const READ = [200, PUBLIC, true, false]
 const OPEN = { read: READ, edit: [200, PRIVATE, undefined], assistant: 400 }
 
 test('역할마다 섬김표와 봉사표의 읽기, 편집, AI 도우미, 캐시 결과가 같다', async ({ page }) => {
+  const blocked = { read: READ, edit: [307, PRIVATE, expect.stringMatching(/\/me$/)], assistant: 403 }
   const expected = {
     anonymous: {
       read: READ,
       edit: [307, PRIVATE, expect.stringMatching(/\/login\?next=%2Froster%2F<표>%2Fedit$/)],
       assistant: 403,
     },
-    pending: { read: READ, edit: [307, PRIVATE, expect.stringMatching(/\/me$/)], assistant: 403 },
+    pending: blocked,
+    reader: blocked,
+    rejected: blocked,
     editor: OPEN,
     admin: OPEN,
   }
-  for (const role of ['anonymous', 'pending', 'editor', 'admin'] as const) {
+  for (const role of [...READERS, 'editor', 'admin'] as const) {
     await become(page, role)
     for (const board of BOARDS) expect(await readAccess(page, board), `${role} ${board.label}`).toEqual(expected[role])
   }
 })
 
 for (const board of BOARDS) {
-  test(`편집자의 ${board.label} 편집 요청을 비로그인과 승인 대기로 다시 보내면 막힌다`, async ({ page }) => {
+  test(`편집자의 ${board.label} 편집 요청을 비로그인, 승인 대기, 교인, 거절됨으로 다시 보내면 막힌다`, async ({
+    page,
+  }) => {
     const isServerFn = (request: Request) => request.url().includes('/_serverFn/')
     await become(page, 'editor')
     await page.goto(board.path)
@@ -373,7 +380,7 @@ for (const board of BOARDS) {
     expect(ruleVersions(board.id), '편집자로 다시 보낸 저장').toBe(before + 1)
     clearTestRules()
 
-    for (const role of ['anonymous', 'pending'] as const) {
+    for (const role of READERS) {
       await become(page, role)
       const blocked = await replay(page, load)
       expect(blocked.cache, role).toBe(PRIVATE)
@@ -387,7 +394,7 @@ for (const board of BOARDS) {
 test('주보, 템플릿, 인쇄, 스타일 도우미는 관리자에게만 열린다', async ({ page }) => {
   const guarded = ['/bulletins/new', '/bulletins/templates']
   const pages = ['/b', '/bulletins', '/print/00000000-0000-0000-0000-000000000000']
-  for (const role of ['anonymous', 'pending', 'editor'] as const) {
+  for (const role of [...READERS, 'editor'] as const) {
     await become(page, role)
     for (const path of [...pages, ...guarded]) {
       const { status, location } = await page.request

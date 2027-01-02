@@ -9,35 +9,42 @@ import { ToggleGroup, ToggleGroupItem } from '@durein/ui/toggle-group'
 
 import { setMemberRole } from '../api/actions'
 import { type Member, memberLabel } from '../model/member'
-import { ROLE_UNCONFIRMED } from '../model/member-role'
+import { ROLE_UNCONFIRMED, TO_ROLE } from '../model/member-role'
 
-const ROLES: AppRole[] = ['pending', 'editor', 'admin']
+const APPROVED_ROLES: AppRole[] = ['reader', 'editor', 'admin']
 const DOUBLE_TAP_MS = 500
+const CONFIRMS = {
+  admin: { title: '관리자로 올리기 확인', action: '관리자로 올리기' },
+  rejected: { title: '거절 확인', action: '거절하기' },
+}
+
+type Asked = { from: AppRole; to: keyof typeof CONFIRMS }
 
 export function MemberRole({
   member,
-  approving,
+  keepHeight,
   disabled,
   onSave,
 }: {
   member: Member
-  approving: boolean
+  keepHeight: boolean
   disabled: boolean
   onSave: SaveChange
 }) {
   const [picked, setPicked] = useState<AppRole | null>(null)
-  const [askedRole, setAskedRole] = useState<AppRole | null>(null)
+  const [asked, setAsked] = useState<Asked | null>(null)
   const [blockingTaps, setBlockingTaps] = useState(false)
-  const adminItem = useRef<HTMLButtonElement>(null)
-  const cancelled = useRef(false)
+  const askButtons = useRef<Partial<Record<Asked['to'], HTMLButtonElement | null>>>({})
+  const cancelled = useRef<Asked['to']>(undefined)
   const label = memberLabel(member)
-  const asking = askedRole === member.role
-  if (askedRole && !asking) setAskedRole(null)
+  const asking = asked?.from === member.role ? asked.to : null
+  const approved = APPROVED_ROLES.includes(member.role)
+  if (asked && !asking) setAsked(null)
 
   useEffect(() => {
     if (asking || !cancelled.current) return
-    cancelled.current = false
-    adminItem.current?.focus()
+    askButtons.current[cancelled.current]?.focus()
+    cancelled.current = undefined
   }, [asking])
 
   useEffect(() => {
@@ -54,94 +61,154 @@ export function MemberRole({
         setMemberRole({
           data: toFormData({ id: member.id, role, seen, ...(undoing?.savedAt && { undoing: undoing.savedAt }) }),
         }),
-      done: `${label} 계정을 ${ROLE_LABELS[role]}로 ${done}`,
+      done: `${label} 계정을 ${done}`,
       unsure: ROLE_UNCONFIRMED,
     }
   }
 
   async function choose(role: AppRole) {
-    setAskedRole(null)
+    setBlockingTaps(true)
+    setAsked(null)
     setPicked(role)
-    await onSave({ ...change(member.role, role, '바꿨어요'), undo: change(role, member.role, '되돌렸어요') })
+    await onSave({
+      ...change(member.role, role, role === 'rejected' ? '거절했어요' : `${TO_ROLE[role]} 바꿨어요`),
+      undo: change(role, member.role, `${TO_ROLE[member.role]} 되돌렸어요`),
+    })
     startTransition(() => setPicked(null))
   }
 
-  function chooseByButton(role: AppRole) {
+  function ask(to: Asked['to']) {
     setBlockingTaps(true)
-    void choose(role)
+    setAsked({ from: member.role, to })
   }
 
   function press(value: string) {
     if (!value || value === member.role) return
-    if (value === 'admin') setAskedRole(member.role)
+    if (value === 'admin') ask('admin')
     else void choose(value as AppRole)
   }
 
-  if (asking) {
-    return (
-      <div role="group" aria-label={`${label} 관리자로 올리기 확인`} className="grid grid-cols-3">
-        <Button
-          type="button"
-          className="col-span-2 mr-2 h-11 text-base"
-          disabled={disabled}
-          onClick={() => chooseByButton('admin')}
-        >
-          관리자로 올리기
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 text-base"
-          autoFocus
-          onClick={() => {
-            cancelled.current = true
-            setAskedRole(null)
-          }}
-        >
-          취소
-        </Button>
-      </div>
-    )
-  }
-
-  if (approving) {
+  function approveButton(role: AppRole, text: string) {
     return (
       <Button
+        ref={(button) => {
+          if (role === 'admin') askButtons.current.admin = button
+        }}
         type="button"
-        className="h-11 w-full text-base"
-        aria-label={`${label} 편집자로 승인`}
+        variant={role === 'reader' ? 'default' : 'outline'}
+        className="h-11 px-2 text-base"
+        aria-label={`${label} ${text}`}
         disabled={disabled}
-        pending={disabled && picked !== null}
-        onClick={() => chooseByButton('editor')}
+        pending={disabled && picked === role}
+        onClick={() => (role === 'admin' ? ask('admin') : void choose(role))}
       >
-        편집자로 승인
+        {text}
       </Button>
     )
   }
 
-  return (
-    <ToggleGroup
-      type="single"
+  const rejectButton = (
+    <Button
+      ref={(button) => {
+        askButtons.current.rejected = button
+      }}
+      type="button"
       variant="outline"
-      aria-label={`${label} 권한`}
-      className={cn(
-        'grid w-full grid-cols-3 max-[20rem]:grid-cols-[4fr_3fr_3fr]',
-        blockingTaps && 'pointer-events-none',
-      )}
-      value={picked ?? member.role}
-      onValueChange={press}
+      className="h-11 px-2 text-base"
+      aria-label={`${label} 거절`}
       disabled={disabled}
+      pending={disabled && picked === 'rejected'}
+      onClick={() => (approved ? ask('rejected') : void choose('rejected'))}
     >
-      {ROLES.map((role) => (
-        <ToggleGroupItem
-          key={role}
-          ref={role === 'admin' ? adminItem : undefined}
-          value={role}
-          className="data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground h-11 px-1 text-base data-[state=on]:font-bold"
-        >
-          {ROLE_LABELS[role]}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      거절
+    </Button>
   )
+
+  function content() {
+    if (asking) {
+      return (
+        <div key="asking" role="group" aria-label={`${label} ${CONFIRMS[asking].title}`} className="grid grid-cols-3">
+          <Button
+            type="button"
+            className="col-span-2 mr-2 h-11 px-2 text-base"
+            disabled={disabled}
+            onClick={() => void choose(asking)}
+          >
+            {CONFIRMS[asking].action}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 px-2 text-base"
+            autoFocus
+            onClick={() => {
+              cancelled.current = asking
+              setBlockingTaps(true)
+              setAsked(null)
+            }}
+          >
+            취소
+          </Button>
+        </div>
+      )
+    }
+
+    if (approved) {
+      return (
+        <div
+          key="approved"
+          className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4 max-[20rem]:grid-cols-1 max-[20rem]:gap-2"
+        >
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-label={`${label} 권한`}
+            className="grid w-full grid-cols-3"
+            value={picked && picked !== 'rejected' ? picked : member.role}
+            onValueChange={press}
+            disabled={disabled}
+          >
+            {APPROVED_ROLES.map((role) => (
+              <ToggleGroupItem
+                key={role}
+                ref={(item) => {
+                  if (role === 'admin') askButtons.current.admin = item
+                }}
+                value={role}
+                className="data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground h-11 px-1 text-base data-[state=on]:font-bold max-[20rem]:px-0"
+              >
+                {ROLE_LABELS[role]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {rejectButton}
+        </div>
+      )
+    }
+
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4">
+          {approveButton('reader', '승인')}
+          {member.role === 'rejected' ? (
+            <span
+              tabIndex={-1}
+              data-state="on"
+              className="text-muted-foreground flex h-11 items-center justify-center text-base font-semibold"
+            >
+              {ROLE_LABELS.rejected}
+            </span>
+          ) : (
+            rejectButton
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
+          {approveButton('editor', '편집자로 승인')}
+          {approveButton('admin', '관리자로 승인')}
+        </div>
+      </div>
+    )
+  }
+
+  return <div className={cn(keepHeight && 'min-h-24', blockingTaps && 'pointer-events-none')}>{content()}</div>
 }

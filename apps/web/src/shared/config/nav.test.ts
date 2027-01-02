@@ -11,6 +11,8 @@ describe('visibleNavItems', () => {
   it.each([
     ['비로그인', ANONYMOUS, ['섬김표', '봉사표', '전체']],
     ['승인 대기', { ...ANONYMOUS, userId: 'pending', role: 'pending' as const }, ['섬김표', '봉사표', '전체']],
+    ['교인', { ...ANONYMOUS, userId: 'reader', role: 'reader' as const }, ['섬김표', '봉사표', '전체']],
+    ['거절됨', { ...ANONYMOUS, userId: 'rejected', role: 'rejected' as const }, ['섬김표', '봉사표', '전체']],
     ['편집자', { ...ANONYMOUS, isEditor: true }, ['섬김표', '봉사표', '전체']],
     [
       '관리자',

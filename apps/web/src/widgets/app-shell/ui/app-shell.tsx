@@ -90,7 +90,10 @@ function ViewerLinks({ viewer }: { viewer: Viewer }) {
         <span className="min-w-0 truncate max-lg:hidden">{viewer.displayName || '내 정보'}</span>
         <span className="lg:hidden">내 정보</span>
         {viewer.role && (
-          <Badge variant={viewer.role === 'pending' ? 'outline' : 'secondary'} className="ml-auto max-lg:hidden">
+          <Badge
+            variant={viewer.role === 'pending' || viewer.role === 'rejected' ? 'outline' : 'secondary'}
+            className="ml-auto max-lg:hidden"
+          >
             {ROLE_LABELS[viewer.role]}
           </Badge>
         )}

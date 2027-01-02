@@ -164,7 +164,7 @@ export async function drag(page: Page, from: { x: number; y: number }, by: { x: 
   await client.detach()
 }
 
-type Role = 'pending' | 'editor' | 'admin'
+export type Role = 'pending' | 'reader' | 'editor' | 'admin' | 'rejected'
 type Account = { role: Role; displayName?: string }
 
 const sessions = new Map<string, { email: string; cookies: Cookie[] }>()

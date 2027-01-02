@@ -1,0 +1,321 @@
+import type { Page } from '@playwright/test'
+
+import {
+  expect,
+  expectEasyToTap,
+  logIn,
+  logInAs,
+  newEmail,
+  readAccessToken,
+  readJson,
+  readLinkedPerson,
+  type Role,
+  runSql,
+  SIZES,
+  SUPABASE_URL,
+  test,
+  waitForReact,
+} from './helpers.ts'
+
+type Saved = { role: Role; display_name: string; held: string | null }
+
+let people = 0
+
+function addPerson() {
+  const name = `승인시험${Date.now()}${people++}`
+  runSql(`insert into public.people (name) values (:'name');`, { name })
+  return name
+}
+
+function addWaiting(person = '') {
+  const email = newEmail('approval')
+  runSql(
+    `insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
+      values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', :'email', now(), now());
+    update public.profiles set display_name = :'person', person_id = (select id from public.people where name = :'person')
+      where id = (select id from auth.users where email = :'email');`,
+    { email, person },
+  )
+  return email
+}
+
+function saved(email: string) {
+  return readJson<Saved>(
+    `select f.role, f.display_name, h.name as held from public.profiles f
+      join auth.users u on u.id = f.id left join public.people h on h.id = f.rejected_person_id where u.email = :'email'`,
+    { email },
+  )[0]
+}
+
+function setRole(email: string, role: Role) {
+  runSql(
+    `update public.profiles set role = :'role', updated_at = now()
+      where id = (select id from auth.users where email = :'email');`,
+    { email, role },
+  )
+}
+
+function memberRow(page: Page, email: string) {
+  const row = page.getByRole('main').getByRole('listitem').filter({ hasText: email })
+  return {
+    row,
+    accept: row.getByRole('button', { name: /^(?!.*로 승인).* 승인$/ }),
+    reject: row.getByRole('button', { name: /거절$/ }),
+    confirmReject: row.getByRole('button', { name: '거절하기', exact: true }),
+    rejected: row.getByText('거절됨', { exact: true }),
+    role: (name: string) => row.getByRole('radio', { name, exact: true }),
+  }
+}
+
+function section(page: Page, name: string) {
+  return page.getByRole('region', { name, exact: true })
+}
+
+async function openMembers(page: Page, email: string) {
+  await page.context().clearCookies()
+  await logInAs(page, { role: 'admin' })
+  await page.goto('/settings/members')
+  const member = memberRow(page, email)
+  await waitForReact(member.row.getByRole('button').first())
+  await expect(member.row.getByRole('button').first()).toBeEnabled()
+  return member
+}
+
+async function undo(page: Page, message: string) {
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: message })
+  await toast.getByRole('button', { name: '되돌리기', exact: true }).click()
+}
+
+async function request(token: string, method: string, path: string, body?: object) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '',
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      prefer: 'return=representation',
+    },
+    body: body && JSON.stringify(body),
+  })
+  return { status: response.status, body: (await response.json().catch(() => null)) as unknown }
+}
+
+for (const { name, use } of SIZES) {
+  test.describe(name, () => {
+    test.use(use)
+
+    test('승인 대기에서 한 번 눌러 교인으로 승인하거나 거절하고 되돌린다', async ({ page }) => {
+      const email = addWaiting()
+      const { accept, reject, rejected, role } = await openMembers(page, email)
+      const title = section(page, '승인 대기').getByRole('heading')
+      const before = Number((await title.innerText()).match(/승인 대기 (\d+)명/)![1])
+      await expectEasyToTap(accept)
+      await expectEasyToTap(reject)
+      const [left, right] = [(await accept.boundingBox())!, (await reject.boundingBox())!]
+      expect(right.x - left.x - left.width, '승인과 거절 사이').toBeGreaterThanOrEqual(16)
+
+      await accept.click()
+      await expect(role('교인')).toBeChecked()
+      expect(saved(email).role).toBe('reader')
+      await undo(page, `${email} 계정을 교인으로 바꿨어요`)
+      await expect(accept).toBeEnabled()
+      expect(saved(email).role).toBe('pending')
+
+      await reject.click()
+      await expect(rejected).toBeVisible()
+      await expect(title).toContainText(`승인 대기 ${before - 1}명 · 거절함 1명`)
+      expect(saved(email).role).toBe('rejected')
+      await undo(page, `${email} 계정을 거절했어요`)
+      await expect(reject).toBeEnabled()
+      expect(saved(email).role).toBe('pending')
+    })
+
+    test('거절한 계정은 거절됨에 모이고 거기서 다시 승인한다', async ({ page }) => {
+      const email = addWaiting()
+      const { row, accept, reject, rejected, role } = await openMembers(page, email)
+      await reject.click()
+      await expect(rejected).toBeVisible()
+      await page.reload()
+      await expect(section(page, '승인 대기').getByRole('listitem').filter({ hasText: email })).toHaveCount(0)
+      await expect(section(page, '거절됨').getByRole('listitem').filter({ hasText: email })).toHaveCount(1)
+      await expect(row.getByRole('textbox')).toHaveCount(0)
+      await waitForReact(accept)
+      await accept.click()
+      await expect(role('교인')).toBeChecked()
+      expect(saved(email).role).toBe('reader')
+    })
+
+    test('승인과 거절을 빠르게 두 번 눌러도 다른 단추가 눌리지 않는다', async ({ page }) => {
+      for (const [action, role] of [
+        ['accept', 'reader'],
+        ['reject', 'rejected'],
+      ] as const) {
+        const emails = [addWaiting(), addWaiting()]
+        const member = await openMembers(page, emails[1])
+        await member[action].click({ trial: true })
+        const box = (await member[action].boundingBox())!
+        const point = [box.x + box.width / 2, box.y + box.height / 2] as const
+        await page.mouse.dblclick(...point)
+        await expect(member.row.getByRole('status')).toHaveText('권한 저장됨')
+        await page.mouse.click(...point)
+        await page.waitForTimeout(700)
+        expect(emails.map((email) => saved(email).role)).toEqual(['pending', role])
+      }
+    })
+
+    test('이미 승인한 계정은 한 번 더 물은 뒤에 거절한다', async ({ page }) => {
+      const email = addWaiting()
+      setRole(email, 'editor')
+      const { row, reject, confirmReject, rejected, role } = await openMembers(page, email)
+      await reject.dblclick()
+      await expect(confirmReject).toBeVisible()
+      expect(saved(email).role).toBe('editor')
+      await row.getByRole('button', { name: '취소', exact: true }).click()
+      await expect(reject).toBeFocused()
+      await reject.click()
+      await expect(row.getByRole('button', { name: '취소', exact: true })).toBeFocused()
+      await row.getByRole('button', { name: '취소', exact: true }).click()
+      await expect(reject).toBeFocused()
+      await reject.click()
+      await confirmReject.click()
+      await expect(rejected).toBeVisible()
+      expect(saved(email).role).toBe('rejected')
+      await undo(page, `${email} 계정을 거절했어요`)
+      await expect(role('편집자')).toBeChecked()
+      expect(saved(email).role).toBe('editor')
+    })
+  })
+}
+
+test('키보드로 거절하면 초점이 그 줄에 남고 한 번 더 눌러도 승인되지 않는다', async ({ page }) => {
+  const email = addWaiting()
+  const { reject, rejected } = await openMembers(page, email)
+  await reject.focus()
+  await page.keyboard.press('Enter')
+  await expect(rejected).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(500)
+  expect(saved(email).role).toBe('rejected')
+})
+
+test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
+  const email = newEmail('status')
+  await logIn(page, email, '상태 시험')
+  const name = page.getByLabel('표시 이름')
+  for (const [role, label, note, editable] of [
+    ['pending', '승인 대기', '관리자가 계정을 확인하고 있어요.', true],
+    ['reader', '교인', '고치기는 편집자가 해요.', true],
+    ['rejected', '거절됨', '승인되지 않은 계정이에요.', false],
+  ] as const) {
+    setRole(email, role)
+    await page.goto('/me')
+    await expect(page.getByRole('main').getByText(label, { exact: true })).toBeVisible()
+    await expect(page.getByText(note)).toBeVisible()
+    await expect(name).toHaveCount(editable ? 1 : 0)
+  }
+})
+
+test('교인은 표시 이름을 바꾸고, 그사이 거절되면 저장되지 않는다', async ({ page }) => {
+  const email = newEmail('rename')
+  await logIn(page, email, '처음 이름')
+  setRole(email, 'reader')
+  await page.goto('/me')
+  const input = page.getByLabel('표시 이름')
+  const save = page.getByRole('main').getByRole('button', { name: '저장', exact: true })
+  await waitForReact(input)
+  await input.fill('바꾼 이름')
+  await save.click()
+  await expect(page.getByText('저장했어요.')).toBeVisible()
+  expect(saved(email).display_name).toBe('바꾼 이름')
+  setRole(email, 'rejected')
+  await input.fill('거절 뒤 이름')
+  await save.click()
+  await expect(page.getByText('승인되지 않은 계정이에요.')).toBeVisible()
+  await expect(input).toHaveCount(0)
+  expect(saved(email).display_name).toBe('바꾼 이름')
+})
+
+test('거절된 사람은 다시 로그인해도 거절됨이고 이름을 묻는 화면에 갇히지 않는다', async ({ page }) => {
+  const email = newEmail('again')
+  await logIn(page, email)
+  setRole(email, 'rejected')
+  runSql(
+    `update public.profiles set display_name = '' where id = (select id from auth.users where email = :'email');`,
+    {
+      email,
+    },
+  )
+  await page.goto('/welcome?next=/me')
+  await expect(page).toHaveURL('/me')
+  await expect(page.getByText('승인되지 않은 계정이에요.')).toBeVisible()
+  await page.goto('/more')
+  await expect(page.getByRole('link', { name: /거절됨 · 내 정보/ })).toBeVisible()
+  await expect(page.getByText('이름을 알려 주세요')).toHaveCount(0)
+  expect(saved(email).role).toBe('rejected')
+})
+
+test('거절하면 연결이 풀려 진짜 교인이 연결되고, 되돌려도 그 연결을 빼앗지 않는다', async ({ page, browser }) => {
+  const person = addPerson()
+  const email = addWaiting(person)
+  expect(readLinkedPerson(email)).toBe(person)
+  const { reject, rejected } = await openMembers(page, email)
+  await reject.click()
+  await expect(rejected).toBeVisible()
+  expect(readLinkedPerson(email)).toBe('')
+  expect(saved(email).held).toBe(person)
+
+  const real = newEmail('real')
+  const other = await browser.newContext()
+  await logIn(await other.newPage(), real, person)
+  await other.close()
+  expect(readLinkedPerson(real)).toBe(person)
+
+  await undo(page, '계정을 거절했어요')
+  await expect(reject).toBeEnabled()
+  expect(saved(email)).toMatchObject({ role: 'pending', held: null })
+  expect([email, real].map(readLinkedPerson)).toEqual(['', person])
+})
+
+test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌리면 연결과 메뉴 역할이 돌아온다', async ({ page }) => {
+  const person = addPerson()
+  const email = newEmail('direct')
+  await logIn(page, email, person)
+  const token = await readAccessToken(page)
+  const id = runSql(`select id from auth.users where email = :'email';`, { email })
+  setRole(email, 'reader')
+  runSql(`insert into public.module_members (user_id, module, role) values (:'id', 'sample', 'writer');`, { id })
+  const addNote = () => request(token, 'POST', 'sample_notes', { title: '승인 시험' })
+  const rename = (name: string) => request(token, 'PATCH', `profiles?id=eq.${id}`, { display_name: name })
+  const assign = () => request(token, 'POST', 'rpc/set_assignments', { p_items: [] })
+  expect((await addNote()).status).toBe(201)
+  expect((await rename('직접 바꾼 이름')).body).toHaveLength(1)
+  expect((await assign()).status).toBe(403)
+  expect(readLinkedPerson(email)).toBe(person)
+
+  setRole(email, 'rejected')
+  const before = saved(email)
+  expect((await addNote()).status).toBe(403)
+  expect((await request(token, 'GET', 'sample_notes?select=id')).body).toEqual([])
+  expect((await rename('거절 뒤 이름')).body).toEqual([])
+  expect((await request(token, 'POST', 'rpc/set_my_name', { p_name: person })).status).toBe(403)
+  expect((await request(token, 'PATCH', `profiles?id=eq.${id}`, { role: 'admin' })).status).toBe(403)
+  expect((await assign()).status).toBe(403)
+  expect(saved(email)).toEqual(before)
+  expect(readLinkedPerson(email)).toBe('')
+
+  setRole(email, 'reader')
+  expect(readLinkedPerson(email)).toBe(person)
+  expect((await addNote()).status).toBe(201)
+})
+
+test('관리자도 거절된 계정을 교인 명단과 연결하지 못한다', async ({ page }) => {
+  const person = addPerson()
+  const email = addWaiting()
+  setRole(email, 'rejected')
+  await logInAs(page, { role: 'admin' })
+  const id = runSql(`select id from auth.users where email = :'email';`, { email })
+  const personId = runSql(`select id from public.people where name = :'person';`, { person })
+  const values = { p_user_id: id, p_person_id: personId }
+  expect((await request(await readAccessToken(page), 'POST', 'rpc/admin_set_member_person', values)).status).toBe(400)
+  expect(readLinkedPerson(email)).toBe('')
+})

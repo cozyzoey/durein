@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { requireAdmin } from '@durein/platform/viewer.server'
-import type { AppRole } from '@durein/platform/viewer'
+import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
 import { MODULES } from '@/shared/config/modules'
 import type { SaveResult } from '@/shared/lib/use-row-saves'
@@ -9,7 +9,7 @@ import type { SaveResult } from '@/shared/lib/use-row-saves'
 import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
 import { saveMemberRole } from './save-member-role'
 
-const ROLES: AppRole[] = ['pending', 'editor', 'admin']
+const ROLES = Object.keys(ROLE_LABELS) as AppRole[]
 
 export const setMemberRole = createServerFn({ method: 'POST' })
   .validator(formData)

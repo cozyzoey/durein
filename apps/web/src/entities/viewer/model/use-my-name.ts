@@ -37,6 +37,6 @@ export function saveMyName(name: string) {
 export function useMyName() {
   const { viewer } = useViewer()
   const local = useSyncExternalStore(subscribe, read, () => '')
-  const fromAccount = viewer.userId ? viewer.displayName.trim() : ''
+  const fromAccount = viewer.userId && viewer.role !== 'rejected' ? viewer.displayName.trim() : ''
   return { name: plainName(fromAccount || local), fromAccount: Boolean(fromAccount) }
 }

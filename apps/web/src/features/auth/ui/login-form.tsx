@@ -101,7 +101,7 @@ export function LoginForm({ next }: { next: string }) {
         <LastLoginBadge method="email" />
       </Button>
       <p className="text-muted-foreground text-base">
-        처음이면 자동으로 계정이 만들어져요. 수정 권한은 관리자가 승인한 뒤에 생겨요.
+        처음이면 자동으로 계정이 만들어져요. 관리자가 편집자로 승인하면 고칠 수도 있어요.
       </p>
     </form>
   )

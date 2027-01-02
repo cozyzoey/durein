@@ -1,4 +1,4 @@
-export type AppRole = 'pending' | 'editor' | 'admin'
+export type AppRole = 'pending' | 'reader' | 'editor' | 'admin' | 'rejected'
 
 export type Viewer = {
   userId: string | null
@@ -22,6 +22,8 @@ export const ANONYMOUS: Viewer = {
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   pending: '승인 대기',
+  reader: '교인',
   editor: '편집자',
   admin: '관리자',
+  rejected: '거절됨',
 }

@@ -88,7 +88,9 @@ function MorePage() {
         {initial}
       </span>
       <span className="flex flex-1 flex-col gap-0.5">
-        <span className="text-lg font-bold">{name ? `${name}님` : '이름을 알려 주세요'}</span>
+        <span className="text-lg font-bold">
+          {name ? `${name}님` : viewer.role === 'rejected' ? '내 정보' : '이름을 알려 주세요'}
+        </span>
         <span className="text-muted-foreground text-base">
           {viewer.userId && viewer.role ? `${ROLE_LABELS[viewer.role]} · 내 정보` : '섬김표에서 내 이름을 찾아요'}
         </span>
@@ -203,7 +205,6 @@ function MorePage() {
                   <LogIn />
                 </RowIcon>
                 <span className="flex-1">로그인</span>
-                <span className="text-muted-foreground text-base">편집자만</span>
               </AppLink>
             ))}
         </section>

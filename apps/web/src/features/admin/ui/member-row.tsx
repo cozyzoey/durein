@@ -6,8 +6,10 @@ import { RowStatus } from '@/shared/ui/row-status'
 import { formatDay } from '@durein/platform/dates'
 import { ROLE_LABELS } from '@durein/platform/viewer'
 import type { PickerOption } from '@durein/ui/entity-picker'
+import { cn } from '@durein/ui/lib/utils'
 
 import type { Member } from '../model/member'
+import type { MemberSection } from '../model/member-order'
 import { MemberName } from './member-name'
 import { MemberRole } from './member-role'
 import { ModuleRoles } from './module-roles'
@@ -15,7 +17,7 @@ import { ModuleRoles } from './module-roles'
 export function MemberRow({
   member,
   isSelf,
-  waiting,
+  section,
   granted,
   people,
   state,
@@ -23,12 +25,13 @@ export function MemberRow({
 }: {
   member: Member
   isSelf: boolean
-  waiting: boolean
+  section: MemberSection
   granted: string[]
   people: PickerOption[]
   state?: SaveState
   onSave: SaveChange
 }) {
+  const rejected = member.role === 'rejected'
   const saving = state?.step === 'saving'
   const disabled = !useHydrated() || saving
   const row = useRef<HTMLLIElement>(null)
@@ -55,7 +58,7 @@ export function MemberRow({
     >
       <div data-cell="name" className="min-w-0 max-[20rem]:col-span-2">
         <MemberName member={member} people={people} disabled={disabled} onSave={onSave} />
-        {member.display_name && !member.person_id && (
+        {member.display_name && !member.person_id && !rejected && (
           <p className="text-muted-foreground text-base break-keep">교인 명단과 연결되지 않았어요</p>
         )}
       </div>
@@ -70,17 +73,14 @@ export function MemberRow({
         {isSelf ? (
           <p className="flex min-h-11 items-center text-base font-semibold">{ROLE_LABELS[member.role]} · 내 계정</p>
         ) : (
-          <MemberRole
-            member={member}
-            approving={waiting && member.role === 'pending'}
-            disabled={disabled}
-            onSave={onSave}
-          />
+          <MemberRole member={member} keepHeight={section !== 'accounts'} disabled={disabled} onSave={onSave} />
         )}
       </div>
-      <div data-cell="modules" className="col-span-full lg:order-3">
-        <ModuleRoles member={member} granted={granted} disabled={disabled} onSave={onSave} />
-      </div>
+      {(!rejected || section !== 'rejected') && (
+        <div data-cell="modules" className={cn('col-span-full lg:order-3', rejected && 'invisible')}>
+          <ModuleRoles member={member} granted={granted} disabled={disabled} onSave={onSave} />
+        </div>
+      )}
     </li>
   )
 }

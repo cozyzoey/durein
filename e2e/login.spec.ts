@@ -15,7 +15,7 @@ async function callSetAssignments(token: string) {
 
 test('메일 코드로 처음 로그인하면 승인 대기 상태이고 편집 화면을 열 수 없다', async ({ page }) => {
   await logIn(page, 'pending@example.com')
-  await expect(page.getByText('관리자가 승인하면 섬김표를 고칠 수 있어요.')).toBeVisible()
+  await expect(page.getByText('관리자가 계정을 확인하고 있어요.')).toBeVisible()
 
   for (const board of ['serving', 'volunteer']) {
     await page.goto('/more')

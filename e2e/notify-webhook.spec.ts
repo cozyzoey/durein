@@ -156,24 +156,36 @@ test('알림을 넣기 전에 코드만 요청한 사람은 처음 인증할 때
   const migration = readFileSync('supabase/migrations/20270102110000_notify_webhook.sql', 'utf8')
   const backfill = migration.match(/^update public\.profiles p set email_verified_at[^;]+;/m)?.[0] ?? ''
   expect(backfill, '기존 계정을 채우는 SQL').not.toBe('')
-  const [waiting, quick, member] = [newEmail('waiting'), newEmail('quick'), newEmail('member')]
-  for (const email of [waiting, member, member]) await requestCode(email)
-  await verifyCode(member)
-  await requestCode(quick)
-  await verifyCode(quick)
-  await requestCode(member)
-  runSql(
-    `update public.profiles set email_verified_at = null
-      where id in (select id from auth.users where email in (:'waiting', :'quick', :'member'));`,
-    { waiting, quick, member },
-  )
+  const waiting = newEmail('waiting')
+  await requestCode(waiting)
+  await requestCode(waiting)
+
+  const members = ['stayed', 'asked', 'left', 'left-asked'].map(newEmail)
+  const [, asked, left, leftAsked] = members
+  for (const email of members) {
+    await requestCode(email)
+    const { token } = await verifyCode(email)
+    if (email === left || email === leftAsked) {
+      const out = await post('/auth/v1/logout?scope=local', {}, { authorization: `Bearer ${token}` })
+      expect(out.status, '로그아웃').toBe(204)
+    }
+    if (email === asked || email === leftAsked) await requestCode(email)
+  }
+  for (const email of [waiting, ...members]) {
+    runSql(
+      `update public.profiles set email_verified_at = null where id = (select id from auth.users where email = :'email');`,
+      { email },
+    )
+  }
   runSql(backfill)
 
   setWebhookUrl(webhook.url)
   const before = sentCount()
-  await verifyCode(member)
-  await requestCode(quick)
-  await verifyCode(quick)
+  for (const email of members) {
+    await requestCode(email)
+    await verifyCode(email)
+  }
+  expect(sentCount() - before, '로그인한 적이 있는 사람').toBe(0)
   const { id } = await verifyCode(waiting)
   expect(sentCount() - before).toBe(1)
   await expect.poll(() => webhook.received).toEqual(asRequests({ kind: 'signup', id }))

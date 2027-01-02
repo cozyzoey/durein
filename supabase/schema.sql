@@ -152,6 +152,103 @@ $$;
 ALTER FUNCTION "public"."admin_set_member_role"("p_user_id" "uuid", "p_role" "public"."app_role") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_saved_at timestamptz;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('public.admin_change_member_role', 0));
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if (p_to in ('pending', 'approved', 'rejected')) is not true then
+    raise exception '없는 상태예요' using errcode = '22023';
+  end if;
+  if p_user_id = (select auth.uid()) and p_to <> 'approved' then
+    raise exception '자기 자신은 거절할 수 없어요' using errcode = '22023';
+  end if;
+  perform set_config('app.keep_feature_roles', 'on', true);
+  update public.profiles
+  set role = case p_to when 'approved' then public.legacy_role(public.feature_roles(id)) else p_to::public.app_role end,
+    updated_at = now()
+  where id = p_user_id
+    and case when role in ('pending', 'rejected') then role::text else 'approved' end = p_from
+    and (p_saved_at is null or updated_at = p_saved_at)
+  returning updated_at into v_saved_at;
+  if not found then
+    raise exception 'member status changed' using errcode = 'PT409';
+  end if;
+  perform set_config('app.keep_feature_roles', '', true);
+  return v_saved_at;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) RETURNS timestamp with time zone
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_status public.app_role;
+  v_saved_at timestamptz;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('public.admin_change_member_role', 0));
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_user_id = (select auth.uid()) and p_module = 'accounts' and p_role = 'admin' and p_on is not true then
+    raise exception '자기 자신의 관리자 권한은 내릴 수 없어요' using errcode = '22023';
+  end if;
+  select role into v_status from public.profiles where id = p_user_id for update;
+  if not found then
+    raise exception '없는 계정이에요' using errcode = '22023';
+  end if;
+  if p_on then
+    if v_status in ('pending', 'rejected') then
+      raise exception '승인된 계정에만 역할을 줄 수 있어요' using errcode = '22023';
+    end if;
+    insert into public.module_members (module, user_id, role) values (p_module, p_user_id, p_role)
+    on conflict do nothing;
+  else
+    delete from public.module_members where user_id = p_user_id and module = p_module and role = p_role;
+  end if;
+  update public.profiles
+  set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(public.feature_roles(p_user_id)) end,
+    updated_at = now()
+  where id = p_user_id
+  returning updated_at into v_saved_at;
+  return v_saved_at;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."can_edit_items"("p_items" "jsonb") RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select (select auth.role()) is not distinct from 'service_role'
+    or (
+      cardinality(public.editable_boards()) > 0
+      and not exists (
+        select 1 from jsonb_array_elements(p_items) as item
+        join public.duty_roles r on r.id = (item ->> 'role_id')::uuid
+        where r.board_id <> all ((select public.editable_boards())::text[])
+      )
+    )
+$$;
+
+
+ALTER FUNCTION "public"."can_edit_items"("p_items" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."check_unit_parent"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -174,26 +271,34 @@ $$;
 ALTER FUNCTION "public"."check_unit_parent"() OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."claim_first_admin"() RETURNS boolean
-    LANGUAGE "plpgsql" SECURITY DEFINER
+CREATE OR REPLACE FUNCTION "public"."editable_boards"() RETURNS "text"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-begin
-  if (select auth.uid()) is null then
-    return false;
-  end if;
-  perform pg_advisory_xact_lock(hashtext('claim_first_admin'));
-  if exists (select 1 from public.profiles where role = 'admin') then
-    return false;
-  end if;
-  update public.profiles set role = 'admin', updated_at = now()
-  where id = (select auth.uid());
-  return found;
-end;
+  select array(
+    select board from unnest(array['serving', 'volunteer']) as board
+    where public.has_module_role(board, 'editor')
+  )
 $$;
 
 
-ALTER FUNCTION "public"."claim_first_admin"() OWNER TO "postgres";
+ALTER FUNCTION "public"."editable_boards"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."feature_roles"("p_user_id" "uuid") RETURNS "text"[]
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select array(
+    select module || ':' || role from public.module_members
+    where user_id = p_user_id
+      and module || ':' || role in ('serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin')
+    order by 1
+  )
+$$;
+
+
+ALTER FUNCTION "public"."feature_roles"("p_user_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."handle_new_user"() RETURNS "trigger"
@@ -214,7 +319,11 @@ CREATE OR REPLACE FUNCTION "public"."has_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-  select exists (select 1 from public.profiles where role = 'admin')
+  select exists (
+    select 1 from public.module_members m
+    join public.profiles p on p.id = m.user_id
+    where m.module = 'accounts' and m.role = 'admin' and p.role not in ('pending', 'rejected')
+  )
 $$;
 
 
@@ -226,11 +335,13 @@ CREATE OR REPLACE FUNCTION "public"."has_module_role"("p_module" "text", VARIADI
     SET "search_path" TO ''
     AS $$
   select exists (
-    select 1 from public.module_members
-    where user_id = (select auth.uid())
-      and module = p_module
-      and (cardinality(p_roles) = 0 or role = any (p_roles))
-  ) and not public.is_rejected()
+    select 1 from public.module_members m
+    join public.profiles p on p.id = m.user_id
+    where m.user_id = (select auth.uid())
+      and p.role not in ('pending', 'rejected')
+      and m.module = p_module
+      and (cardinality(p_roles) = 0 or m.role = any (p_roles))
+  )
 $$;
 
 
@@ -241,28 +352,11 @@ CREATE OR REPLACE FUNCTION "public"."is_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-  select exists (
-    select 1 from public.profiles
-    where id = (select auth.uid()) and role = 'admin'
-  )
+  select public.has_module_role('accounts', 'admin')
 $$;
 
 
 ALTER FUNCTION "public"."is_admin"() OWNER TO "postgres";
-
-
-CREATE OR REPLACE FUNCTION "public"."is_editor"() RETURNS boolean
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-  select exists (
-    select 1 from public.profiles
-    where id = (select auth.uid()) and role in ('editor', 'admin')
-  )
-$$;
-
-
-ALTER FUNCTION "public"."is_editor"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."is_rejected"() RETURNS boolean
@@ -277,6 +371,72 @@ $$;
 
 
 ALTER FUNCTION "public"."is_rejected"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."keep_linked_person"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  if (select auth.uid()) is not null
+    and not public.is_admin()
+    and not (
+      public.editable_boards() @> array['serving', 'volunteer']
+      and public.has_module_role('people', 'editor')
+      and public.has_module_role('bulletin', 'editor')
+    )
+    and exists (select 1 from public.profiles where person_id = old.id or rejected_person_id = old.id)
+  then
+    raise exception '계정에 연결된 교인이에요' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."keep_linked_person"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."keep_other_boards"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_boards text[] := public.editable_boards();
+begin
+  if (select auth.uid()) is not null and (
+    exists (
+      select 1 from public.duty_role_candidates c join public.duty_roles r on r.id = c.role_id
+      where (c.person_id = old.id or c.unit_id = old.id) and r.board_id <> all (v_boards)
+    )
+    or exists (
+      select 1 from public.duty_assignments a join public.duty_roles r on r.id = a.role_id
+      where (a.unit_id = old.id or a.original_unit_id = old.id) and r.board_id <> all (v_boards)
+    )
+  ) then
+    raise exception '고칠 수 없는 표의 담당자예요' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."keep_other_boards"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."legacy_role"("p_roles" "text"[]) RETURNS "public"."app_role"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select case
+    when 'accounts:admin' = any (p_roles) then 'admin'
+    when cardinality(p_roles) > 0 then 'editor'
+    else 'reader'
+  end::public.app_role
+$$;
+
+
+ALTER FUNCTION "public"."legacy_role"("p_roles" "text"[]) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."log_assignment_change"() RETURNS "trigger"
@@ -476,7 +636,7 @@ declare
   v_version_id uuid;
   v_no integer;
 begin
-  if not public.is_editor() then
+  if not public.has_module_role('bulletin', 'editor') then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform 1 from public.bulletins where id = p_bulletin_id for update;
@@ -511,7 +671,7 @@ declare
   v_filled date[];
   v_published integer;
 begin
-  if not public.is_editor() then
+  if (p_board_id = any (public.editable_boards())) is not true then
     raise exception 'forbidden' using errcode = '42501';
   end if;
 
@@ -588,7 +748,7 @@ declare
   v_after jsonb;
   v_set uuid;
 begin
-  if not public.is_editor() and (select auth.role()) is distinct from 'service_role' then
+  if not public.can_edit_items(p_items) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
 
@@ -647,7 +807,7 @@ CREATE OR REPLACE FUNCTION "public"."save_bulletin_draft"("p_bulletin_id" "uuid"
 declare
   v_revision integer;
 begin
-  if not public.is_editor() then
+  if not public.has_module_role('bulletin', 'editor') then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   update public.bulletin_drafts
@@ -677,7 +837,7 @@ declare
   v_role uuid;
   v_date date;
 begin
-  if not public.is_editor() and (select auth.role()) is distinct from 'service_role' then
+  if not public.can_edit_items(p_items) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_source not in ('manual', 'swap', 'revert', 'import', 'rule', 'ai') then
@@ -732,7 +892,7 @@ CREATE OR REPLACE FUNCTION "public"."set_duty_dates_status"("p_board_id" "text",
     SET "search_path" TO ''
     AS $$
 begin
-  if not public.is_editor() then
+  if (p_board_id = any (public.editable_boards())) is not true then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   insert into public.duty_dates (board_id, date, status, published_at)
@@ -827,6 +987,40 @@ $$;
 
 
 ALTER FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."sync_module_roles"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_old text[] := public.feature_roles(new.id);
+  v_new text[];
+begin
+  v_new := case
+    when new.role = 'pending' then '{}'
+    when new.role = 'rejected' and old.role <> 'rejected'
+      and current_setting('app.keep_feature_roles', true) is distinct from 'on' then '{}'
+    when new.role in ('rejected', public.legacy_role(v_old)) then v_old
+    when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
+    when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
+    when new.role = 'editor' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor']
+    else '{}'
+  end;
+  delete from public.module_members
+  where user_id = new.id and module || ':' || role = any (v_old) and module || ':' || role <> all (v_new);
+  insert into public.module_members (module, user_id, role)
+  select split_part(given, ':', 1), new.id, split_part(given, ':', 2) from unnest(v_new) as given
+  on conflict do nothing;
+  if new.role <> old.role then
+    new.replaced_roles := v_old;
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."sync_module_roles"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."unit_memberships_for_name"("p_name" "text") RETURNS TABLE("unit_id" "uuid", "valid_from" "date", "valid_to" "date")
@@ -1193,7 +1387,7 @@ CREATE TABLE IF NOT EXISTS "public"."module_members" (
 ALTER TABLE "public"."module_members" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."module_members" IS '[공용] 메뉴별 역할. 역할 이름은 각 메뉴의 module.ts가 정한다';
+COMMENT ON TABLE "public"."module_members" IS '[공용] 기능별 역할. 권한은 이 표로 확인한다. 역할 이름은 각 메뉴의 module.ts가 정한다';
 
 
 
@@ -1223,7 +1417,7 @@ CREATE TABLE IF NOT EXISTS "public"."people_private" (
 ALTER TABLE "public"."people_private" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."people_private" IS '[공용] 교인 연락처와 메모. 편집자만 읽는다';
+COMMENT ON TABLE "public"."people_private" IS '[공용] 교인 연락처와 메모. 사람·팀 편집자만 읽는다';
 
 
 
@@ -1301,7 +1495,8 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "rejected_person_id" "uuid",
-    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL
+    "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL,
+    "replaced_roles" "text"[] DEFAULT '{}'::"text"[] NOT NULL
 );
 
 
@@ -1312,11 +1507,19 @@ COMMENT ON TABLE "public"."profiles" IS '[공용] 로그인 계정과 권한. pe
 
 
 
+COMMENT ON COLUMN "public"."profiles"."role" IS '계정 상태. pending과 rejected는 역할이 있어도 쓰지 못한다. reader, editor, admin은 module_members의 요약이고 권한 확인에는 쓰지 않는다';
+
+
+
 COMMENT ON COLUMN "public"."profiles"."rejected_person_id" IS '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
 
 
 
 COMMENT ON COLUMN "public"."profiles"."rejected_person_peers" IS '거절하기 전부터 그 교인에 함께 연결돼 있던 계정. 되돌릴 때 새로 연결된 계정과 구분한다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."replaced_roles" IS 'role이 마지막으로 바뀌기 전의 기능별 역할. 이전 앱에서 되돌리면 그대로 복원한다';
 
 
 
@@ -1852,11 +2055,27 @@ CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" 
 
 
 
+CREATE OR REPLACE TRIGGER "people_keep_linked_person" BEFORE DELETE ON "public"."people" FOR EACH ROW EXECUTE FUNCTION "public"."keep_linked_person"();
+
+
+
+CREATE OR REPLACE TRIGGER "people_keep_other_boards" BEFORE DELETE ON "public"."people" FOR EACH ROW EXECUTE FUNCTION "public"."keep_other_boards"();
+
+
+
 CREATE OR REPLACE TRIGGER "profiles_move_rejected_person" BEFORE UPDATE OF "role" ON "public"."profiles" FOR EACH ROW WHEN (((("old"."role")::"text" = 'rejected'::"text") <> (("new"."role")::"text" = 'rejected'::"text"))) EXECUTE FUNCTION "public"."move_rejected_person"();
 
 
 
+CREATE OR REPLACE TRIGGER "profiles_sync_module_roles" BEFORE UPDATE OF "role" ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."sync_module_roles"();
+
+
+
 CREATE OR REPLACE TRIGGER "units_check_parent" BEFORE INSERT OR UPDATE OF "parent_id", "kind" ON "public"."units" FOR EACH ROW EXECUTE FUNCTION "public"."check_unit_parent"();
+
+
+
+CREATE OR REPLACE TRIGGER "units_keep_other_boards" BEFORE DELETE ON "public"."units" FOR EACH ROW EXECUTE FUNCTION "public"."keep_other_boards"();
 
 
 
@@ -2085,29 +2304,45 @@ ALTER TABLE ONLY "public"."units"
 
 
 
-CREATE POLICY "absences editors" ON "public"."candidate_absences" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "absences editors" ON "public"."candidate_absences" TO "authenticated" USING (("candidate_id" IN ( SELECT "c"."id"
+   FROM ("public"."duty_role_candidates" "c"
+     JOIN "public"."duty_roles" "r" ON (("r"."id" = "c"."role_id")))
+  WHERE ("r"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))))) WITH CHECK (("candidate_id" IN ( SELECT "c"."id"
+   FROM ("public"."duty_role_candidates" "c"
+     JOIN "public"."duty_roles" "r" ON (("r"."id" = "c"."role_id")))
+  WHERE ("r"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))));
 
 
 
 ALTER TABLE "public"."assignment_changes" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "assignments delete" ON "public"."duty_assignments" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "assignments delete" ON "public"."duty_assignments" FOR DELETE TO "authenticated" USING (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))));
 
 
 
-CREATE POLICY "assignments insert" ON "public"."duty_assignments" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "assignments insert" ON "public"."duty_assignments" FOR INSERT TO "authenticated" WITH CHECK (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))));
 
 
 
-CREATE POLICY "assignments readable when published" ON "public"."duty_assignments" FOR SELECT TO "authenticated", "anon" USING ((( SELECT "public"."is_editor"() AS "is_editor") OR (EXISTS ( SELECT 1
+CREATE POLICY "assignments readable when published" ON "public"."duty_assignments" FOR SELECT TO "authenticated", "anon" USING ((("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))) OR (EXISTS ( SELECT 1
    FROM ("public"."duty_dates" "d"
      JOIN "public"."duty_roles" "r" ON (("r"."board_id" = "d"."board_id")))
   WHERE (("r"."id" = "duty_assignments"."role_id") AND ("d"."date" = "duty_assignments"."date") AND ("d"."status" = 'published'::"text"))))));
 
 
 
-CREATE POLICY "assignments update" ON "public"."duty_assignments" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "assignments update" ON "public"."duty_assignments" FOR UPDATE TO "authenticated" USING (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))))) WITH CHECK (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))));
 
 
 
@@ -2117,7 +2352,7 @@ ALTER TABLE "public"."bulletin_drafts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."bulletin_style_calls" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "bulletin_style_calls editors insert" ON "public"."bulletin_style_calls" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ( SELECT "public"."is_editor"() AS "is_editor")));
+CREATE POLICY "bulletin_style_calls editors insert" ON "public"."bulletin_style_calls" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")));
 
 
 
@@ -2134,26 +2369,30 @@ ALTER TABLE "public"."bulletin_versions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."bulletins" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "bulletins delete" ON "public"."bulletins" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
+CREATE POLICY "bulletins delete" ON "public"."bulletins" FOR DELETE TO "authenticated" USING ((( SELECT "public"."is_admin"() AS "is_admin") AND ( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")));
 
 
 
-CREATE POLICY "bulletins insert" ON "public"."bulletins" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "bulletins insert" ON "public"."bulletins" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
-CREATE POLICY "bulletins readable" ON "public"."bulletins" FOR SELECT TO "authenticated", "anon" USING ((("status" = 'published'::"text") OR ( SELECT "public"."is_editor"() AS "is_editor")));
+CREATE POLICY "bulletins readable" ON "public"."bulletins" FOR SELECT TO "authenticated", "anon" USING ((("status" = 'published'::"text") OR ( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")));
 
 
 
-CREATE POLICY "bulletins update" ON "public"."bulletins" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "bulletins update" ON "public"."bulletins" FOR UPDATE TO "authenticated" USING (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
 ALTER TABLE "public"."candidate_absences" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "candidates editors" ON "public"."duty_role_candidates" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "candidates editors" ON "public"."duty_role_candidates" TO "authenticated" USING (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))))) WITH CHECK (("role_id" IN ( SELECT "duty_roles"."id"
+   FROM "public"."duty_roles"
+  WHERE ("duty_roles"."board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])))));
 
 
 
@@ -2161,18 +2400,18 @@ CREATE POLICY "candidates readable" ON "public"."duty_role_candidates" FOR SELEC
 
 
 
-CREATE POLICY "changes readable" ON "public"."assignment_changes" FOR SELECT TO "authenticated", "anon" USING (("was_published" OR ( SELECT "public"."is_editor"() AS "is_editor")));
+CREATE POLICY "changes readable" ON "public"."assignment_changes" FOR SELECT TO "authenticated", "anon" USING (("was_published" OR ("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])) OR (("board_id" = ''::"text") AND (( SELECT "public"."editable_boards"() AS "editable_boards") @> ARRAY['serving'::"text", 'volunteer'::"text"]))));
 
 
 
 ALTER TABLE "public"."church_settings" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "cron runs editors read" ON "public"."roster_cron_runs" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "cron runs editors read" ON "public"."roster_cron_runs" FOR SELECT TO "authenticated" USING ((("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])) OR (("board_id" IS NULL) AND ("cardinality"(( SELECT "public"."editable_boards"() AS "editable_boards")) > 0))));
 
 
 
-CREATE POLICY "drafts editors" ON "public"."bulletin_drafts" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "drafts editors" ON "public"."bulletin_drafts" TO "authenticated" USING (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2182,7 +2421,7 @@ ALTER TABLE "public"."duty_assignments" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."duty_boards" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "duty_boards editable" ON "public"."duty_boards" TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin")) WITH CHECK (( SELECT "public"."is_admin"() AS "is_admin"));
+CREATE POLICY "duty_boards editable" ON "public"."duty_boards" TO "authenticated" USING ((( SELECT "public"."is_admin"() AS "is_admin") AND (( SELECT "public"."editable_boards"() AS "editable_boards") @> ARRAY['serving'::"text", 'volunteer'::"text"]))) WITH CHECK ((( SELECT "public"."is_admin"() AS "is_admin") AND (( SELECT "public"."editable_boards"() AS "editable_boards") @> ARRAY['serving'::"text", 'volunteer'::"text"])));
 
 
 
@@ -2193,7 +2432,7 @@ CREATE POLICY "duty_boards readable" ON "public"."duty_boards" FOR SELECT TO "au
 ALTER TABLE "public"."duty_dates" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "duty_dates editable" ON "public"."duty_dates" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "duty_dates editable" ON "public"."duty_dates" TO "authenticated" USING (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))) WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
@@ -2207,7 +2446,7 @@ ALTER TABLE "public"."duty_role_candidates" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."duty_roles" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "duty_roles editable" ON "public"."duty_roles" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "duty_roles editable" ON "public"."duty_roles" TO "authenticated" USING (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))) WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
@@ -2232,11 +2471,11 @@ ALTER TABLE "public"."generation_runs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."module_members" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "module_members admin delete" ON "public"."module_members" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
+CREATE POLICY "module_members admin delete" ON "public"."module_members" FOR DELETE TO "authenticated" USING ((( SELECT "public"."is_admin"() AS "is_admin") AND ("module" <> ALL (ARRAY['serving'::"text", 'volunteer'::"text", 'people'::"text", 'bulletin'::"text", 'accounts'::"text"]))));
 
 
 
-CREATE POLICY "module_members admin insert" ON "public"."module_members" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_admin"() AS "is_admin"));
+CREATE POLICY "module_members admin insert" ON "public"."module_members" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "public"."is_admin"() AS "is_admin") AND ("module" <> ALL (ARRAY['serving'::"text", 'volunteer'::"text", 'people'::"text", 'bulletin'::"text", 'accounts'::"text"]))));
 
 
 
@@ -2247,7 +2486,7 @@ CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "
 ALTER TABLE "public"."people" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "people editable" ON "public"."people" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "people editable" ON "public"."people" TO "authenticated" USING (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2258,7 +2497,7 @@ CREATE POLICY "people readable" ON "public"."people" FOR SELECT TO "authenticate
 ALTER TABLE "public"."people_private" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "people_private editors" ON "public"."people_private" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "people_private editors" ON "public"."people_private" TO "authenticated" USING (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2315,7 +2554,7 @@ ALTER TABLE "public"."roster_cron_runs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."rule_assist_calls" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "rule_assist_calls editors insert" ON "public"."rule_assist_calls" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ( SELECT "public"."is_editor"() AS "is_editor")));
+CREATE POLICY "rule_assist_calls editors insert" ON "public"."rule_assist_calls" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))));
 
 
 
@@ -2326,7 +2565,7 @@ CREATE POLICY "rule_assist_calls own read" ON "public"."rule_assist_calls" FOR S
 ALTER TABLE "public"."rule_documents" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "rule_documents editors insert" ON "public"."rule_documents" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "rule_documents editors insert" ON "public"."rule_documents" FOR INSERT TO "authenticated" WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
@@ -2337,23 +2576,23 @@ CREATE POLICY "rule_documents readable" ON "public"."rule_documents" FOR SELECT 
 ALTER TABLE "public"."rule_specs" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "rule_specs editors insert" ON "public"."rule_specs" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "rule_specs editors insert" ON "public"."rule_specs" FOR INSERT TO "authenticated" WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
-CREATE POLICY "rule_specs editors read" ON "public"."rule_specs" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "rule_specs editors read" ON "public"."rule_specs" FOR SELECT TO "authenticated" USING (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
-CREATE POLICY "runs editors insert" ON "public"."generation_runs" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "runs editors insert" ON "public"."generation_runs" FOR INSERT TO "authenticated" WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
-CREATE POLICY "runs editors read" ON "public"."generation_runs" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "runs editors read" ON "public"."generation_runs" FOR SELECT TO "authenticated" USING (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
-CREATE POLICY "runs editors update" ON "public"."generation_runs" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "runs editors update" ON "public"."generation_runs" FOR UPDATE TO "authenticated" USING (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[]))) WITH CHECK (("board_id" = ANY (( SELECT "public"."editable_boards"() AS "editable_boards")::"text"[])));
 
 
 
@@ -2372,7 +2611,7 @@ CREATE POLICY "sample_notes read" ON "public"."sample_notes" FOR SELECT TO "auth
 
 
 
-CREATE POLICY "settings editable" ON "public"."church_settings" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "settings editable" ON "public"."church_settings" TO "authenticated" USING (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2380,21 +2619,21 @@ CREATE POLICY "settings readable" ON "public"."church_settings" FOR SELECT TO "a
 
 
 
-CREATE POLICY "templates editors" ON "public"."bulletin_templates" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "templates editors" ON "public"."bulletin_templates" TO "authenticated" USING (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
 ALTER TABLE "public"."unit_members" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "unit_members editors" ON "public"."unit_members" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "unit_members editors" ON "public"."unit_members" TO "authenticated" USING (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
 ALTER TABLE "public"."unit_names" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "unit_names editable" ON "public"."unit_names" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "unit_names editable" ON "public"."unit_names" TO "authenticated" USING (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2405,7 +2644,7 @@ CREATE POLICY "unit_names readable" ON "public"."unit_names" FOR SELECT TO "auth
 ALTER TABLE "public"."units" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "units editable" ON "public"."units" TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "units editable" ON "public"."units" TO "authenticated" USING (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('people'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2413,11 +2652,11 @@ CREATE POLICY "units readable" ON "public"."units" FOR SELECT TO "authenticated"
 
 
 
-CREATE POLICY "versions insert" ON "public"."bulletin_versions" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "versions insert" ON "public"."bulletin_versions" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
-CREATE POLICY "versions pdf update" ON "public"."bulletin_versions" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_editor"() AS "is_editor")) WITH CHECK (( SELECT "public"."is_editor"() AS "is_editor"));
+CREATE POLICY "versions pdf update" ON "public"."bulletin_versions" FOR UPDATE TO "authenticated" USING (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role")) WITH CHECK (( SELECT "public"."has_module_role"('bulletin'::"text", VARIADIC ARRAY['editor'::"text"]) AS "has_module_role"));
 
 
 
@@ -2456,14 +2695,39 @@ GRANT ALL ON FUNCTION "public"."admin_set_member_role"("p_user_id" "uuid", "p_ro
 
 
 
+REVOKE ALL ON FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_set_member_status"("p_user_id" "uuid", "p_from" "text", "p_to" "text", "p_saved_at" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_set_module_role"("p_user_id" "uuid", "p_module" "text", "p_role" "text", "p_on" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."can_edit_items"("p_items" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."can_edit_items"("p_items" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."can_edit_items"("p_items" "jsonb") TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."check_unit_parent"() TO "anon";
 GRANT ALL ON FUNCTION "public"."check_unit_parent"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_unit_parent"() TO "service_role";
 
 
 
-REVOKE ALL ON FUNCTION "public"."claim_first_admin"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."claim_first_admin"() TO "service_role";
+REVOKE ALL ON FUNCTION "public"."editable_boards"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."editable_boards"() TO "anon";
+GRANT ALL ON FUNCTION "public"."editable_boards"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."editable_boards"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."feature_roles"("p_user_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."feature_roles"("p_user_id" "uuid") TO "service_role";
 
 
 
@@ -2481,6 +2745,7 @@ GRANT ALL ON FUNCTION "public"."has_admin"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "service_role";
+GRANT ALL ON FUNCTION "public"."has_module_role"("p_module" "text", VARIADIC "p_roles" "text"[]) TO "anon";
 
 
 
@@ -2490,15 +2755,22 @@ GRANT ALL ON FUNCTION "public"."is_admin"() TO "service_role";
 
 
 
-GRANT ALL ON FUNCTION "public"."is_editor"() TO "anon";
-GRANT ALL ON FUNCTION "public"."is_editor"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."is_editor"() TO "service_role";
-
-
-
 REVOKE ALL ON FUNCTION "public"."is_rejected"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."is_rejected"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_rejected"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."keep_linked_person"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."keep_other_boards"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."legacy_role"("p_roles" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."legacy_role"("p_roles" "text"[]) TO "service_role";
 
 
 
@@ -2581,6 +2853,10 @@ GRANT ALL ON FUNCTION "public"."set_my_name"("p_name" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."submit_feedback"("p_content" "text", "p_page_url" "text", "p_user_agent" "text", "p_app_version" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."sync_module_roles"() FROM PUBLIC;
 
 
 

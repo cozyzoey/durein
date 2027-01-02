@@ -21,6 +21,7 @@ import {
 
 type Saved = { role: Role; display_name: string; held: string | null }
 
+const MAIL_INTERVAL_MS = 1_500
 let people = 0
 
 function addPerson() {
@@ -342,6 +343,7 @@ test('거절된 사람은 다시 로그인해도 거절됨이고 이름을 묻�
     },
   )
   await page.context().clearCookies()
+  await page.waitForTimeout(MAIL_INTERVAL_MS)
   await enterCode(page, email, 2)
   await expect(page).toHaveURL('/me')
   await expect(page.getByText('승인되지 않은 계정이에요.')).toBeVisible()

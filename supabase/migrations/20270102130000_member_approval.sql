@@ -157,6 +157,10 @@ $$;
 revoke update (display_name, updated_at) on public.profiles from authenticated;
 drop policy "profiles self update" on public.profiles;
 
+-- 되돌리기에 쓰는 rejected_ 칸에는 다른 계정의 정보가 있어 앱에서 읽지 못하게 한다.
+revoke select on public.profiles from anon, authenticated;
+grant select (id, display_name, role, person_id, created_at, updated_at) on public.profiles to authenticated;
+
 alter policy "module_members read" on public.module_members
   using ((user_id = (select auth.uid()) and not (select public.is_rejected())) or (select public.is_admin()));
 alter policy "bulletin_style_calls own read" on public.bulletin_style_calls

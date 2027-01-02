@@ -439,6 +439,11 @@ test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌
 
   setRole(email, 'rejected')
   const before = saved(email)
+  const readProfile = (columns: string) => request(token, 'GET', `profiles?select=${columns}&id=eq.${id}`)
+  expect((await readProfile('role')).body).toEqual([{ role: 'rejected' }])
+  for (const column of ['rejected_person_id', 'rejected_person_peers', '*']) {
+    expect((await readProfile(column)).status, column).toBe(403)
+  }
   expect(await ownRows()).toEqual([[], [], []])
   expect((await addNote()).status).toBe(403)
   expect((await request(token, 'GET', 'sample_notes?select=id')).body).toEqual([])

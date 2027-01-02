@@ -58,6 +58,8 @@ function describeSchema() {
     ...tables.flatMap(describeTable),
     '## 함수',
     '',
+    '`net` 스키마를 API에 공개하거나 일반 사용자(`anon`, `authenticated`)가 부를 수 있는 동적 SQL 함수를 만들면 웹훅 주소가 드러난다.',
+    '',
     ...functions.map((f) => `- \`${f.name}(${f.args})\` → \`${f.result}\``),
     '',
   ].join('\n')

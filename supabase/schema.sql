@@ -312,6 +312,40 @@ $$;
 ALTER FUNCTION "public"."log_assignment_change"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."notify_feedback"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.notify_webhook('feedback', new.id);
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_feedback"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_url text;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'orca_notify_url';
+  if coalesce(v_url, '') <> '' then
+    perform net.http_post(url := v_url, body := jsonb_build_object('kind', p_kind, 'id', p_id));
+  end if;
+exception when others then
+  raise warning '알림을 보내지 못했어요 (%)', sqlstate;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1723,6 +1757,10 @@ CREATE OR REPLACE TRIGGER "duty_assignments_log" AFTER INSERT OR DELETE OR UPDAT
 
 
 
+CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" FOR EACH ROW EXECUTE FUNCTION "public"."notify_feedback"();
+
+
+
 CREATE OR REPLACE TRIGGER "units_check_parent" BEFORE INSERT OR UPDATE OF "parent_id", "kind" ON "public"."units" FOR EACH ROW EXECUTE FUNCTION "public"."check_unit_parent"();
 
 
@@ -2364,6 +2402,14 @@ GRANT ALL ON FUNCTION "public"."is_editor"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."log_assignment_change"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_feedback"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") FROM PUBLIC;
 
 
 

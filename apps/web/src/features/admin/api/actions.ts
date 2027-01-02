@@ -38,11 +38,12 @@ export const setMemberPerson = createServerFn({ method: 'POST' })
   .validator(formData)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin()
-    const { error } = await supabase.rpc('admin_set_member_person', {
+    const { data: savedAt, error } = await supabase.rpc('admin_set_member_person', {
       p_user_id: String(data.get('id')),
       p_person_id: String(data.get('person_id')),
     })
-    return error ? { ok: false, message: '이름을 저장하지 못했어요.' } : { ok: true, message: '이름을 저장했어요.' }
+    if (error) return { ok: false, message: '이름을 저장하지 못했어요.' }
+    return { ok: true, message: '이름을 저장했어요.', savedAt: String(savedAt) }
   })
 
 const FEEDBACK_CHANGED = '그사이 값이 바뀌어 저장하지 않았어요. 지금 값을 확인해 주세요.'

@@ -5,7 +5,7 @@ import { currentTap, dismissNotice, notify } from '@durein/platform/notify'
 
 const DOUBLE_TAP_MS = 500
 
-export type SaveState = { cell: string; step: 'saving' | 'saved' | 'failed' | 'unsure' }
+export type SaveState = { cell: string; step: 'saving' | 'saved' | 'failed' | 'unsure'; savedAt?: string }
 
 export type SaveResult = { ok: boolean; message: string; savedAt?: string; undoData?: string }
 
@@ -50,7 +50,8 @@ export function useRowSaves({
 
   async function apply(id: string, change: Change, startedBy: ReturnType<typeof currentTap>) {
     const { cell, undo } = change
-    const mark = (step: SaveState['step']) => setSaves((all) => ({ ...all, [id]: { cell, step } }))
+    const mark = (step: SaveState['step'], savedAt?: string) =>
+      setSaves((all) => ({ ...all, [id]: { cell, step, savedAt } }))
     const noticeKey = `${id}:${change.key}`
     closeUndo(noticeKey)
     mark('saving')
@@ -61,7 +62,7 @@ export function useRowSaves({
       await router.invalidate({ sync: true })
       await afterSave?.(id)
       if (change.tap) lockTaps()
-      startTransition(() => mark(ok ? 'saved' : message === change.unsure ? 'unsure' : 'failed'))
+      startTransition(() => mark(ok ? 'saved' : message === change.unsure ? 'unsure' : 'failed', result.savedAt))
       if (latestNoticeOnly && lastNotice.current !== undefined) void dismissNotice(lastNotice.current)
       const notice = await notify(
         ok ? 'success' : 'error',

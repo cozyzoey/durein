@@ -652,7 +652,7 @@ isOneToOne: false
             }[]
                            },
 "admin_set_member_person":
-{ Args: { "p_person_id": string,"p_user_id": string }; Returns: undefined
+{ Args: { "p_person_id": string,"p_user_id": string }; Returns: string
                            },
 "admin_set_member_role":
 { Args: { "p_role": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: undefined

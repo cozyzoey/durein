@@ -42,7 +42,10 @@ export function MemberList({
   const [handled, setHandled] = useState<Record<string, { state: SaveState; at?: string }>>({})
   const settled = Object.entries(saves).filter(([id, state]) => state.step !== 'saving' && handled[id]?.state !== state)
   if (settled.length > 0) {
-    const now = settled.map(([id, state]) => [id, { state, at: byId.get(id)?.updated_at }])
+    const now = settled.map(([id, state]) => {
+      const shownAt = state.step === 'saved' ? handled[id]?.at : byId.get(id)?.updated_at
+      return [id, { state, at: state.savedAt ?? shownAt }]
+    })
     setHandled({ ...handled, ...Object.fromEntries(now) })
   }
 

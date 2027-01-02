@@ -86,8 +86,9 @@ begin
 end;
 $$;
 
-create or replace function public.admin_set_member_person(p_user_id uuid, p_person_id uuid)
-returns void
+drop function public.admin_set_member_person(uuid, uuid);
+create function public.admin_set_member_person(p_user_id uuid, p_person_id uuid)
+returns timestamptz
 language plpgsql
 security definer
 set search_path = ''
@@ -95,6 +96,7 @@ as $$
 declare
   v_name text;
   v_old public.profiles;
+  v_saved_at timestamptz;
 begin
   if not public.is_admin() then
     raise exception 'forbidden' using errcode = '42501';
@@ -112,13 +114,17 @@ begin
   end if;
   update public.profiles
   set person_id = p_person_id, display_name = v_name, updated_at = now()
-  where id = p_user_id;
+  where id = p_user_id
+  returning updated_at into v_saved_at;
   update public.assignment_changes
   set changed_by_name = v_name
   where changed_by = p_user_id
     and (changed_by_name is null or (v_old.person_id is not null and changed_by_name = v_old.display_name));
+  return v_saved_at;
 end;
 $$;
+revoke execute on function public.admin_set_member_person(uuid, uuid) from public, anon;
+grant execute on function public.admin_set_member_person(uuid, uuid) to authenticated, service_role;
 
 create or replace function public.has_module_role(p_module text, variadic p_roles text[] default '{}'::text[])
 returns boolean

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import {
+  enterCode,
   errorToast,
   expect,
   expectEasyToTap,
@@ -239,6 +240,38 @@ test('다른 관리자가 다시 거절한 뒤 다른 계정을 저장해도 그
   expect(saved(email).role).toBe('pending')
 })
 
+for (const action of ['거절', '이름 저장'] as const) {
+  test(`${action} 응답이 오기 전에 다른 관리자가 바꿨으면 그 줄의 되돌리기가 덮어쓰지 않는다`, async ({ page }) => {
+    const person = addPerson()
+    const other = addWaiting()
+    const email = addWaiting()
+    const { row, accept, reject, role } = await openMembers(page, email)
+    if (action === '이름 저장') {
+      await accept.click()
+      await expect(role('교인')).toBeChecked()
+      await row.getByRole('textbox').fill(person)
+    }
+    const last = action === '거절' ? 'rejected' : 'reader'
+    await page.route(
+      (url) => url.pathname.startsWith('/_serverFn/'),
+      async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback()
+        const response = await route.fetch()
+        for (const next of ['editor', last] as const) setRole(email, next)
+        await route.fulfill({ response })
+      },
+      { times: 1 },
+    )
+    await (action === '거절' ? reject : row.getByRole('button', { name: person })).click()
+    await expect(row.getByRole('status')).toHaveText(action === '거절' ? '권한 저장됨' : '이름 저장됨')
+    await memberRow(page, other).accept.click()
+    await expect(memberRow(page, other).role('교인')).toBeChecked()
+    await row.getByRole('button', { name: /승인 대기로 되돌리기$/ }).click()
+    await expect(errorToast(page)).toContainText('그사이 계정이 바뀌어 되돌리지 않았어요')
+    expect(saved(email).role).toBe(last)
+  })
+}
+
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
   const email = newEmail('status')
   await logIn(page, email, '상태 시험')
@@ -286,7 +319,8 @@ test('거절된 사람은 다시 로그인해도 거절됨이고 이름을 묻�
       email,
     },
   )
-  await page.goto('/welcome?next=/me')
+  await page.context().clearCookies()
+  await enterCode(page, email, 2)
   await expect(page).toHaveURL('/me')
   await expect(page.getByText('승인되지 않은 계정이에요.')).toBeVisible()
   await page.goto('/more')

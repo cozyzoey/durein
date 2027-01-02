@@ -228,6 +228,26 @@ test('일반 사용자는 보내는 함수를 부르거나 주소를 읽지 못�
       expect(read.status, `${schema}.${table} 읽기`).toBe(406)
     }
   }
+  runSql(`create extension pg_graphql; notify pgrst, 'reload schema';`)
+  try {
+    for (const headers of viewers) {
+      for (const [field, column] of [
+        ['httpRequestQueueCollection', 'url'],
+        ['decryptedSecretsCollection', 'decryptedSecret'],
+      ]) {
+        const query = `{ ${field} { edges { node { ${column} } } } }`
+        const answer = await post('/graphql/v1', { query }, headers)
+        expect(await answer.json(), `GraphQL로 ${field} 읽기`).toEqual({
+          data: null,
+          errors: [{ message: `Unknown field "${field}" on type Query` }],
+        })
+      }
+    }
+  } finally {
+    runSql('drop extension pg_graphql;')
+  }
+  const published = `select schemaname, tablename from pg_publication_tables where schemaname in ('net', 'vault')`
+  expect(readJson(published), 'Realtime이 내보내는 표').toEqual([])
   const direct = runSql(`select count(*) from pg_roles where rolname in ('anon', 'authenticated') and not rolcanlogin;`)
   expect(direct, 'DB에 직접 접속할 수 없는 역할').toBe('2')
   expect(sentCount() - before).toBe(0)

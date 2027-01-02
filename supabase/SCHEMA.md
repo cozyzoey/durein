@@ -543,6 +543,8 @@
 
 ## 함수
 
+`net` 스키마를 API에 공개하거나 일반 사용자(`anon`, `authenticated`)가 부를 수 있는 동적 SQL 함수를 만들면 웹훅 주소가 드러난다.
+
 - `admin_change_member_role(p_user_id uuid, p_from app_role, p_to app_role, p_saved_at timestamp with time zone)` → `timestamp with time zone`
 - `admin_list_members()` → `TABLE(id uuid, email text, display_name text, role app_role, person_id uuid, created_at timestamp with time zone, last_sign_in_at timestamp with time zone)`
 - `admin_set_member_person(p_user_id uuid, p_person_id uuid)` → `void`

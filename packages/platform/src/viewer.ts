@@ -5,7 +5,6 @@ export type Viewer = {
   email: string | null
   displayName: string
   role: AppRole | null
-  isEditor: boolean
   isAdmin: boolean
   moduleRoles: Record<string, string[]>
 }
@@ -15,9 +14,14 @@ export const ANONYMOUS: Viewer = {
   email: null,
   displayName: '',
   role: null,
-  isEditor: false,
   isAdmin: false,
   moduleRoles: {},
+}
+
+export type EditFeature = 'serving' | 'volunteer' | 'people' | 'bulletin'
+
+export function canEdit(viewer: Pick<Viewer, 'moduleRoles'>, feature: EditFeature) {
+  return viewer.moduleRoles[feature]?.includes('editor') ?? false
 }
 
 export const ROLE_LABELS: Record<AppRole, string> = {

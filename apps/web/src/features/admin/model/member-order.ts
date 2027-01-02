@@ -1,15 +1,17 @@
 import type { Member } from './member'
+import { statusOf } from './member-status'
 
 export type MemberSection = 'waiting' | 'accounts' | 'rejected'
 export type MemberOrder = Record<MemberSection, string[]>
 
-export function sectionOf({ role }: Pick<Member, 'role'>): MemberSection {
-  if (role === 'pending') return 'waiting'
-  return role === 'rejected' ? 'rejected' : 'accounts'
+export function sectionOf(member: Pick<Member, 'role'>): MemberSection {
+  const status = statusOf(member)
+  if (status === 'pending') return 'waiting'
+  return status === 'rejected' ? 'rejected' : 'accounts'
 }
 
 const newestFirst = (a: Member, b: Member) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)
-const byName = (a: Member, b: Member) =>
+export const byName = (a: Member, b: Member) =>
   Number(!a.display_name) - Number(!b.display_name) ||
   a.display_name.localeCompare(b.display_name, 'ko', { numeric: true }) ||
   newestFirst(a, b)

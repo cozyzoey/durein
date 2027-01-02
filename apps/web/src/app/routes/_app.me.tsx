@@ -5,6 +5,7 @@ import { guardPage } from '@durein/platform/viewer.server'
 import { primeViewer } from '@durein/platform/use-viewer'
 import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { DisplayNameForm } from '@/features/profile/ui/display-name-form'
+import { describeRoles } from '@/shared/config/features'
 import { pageHead } from '@durein/platform/head'
 import { Badge } from '@durein/ui/badge'
 import { PageBody, PageHeader } from '@durein/ui/page-header'
@@ -32,14 +33,21 @@ export const Route = createFileRoute('/_app/me')({
 
 function MePage() {
   const { viewer } = Route.useLoaderData()
-  const note = viewer.role && ROLE_NOTES[viewer.role]
+  const roles = describeRoles(viewer.moduleRoles)
+  const note = viewer.role && roles.length === 0 && ROLE_NOTES[viewer.role]
 
   return (
     <main className="w-full pb-10">
       <PageHeader title="내 정보" description={viewer.email} />
       <PageBody className="flex flex-col gap-6 [&>*]:max-w-xl">
-        <div className="flex items-center gap-2 text-base">
-          권한 {viewer.role && <Badge variant="secondary">{ROLE_LABELS[viewer.role]}</Badge>}
+        <div className="flex flex-wrap items-center gap-2 text-base">
+          권한
+          {roles.map((role) => (
+            <Badge key={role} variant="secondary" className="text-base">
+              {role}
+            </Badge>
+          ))}
+          {roles.length === 0 && viewer.role && <Badge variant="secondary">{ROLE_LABELS[viewer.role]}</Badge>}
         </div>
         {note && <p className="bg-muted rounded-md p-4 text-base leading-relaxed break-keep">{note}</p>}
         {viewer.role !== 'rejected' && <DisplayNameForm initial={viewer.displayName} />}

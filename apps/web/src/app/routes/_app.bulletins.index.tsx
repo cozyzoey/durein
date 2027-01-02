@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { listBulletins } from '@/entities/bulletin/api/queries'
 import { longKoreanDate } from '@/entities/bulletin/model/issue'
+import { canEdit } from '@durein/platform/viewer'
 import { guardUnreleased } from '@durein/platform/viewer.server'
 import { useViewer } from '@durein/platform/use-viewer'
 import { PRIVATE_CACHE } from '@durein/platform/cache'
@@ -32,18 +33,18 @@ type Bulletins = Awaited<ReturnType<typeof publishedBulletins>>
 function BulletinsPage() {
   const published = Route.useLoaderData()
   const { viewer } = useViewer()
+  const isEditor = canEdit(viewer, 'bulletin')
   const [all, setAll] = useState<{ for: string; list: Bulletins } | null>(null)
 
   useEffect(() => {
-    if (!viewer.isEditor || !viewer.userId) return
+    if (!isEditor || !viewer.userId) return
     let alive = true
     void allBulletins().then((list) => alive && setAll({ for: viewer.userId!, list }))
     return () => {
       alive = false
     }
-  }, [viewer.isEditor, viewer.userId, published])
+  }, [isEditor, viewer.userId, published])
 
-  const isEditor = viewer.isEditor
   const bulletins = isEditor && all?.for === viewer.userId ? all.list : published
 
   return (

@@ -32,7 +32,7 @@ export const loadPublicRuleDoc = createServerFn({ method: 'GET' })
 export const saveRuleDoc = createServerFn({ method: 'POST' })
   .validator((input: { boardId: BoardId; body: string }) => ({ boardId: input.boardId, body: String(input.body) }))
   .handler(async ({ data: input }) => {
-    const { supabase, viewer } = await requireEditor()
+    const { supabase, viewer } = await requireEditor(input.boardId)
     if (!isBoardId(input.boardId)) return { ok: false as const, message: '표를 확인해 주세요.' }
     const body = input.body.trim()
     if (!body || body.length > 20000)
@@ -51,7 +51,7 @@ export const saveRuleDoc = createServerFn({ method: 'POST' })
 export const previewAgent = createServerFn({ method: 'POST' })
   .validator(rangeInput)
   .handler(async ({ data: input }) => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireEditor(input.boardId)
     const bad = badRange(input)
     if (bad) return { ok: false as const, message: bad }
     const run = await runAgent(supabase, { ...input, today: seoulToday() })
@@ -79,7 +79,7 @@ export const applyAgent = createServerFn({ method: 'POST' })
     })),
   }))
   .handler(async ({ data: input }) => {
-    const { supabase, viewer } = await requireEditor()
+    const { supabase, viewer } = await requireEditor(input.boardId)
     const bad = badRange(input)
     if (bad) return { ok: false as const, message: bad }
     const doc = await latestRuleDoc(supabase, input.boardId)

@@ -5,11 +5,12 @@ import { loadPeople as readPeople } from '@/features/people-manage/api/load-peop
 import { PeopleTable } from '@/features/people-manage/ui/people-table'
 import { seoulToday } from '@durein/platform/dates'
 import { pageHead } from '@durein/platform/head'
+import { canEdit } from '@durein/platform/viewer'
 import { guardPage } from '@durein/platform/viewer.server'
 
 const loadPeople = createServerFn().handler(async () => {
-  const { supabase } = await guardPage('/people', 'editor')
-  return readPeople(supabase, seoulToday())
+  const { supabase, viewer } = await guardPage('/people', 'people')
+  return { ...(await readPeople(supabase, seoulToday())), canEditDuties: canEdit(viewer, 'serving') }
 })
 
 export const Route = createFileRoute('/_app/people/')({
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/_app/people/')({
 })
 
 function PeoplePage() {
-  const { people, units, duties } = Route.useLoaderData()
+  const { people, units, duties, canEditDuties } = Route.useLoaderData()
   const { q = '' } = Route.useSearch()
-  return <PeopleTable people={people} units={units} duties={duties} startQuery={q} />
+  return <PeopleTable people={people} units={units} duties={duties} canEditDuties={canEditDuties} startQuery={q} />
 }

@@ -1,12 +1,20 @@
-import { expect, logInAs, test } from './helpers.ts'
+import { expect, logInAs, test, waitForReact } from './helpers.ts'
 
-test('관리자는 계정 목록에서 자기 권한을 바꿀 수 없다', async ({ page }) => {
+test('관리자는 계정과 권한에서 자기 관리자 역할을 빼거나 자기를 거절할 수 없다', async ({ page }) => {
   const email = await logInAs(page, { role: 'admin' })
   await page.goto('/settings/members')
-  const row = page.getByRole('listitem').filter({ hasText: email })
-  await expect(row.getByText('관리자 · 내 계정')).toBeVisible()
-  await expect(row.getByRole('radio')).toHaveCount(0)
-  await expect(row.getByRole('button', { name: /승인|올리기|거절/ })).toHaveCount(0)
+  const admins = page.getByRole('list', { name: '계정과 권한 관리자', exact: true })
+  const mine = admins.getByRole('listitem').filter({ hasText: email })
+  await expect(mine.getByText('나', { exact: true })).toBeVisible()
+  await expect(mine.getByRole('button')).toHaveCount(0)
+
+  await page.goto('/settings/members?view=people')
+  const row = page.getByRole('main').getByRole('listitem').filter({ hasText: email })
+  const more = row.getByRole('button', { expanded: false })
+  await waitForReact(more)
+  await more.click()
+  await expect(row.getByText('내 관리자 권한은 뺄 수 없어요')).toBeVisible()
+  await expect(row.getByRole('button', { name: new RegExp(`^${email} (거절|계정과 권한 관리자)$`) })).toHaveCount(0)
 })
 
 test('편집자가 계정과 권한 주소를 열면 계정 목록을 보지 못한다', async ({ page }) => {

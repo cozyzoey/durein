@@ -16,7 +16,7 @@ export type Change = {
   done: string
   unsure: string
   undo?: Change
-  voids?: string
+  voids?: string | string[]
   tap?: boolean
 }
 
@@ -58,7 +58,7 @@ export function useRowSaves({
     try {
       const result = await change.save()
       const { ok, message } = result
-      if (ok && change.voids) closeUndo(`${id}:${change.voids}`)
+      if (ok) for (const key of [change.voids ?? []].flat()) closeUndo(`${id}:${key}`)
       await router.invalidate({ sync: true })
       await afterSave?.(id)
       if (change.tap) lockTaps()

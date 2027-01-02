@@ -10,7 +10,7 @@ const COLUMNS = 'id, content, page_url, status, tags, admin_note, created_at, us
 const PAGE_SIZE = 1000
 
 const loadFeedback = createServerFn().handler(async () => {
-  const { supabase } = await guardPage('/settings/feedback', 'admin')
+  const { supabase } = await guardPage('/settings/feedback', 'accounts')
   const items: Feedback[] = []
   let page: Feedback[]
   do {

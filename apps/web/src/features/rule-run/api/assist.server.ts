@@ -87,12 +87,13 @@ function line(event: AssistEvent) {
 
 export async function handleAssist(request: Request): Promise<Response> {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null))
-  const auth = await requireEditor().catch(() => null)
+  const badRequest = () => Response.json({ message: '요청 형식이 맞지 않아요.' }, { status: 400 })
+  if (!parsed.success || !isBoardId(parsed.data.boardId)) return badRequest()
+  const boardId = parsed.data.boardId
+  const auth = await requireEditor(boardId).catch(() => null)
   if (!auth) return Response.json({ message: '편집 권한이 없어요.' }, { status: 403 })
   const { supabase, viewer } = auth
-  if (!parsed.success || !isBoardId(parsed.data.boardId) || parsed.data.messages.at(-1)?.role !== 'user') {
-    return Response.json({ message: '요청 형식이 맞지 않아요.' }, { status: 400 })
-  }
+  if (parsed.data.messages.at(-1)?.role !== 'user') return badRequest()
   if (!process.env.ANTHROPIC_API_KEY) return Response.json({ message: 'AI 키가 설정되지 않았어요.' }, { status: 503 })
 
   const since = new Date(Date.now() - 86400000).toISOString()
@@ -108,7 +109,6 @@ export async function handleAssist(request: Request): Promise<Response> {
     )
   }
 
-  const boardId = parsed.data.boardId
   const today = seoulToday()
   const [{ roles, roster }, aliases] = await Promise.all([
     loadRoster(supabase, boardId, today),

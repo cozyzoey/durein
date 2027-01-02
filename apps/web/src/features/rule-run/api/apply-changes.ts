@@ -17,7 +17,7 @@ function candidateColumn(ref: z.infer<typeof applySchema>['candidates'][number][
 export const applyAssistChanges = createServerFn({ method: 'POST' })
   .validator((input: unknown) => applySchema.parse(input))
   .handler(async ({ data: input }): Promise<Result> => {
-    const { supabase } = await requireEditor()
+    const { supabase } = await requireEditor(input.boardId)
     const { data: boardRoles } = await supabase.from('duty_roles').select('id, sort').eq('board_id', input.boardId)
     const known = new Set((boardRoles ?? []).map((r) => r.id as string))
     const used = [...input.cells, ...input.candidates, ...input.roles.filter((r) => r.action === 'update')].map(

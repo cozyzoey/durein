@@ -3,36 +3,33 @@ import { createServerFn } from '@tanstack/react-start'
 import { requireAdmin } from '@durein/platform/viewer.server'
 import { type AppRole, ROLE_LABELS } from '@durein/platform/viewer'
 import { formData } from '@durein/platform/form-data'
-import { MODULES } from '@/shared/config/modules'
+import { FEATURES } from '@/shared/config/features'
 import type { SaveResult } from '@/shared/lib/use-row-saves'
 
 import { type Feedback, joinTags, MAX_NOTE, MAX_TAGS, splitTags, STATUS_LABELS } from '../model/feedback'
-import { saveMemberRole } from './save-member-role'
+import { type RoleInput, saveFeatureRole } from './save-feature-role'
+import { saveMemberStatus } from './save-member-status'
 
 const ROLES = Object.keys(ROLE_LABELS) as AppRole[]
 
-export const setMemberRole = createServerFn({ method: 'POST' })
+export const setMemberStatus = createServerFn({ method: 'POST' })
   .validator(formData)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin()
     const [role, seen] = ['role', 'seen'].map((name) => ROLES.find((known) => known === data.get(name)))
-    if (!role || !seen) return { ok: false, message: '없는 권한이에요.' }
+    if (!role || !seen) return { ok: false, message: '없는 상태예요.' }
     const seenAt = data.get('seen_at') as string | null
-    return saveMemberRole(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
+    return saveMemberStatus(supabase, String(data.get('id')), role, seen, seenAt, data.has('undoing'))
   })
 
-export const setModuleRole = createServerFn({ method: 'POST' })
-  .validator((input: { userId: string; module: string; role: string; on: boolean }) => input)
-  .handler(async ({ data: { userId, module, role, on } }) => {
+export const setFeatureRole = createServerFn({ method: 'POST' })
+  .validator((input: RoleInput) => input)
+  .handler(async ({ data }) => {
     const { supabase } = await requireAdmin()
-    if (!MODULES.some(({ id, roles }) => id === module && Object.hasOwn(roles, role))) {
-      throw new Error('없는 메뉴 역할이에요.')
+    if (!FEATURES.some(({ id, roles }) => id === data.feature && Object.hasOwn(roles, data.role))) {
+      return { ok: false, message: '없는 권한이에요.' }
     }
-    const row = { user_id: userId, module, role }
-    const { error } = on
-      ? await supabase.from('module_members').upsert(row, { ignoreDuplicates: true })
-      : await supabase.from('module_members').delete().match(row)
-    return error ? { ok: false, message: '메뉴 역할을 저장하지 못했어요.' } : { ok: true, message: '저장했어요.' }
+    return saveFeatureRole(supabase, data)
   })
 
 export const setMemberPerson = createServerFn({ method: 'POST' })

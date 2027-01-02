@@ -14,9 +14,9 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
+import { BOARD_IDS, BOARD_LABELS, type BoardId } from '@/entities/duty/model/types'
 import { useMyName } from '@/entities/viewer/model/use-my-name'
-import { ROLE_LABELS } from '@durein/platform/viewer'
+import { canEdit, ROLE_LABELS } from '@durein/platform/viewer'
 import { useViewer } from '@durein/platform/use-viewer'
 import { FeedbackSheet } from '@/features/feedback/ui/feedback-sheet'
 import { NameSheet } from '@/features/my-name/ui/name-sheet'
@@ -36,6 +36,11 @@ export const Route = createFileRoute('/_app/more')({
 })
 
 const ROW = 'press flex min-h-15 w-full items-center gap-3.5 px-4 text-left text-[17px]'
+
+const BOARD_ROWS = {
+  serving: { icon: <CalendarDays />, tone: 'bg-sea-soft text-sea-ink', label: '섬김표 편집' },
+  volunteer: { icon: <HandHeart />, tone: 'bg-plum-soft text-plum-ink', label: '봉사표 편집' },
+}
 
 function RowIcon({ children, tone }: { children: ReactNode; tone: string }) {
   return (
@@ -78,7 +83,9 @@ function HistoryRow({ board }: { board: BoardId }) {
 
 function MorePage() {
   const { viewer, ready } = useViewer()
-  const showUnreleased = canSeeUnreleased(viewer)
+  const showBulletin = canSeeUnreleased(viewer) && canEdit(viewer, 'bulletin')
+  const boards = BOARD_IDS.filter((board) => canEdit(viewer, board))
+  const editsPeople = canEdit(viewer, 'people')
   const modules = openModules(viewer)
   const { name } = useMyName()
   const initial = name ? name.slice(0, 1) : '?'
@@ -131,10 +138,10 @@ function MorePage() {
               ))}
             </section>
           )}
-          {viewer.isEditor && (
+          {(showBulletin || boards.length > 0 || editsPeople || viewer.isAdmin) && (
             <section className="enter border-muted border-t-12 py-2 md:border-t-0">
               <h2 className="text-muted-foreground px-4 pt-3 pb-1 text-base font-bold">편집</h2>
-              {showUnreleased && (
+              {showBulletin && (
                 <LinkRow
                   href="/bulletins"
                   icon={<Newspaper />}
@@ -142,23 +149,17 @@ function MorePage() {
                   label="주보 편집"
                 />
               )}
-              <LinkRow
-                href="/roster/serving/edit"
-                icon={<CalendarDays />}
-                tone="bg-sea-soft text-sea-ink"
-                label="섬김표 편집"
-              />
-              <LinkRow
-                href="/roster/volunteer/edit"
-                icon={<HandHeart />}
-                tone="bg-plum-soft text-plum-ink"
-                label="봉사표 편집"
-              />
-              <HistoryRow board="serving" />
-              <HistoryRow board="volunteer" />
+              {boards.map((board) => (
+                <LinkRow key={board} href={`/roster/${board}/edit`} {...BOARD_ROWS[board]} />
+              ))}
+              {boards.map((board) => (
+                <HistoryRow key={board} board={board} />
+              ))}
+              {editsPeople && (
+                <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
+              )}
               {viewer.isAdmin && (
                 <>
-                  <LinkRow href="/people" icon={<Users />} tone="bg-muted text-muted-foreground" label="사람·팀" />
                   <LinkRow
                     href="/settings/members"
                     icon={<ShieldCheck />}

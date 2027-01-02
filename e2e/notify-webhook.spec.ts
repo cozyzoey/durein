@@ -156,20 +156,24 @@ test('알림을 넣기 전에 코드만 요청한 사람은 처음 인증할 때
   const migration = readFileSync('supabase/migrations/20270102110000_notify_webhook.sql', 'utf8')
   const backfill = migration.match(/^update public\.profiles p set email_verified_at[^;]+;/m)?.[0] ?? ''
   expect(backfill, '기존 계정을 채우는 SQL').not.toBe('')
-  const [waiting, member] = [newEmail('waiting'), newEmail('member')]
+  const [waiting, quick, member] = [newEmail('waiting'), newEmail('quick'), newEmail('member')]
   for (const email of [waiting, member, member]) await requestCode(email)
   await verifyCode(member)
+  await requestCode(quick)
+  await verifyCode(quick)
+  await requestCode(member)
   runSql(
     `update public.profiles set email_verified_at = null
-      where id in (select id from auth.users where email in (:'waiting', :'member'));`,
-    { waiting, member },
+      where id in (select id from auth.users where email in (:'waiting', :'quick', :'member'));`,
+    { waiting, quick, member },
   )
   runSql(backfill)
 
   setWebhookUrl(webhook.url)
   const before = sentCount()
-  await requestCode(member)
   await verifyCode(member)
+  await requestCode(quick)
+  await verifyCode(quick)
   const { id } = await verifyCode(waiting)
   expect(sentCount() - before).toBe(1)
   await expect.poll(() => webhook.received).toEqual(asRequests({ kind: 'signup', id }))

@@ -37,9 +37,12 @@ create trigger feedback_notify
 alter table public.profiles add column email_verified_at timestamptz;
 comment on column public.profiles.email_verified_at is '메일의 코드나 링크로 처음 인증한 시각';
 
--- 이메일 자동 확인이 켜져 있으면 코드를 처음 요청할 때도 last_sign_in_at이 계정과 함께 채워져서, 그 뒤의 로그인만 인증으로 본다.
-update public.profiles p set email_verified_at = u.last_sign_in_at
-from auth.users u where u.id = p.id and u.last_sign_in_at > u.created_at + interval '1 second';
+-- 이메일 자동 확인이 켜져 있으면 코드를 처음 요청할 때도 email_confirmed_at과 last_sign_in_at이 계정과 함께 채워진다.
+-- 그래서 쓰지 않은 토큰이 남아 있고 그 뒤에 로그인한 적이 없으면 인증하지 않은 사람으로 본다.
+update public.profiles p set email_verified_at = coalesce(u.last_sign_in_at, u.email_confirmed_at)
+from auth.users u
+where u.id = p.id and u.email_confirmed_at is not null
+  and (coalesce(u.recovery_token, '') = '' or u.last_sign_in_at > u.created_at + interval '1 second');
 
 create function public.notify_signup()
 returns trigger

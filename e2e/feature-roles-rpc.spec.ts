@@ -479,6 +479,33 @@ test('이전 앱에서 한 승인을 취소하면 그 승인으로 받은 역할
   expect(await approve(editor, 'rejected'), '새 함수의 거절은 직전 역할을 모두 남긴다').toEqual(rolesFor(ALL))
 })
 
+test('새 함수로 거절했다가 승인하면 역할이 모두 돌아오고, 새 메뉴의 역할은 어느 방식으로도 남는다', async ({
+  page,
+}) => {
+  const { token } = await addAdmin(page)
+  const oldApprovals = [(user: string) => setRole(user, 'editor'), (user: string) => setRole(user, 'admin')]
+  for (const features of [['serving'], ['people', 'bulletin'], ['accounts'], EDITOR, ALL] as Feature[][]) {
+    for (const prepare of [() => {}, ...oldApprovals]) {
+      const user = addUser('rejected')
+      prepare(user)
+      if (summaryOf(user) === 'rejected') await setStatus(token, user, 'rejected', 'approved')
+      for (const feature of ALL) {
+        expect(await setModuleRole(token, user, FEATURES[feature], features.includes(feature))).toBe('ok')
+      }
+      expect(await setModuleRole(token, user, 'sample:writer', true)).toBe('ok')
+      const given = [...rolesFor(features), 'sample:writer'].sort()
+      for (const round of [1, 2]) {
+        expect((await setStatus(token, user, 'approved', 'rejected')).code).toBe('ok')
+        expect((await setStatus(token, user, 'rejected', 'approved')).code).toBe('ok')
+        expect(rolesOf(user), `${features} ${round}번째`).toEqual(given)
+      }
+    }
+  }
+  const user = addUser('admin', ['sample:writer'])
+  for (const role of ['rejected', 'reader', 'rejected', 'reader'] as const) setRole(user, role)
+  expect(rolesOf(user), '이전 앱에서 거절과 승인을 되풀이한 계정').toEqual(['sample:writer'])
+})
+
 test('일부 기능만 고치는 사람은 계정에 연결된 교인을 지우지 못하고, 모든 기능의 편집자는 전처럼 지운다', () => {
   const remove = (person: string) => [{ name: '지우기', sql: `delete from public.people where id = '${person}'` }]
   const linked = addUser('reader')

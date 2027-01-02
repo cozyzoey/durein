@@ -552,6 +552,7 @@
 - `has_module_role(p_module text, VARIADIC p_roles text[])` → `boolean`
 - `is_admin()` → `boolean`
 - `is_editor()` → `boolean`
+- `is_rejected()` → `boolean`
 - `prayer_ensure_member_week(p_week_start date, p_member_id uuid)` → `void`
 - `publish_bulletin(p_bulletin_id uuid)` → `uuid`
 - `publish_filled_dates(p_board_id text, p_dates date[], p_from date, p_to date)` → `timestamp with time zone`

@@ -7,6 +7,21 @@ alter table public.profiles
 create index profiles_rejected_person_id_idx on public.profiles (rejected_person_id);
 comment on column public.profiles.rejected_person_id is '거절할 때 푼 교인. 거절을 되돌리면 다시 연결한다';
 
+create function public.is_rejected()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role::text = 'rejected'
+  )
+$$;
+revoke execute on function public.is_rejected() from public, anon;
+grant execute on function public.is_rejected() to authenticated, service_role;
+
 create function public.move_rejected_person()
 returns trigger
 language plpgsql
@@ -113,15 +128,23 @@ security definer
 set search_path = ''
 as $$
   select exists (
-    select 1 from public.module_members m
-    join public.profiles p on p.id = m.user_id
-    where m.user_id = (select auth.uid())
-      and m.module = p_module
-      and (cardinality(p_roles) = 0 or m.role = any (p_roles))
-      and p.role::text <> 'rejected'
-  )
+    select 1 from public.module_members
+    where user_id = (select auth.uid())
+      and module = p_module
+      and (cardinality(p_roles) = 0 or role = any (p_roles))
+  ) and not public.is_rejected()
 $$;
 
 alter policy "profiles self update" on public.profiles
   using (id = (select auth.uid()) and role::text <> 'rejected')
   with check (id = (select auth.uid()) and role::text <> 'rejected');
+
+-- 관리자의 되돌리기가 updated_at으로 그사이 바뀌었는지 확인하므로 본인이 직접 고치지 못하게 한다.
+revoke update (updated_at) on public.profiles from authenticated;
+
+alter policy "module_members read" on public.module_members
+  using ((user_id = (select auth.uid()) and not (select public.is_rejected())) or (select public.is_admin()));
+alter policy "bulletin_style_calls own read" on public.bulletin_style_calls
+  using ((user_id = (select auth.uid()) and not (select public.is_rejected())) or (select public.is_admin()));
+alter policy "rule_assist_calls own read" on public.rule_assist_calls
+  using ((user_id = (select auth.uid()) and not (select public.is_rejected())) or (select public.is_admin()));

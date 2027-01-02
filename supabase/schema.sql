@@ -223,13 +223,11 @@ CREATE OR REPLACE FUNCTION "public"."has_module_role"("p_module" "text", VARIADI
     SET "search_path" TO ''
     AS $$
   select exists (
-    select 1 from public.module_members m
-    join public.profiles p on p.id = m.user_id
-    where m.user_id = (select auth.uid())
-      and m.module = p_module
-      and (cardinality(p_roles) = 0 or m.role = any (p_roles))
-      and p.role::text <> 'rejected'
-  )
+    select 1 from public.module_members
+    where user_id = (select auth.uid())
+      and module = p_module
+      and (cardinality(p_roles) = 0 or role = any (p_roles))
+  ) and not public.is_rejected()
 $$;
 
 
@@ -262,6 +260,20 @@ $$;
 
 
 ALTER FUNCTION "public"."is_editor"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."is_rejected"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role::text = 'rejected'
+  )
+$$;
+
+
+ALTER FUNCTION "public"."is_rejected"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."log_assignment_change"() RETURNS "trigger"
@@ -2037,7 +2049,7 @@ CREATE POLICY "bulletin_style_calls editors insert" ON "public"."bulletin_style_
 
 
 
-CREATE POLICY "bulletin_style_calls own read" ON "public"."bulletin_style_calls" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "bulletin_style_calls own read" ON "public"."bulletin_style_calls" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2156,7 +2168,7 @@ CREATE POLICY "module_members admin insert" ON "public"."module_members" FOR INS
 
 
 
-CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "module_members read" ON "public"."module_members" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2239,7 +2251,7 @@ CREATE POLICY "rule_assist_calls editors insert" ON "public"."rule_assist_calls"
 
 
 
-CREATE POLICY "rule_assist_calls own read" ON "public"."rule_assist_calls" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+CREATE POLICY "rule_assist_calls own read" ON "public"."rule_assist_calls" FOR SELECT TO "authenticated" USING (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (NOT ( SELECT "public"."is_rejected"() AS "is_rejected"))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 
 
@@ -2413,6 +2425,12 @@ GRANT ALL ON FUNCTION "public"."is_admin"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."is_editor"() TO "anon";
 GRANT ALL ON FUNCTION "public"."is_editor"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_editor"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."is_rejected"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."is_rejected"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."is_rejected"() TO "service_role";
 
 
 
@@ -2649,10 +2667,6 @@ GRANT ALL ON TABLE "public"."profiles" TO "service_role";
 
 
 GRANT UPDATE("display_name") ON TABLE "public"."profiles" TO "authenticated";
-
-
-
-GRANT UPDATE("updated_at") ON TABLE "public"."profiles" TO "authenticated";
 
 
 

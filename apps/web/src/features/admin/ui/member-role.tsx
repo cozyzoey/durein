@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@durein/ui/toggle-group'
 
 import { setMemberRole } from '../api/actions'
 import { type Member, memberLabel } from '../model/member'
+import type { MemberSection } from '../model/member-order'
 import { ROLE_UNCONFIRMED, TO_ROLE } from '../model/member-role'
 
 const APPROVED_ROLES: AppRole[] = ['reader', 'editor', 'admin']
@@ -22,12 +23,12 @@ type Asked = { from: AppRole; to: keyof typeof CONFIRMS }
 
 export function MemberRole({
   member,
-  keepHeight,
+  section,
   disabled,
   onSave,
 }: {
   member: Member
-  keepHeight: boolean
+  section: MemberSection
   disabled: boolean
   onSave: SaveChange
 }) {
@@ -124,6 +125,20 @@ export function MemberRole({
     </Button>
   )
 
+  const backToWaiting = section === 'waiting' && member.role !== 'pending' && (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-11 w-full px-2 text-base"
+      aria-label={`${label} 승인 대기로 되돌리기`}
+      disabled={disabled}
+      pending={disabled && picked === 'pending'}
+      onClick={() => void choose('pending')}
+    >
+      승인 대기로 되돌리기
+    </Button>
+  )
+
   function content() {
     if (asking) {
       return (
@@ -155,33 +170,33 @@ export function MemberRole({
 
     if (approved) {
       return (
-        <div
-          key="approved"
-          className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4 max-[20rem]:grid-cols-1 max-[20rem]:gap-2"
-        >
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            aria-label={`${label} 권한`}
-            className="grid w-full grid-cols-3"
-            value={picked && picked !== 'rejected' ? picked : member.role}
-            onValueChange={press}
-            disabled={disabled}
-          >
-            {APPROVED_ROLES.map((role) => (
-              <ToggleGroupItem
-                key={role}
-                ref={(item) => {
-                  if (role === 'admin') askButtons.current.admin = item
-                }}
-                value={role}
-                className="data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground h-11 px-1 text-base data-[state=on]:font-bold max-[20rem]:px-0"
-              >
-                {ROLE_LABELS[role]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {rejectButton}
+        <div key="approved" className="flex flex-col gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-4 max-[20rem]:grid-cols-1 max-[20rem]:gap-2">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              aria-label={`${label} 권한`}
+              className="grid w-full grid-cols-3"
+              value={picked && picked !== 'rejected' ? picked : member.role}
+              onValueChange={press}
+              disabled={disabled}
+            >
+              {APPROVED_ROLES.map((role) => (
+                <ToggleGroupItem
+                  key={role}
+                  ref={(item) => {
+                    if (role === 'admin') askButtons.current.admin = item
+                  }}
+                  value={role}
+                  className="data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground h-11 px-1 text-base data-[state=on]:font-bold max-[20rem]:px-0"
+                >
+                  {ROLE_LABELS[role]}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            {rejectButton}
+          </div>
+          {backToWaiting}
         </div>
       )
     }
@@ -202,13 +217,17 @@ export function MemberRole({
             rejectButton
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
-          {approveButton('editor', '편집자로 승인')}
-          {approveButton('admin', '관리자로 승인')}
-        </div>
+        {backToWaiting || (
+          <div className="grid grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
+            {approveButton('editor', '편집자로 승인')}
+            {approveButton('admin', '관리자로 승인')}
+          </div>
+        )}
       </div>
     )
   }
 
-  return <div className={cn(keepHeight && 'min-h-24', blockingTaps && 'pointer-events-none')}>{content()}</div>
+  return (
+    <div className={cn(section !== 'accounts' && 'min-h-24', blockingTaps && 'pointer-events-none')}>{content()}</div>
+  )
 }

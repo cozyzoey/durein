@@ -73,7 +73,7 @@ export function MemberRow({
         {isSelf ? (
           <p className="flex min-h-11 items-center text-base font-semibold">{ROLE_LABELS[member.role]} · 내 계정</p>
         ) : (
-          <MemberRole member={member} keepHeight={section !== 'accounts'} disabled={disabled} onSave={onSave} />
+          <MemberRole member={member} section={section} disabled={disabled} onSave={onSave} />
         )}
       </div>
       {(!rejected || section !== 'rejected') && (

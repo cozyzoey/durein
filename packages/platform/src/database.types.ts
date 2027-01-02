@@ -672,6 +672,9 @@ isOneToOne: false
 "is_editor":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_rejected":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "prayer_ensure_member_week":
 { Args: { "p_member_id": string,"p_week_start": string }; Returns: undefined
                            },

@@ -30,7 +30,7 @@ export async function readViewer(supabase = createClient()): Promise<Viewer> {
     role,
     isEditor: role === 'editor' || role === 'admin',
     isAdmin: role === 'admin',
-    moduleRoles: role === 'rejected' ? {} : groupRoles(members ?? []),
+    moduleRoles: profile && role !== 'rejected' ? groupRoles(members ?? []) : {},
   }
 }
 

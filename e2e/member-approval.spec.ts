@@ -194,8 +194,30 @@ test('키보드로 거절하면 초점이 그 줄에 남고 한 번 더 눌러�
   await page.keyboard.press('Enter')
   await expect(rejected).toBeFocused()
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(700)
   expect(saved(email).role).toBe('rejected')
+})
+
+test('키보드로 승인하거나 거절한 줄에서 알림 없이도 승인 대기로 되돌린다', async ({ page }) => {
+  const email = addWaiting()
+  const member = await openMembers(page, email)
+  const back = member.row.getByRole('button', { name: `${email} 승인 대기로 되돌리기`, exact: true })
+  for (const [action, role, stops] of [
+    ['accept', 'reader', 2],
+    ['reject', 'rejected', 1],
+  ] as const) {
+    await member[action].focus()
+    await page.keyboard.press('Enter')
+    await expect(back).toBeEnabled()
+    expect(saved(email).role).toBe(role)
+    await expect(member.row.locator('[data-state=on]')).toBeFocused()
+    for (let stop = 0; stop < stops; stop++) await page.keyboard.press('Tab')
+    await expect(back).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(member.reject).toBeEnabled()
+    await expect.poll(() => member.row.evaluate((row) => row.contains(document.activeElement))).toBe(true)
+    expect(saved(email).role).toBe('pending')
+  }
 })
 
 test('내 정보는 승인 대기, 교인, 거절됨에 맞는 안내를 보여 주고 거절됨에는 이름 칸이 없다', async ({ page }) => {
@@ -286,14 +308,30 @@ test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌
   runSql(`insert into public.module_members (user_id, module, role) values (:'id', 'sample', 'writer');`, { id })
   const addNote = () => request(token, 'POST', 'sample_notes', { title: '승인 시험' })
   const rename = (name: string) => request(token, 'PATCH', `profiles?id=eq.${id}`, { display_name: name })
+  const ownRows = () =>
+    Promise.all(
+      ['module_members', 'rule_assist_calls', 'bulletin_style_calls'].map(
+        async (table) => (await request(token, 'GET', `${table}?select=user_id&user_id=eq.${id}`)).body,
+      ),
+    )
+  runSql(
+    `insert into public.rule_assist_calls (user_id, board_id, model) values (:'id', 'serving', 'test');
+    insert into public.bulletin_style_calls (user_id, model) values (:'id', 'test');`,
+    { id },
+  )
+  const mine = [{ user_id: id }]
   const assign = () => request(token, 'POST', 'rpc/set_assignments', { p_items: [] })
   expect((await addNote()).status).toBe(201)
   expect((await rename('직접 바꾼 이름')).body).toHaveLength(1)
   expect((await assign()).status).toBe(403)
+  expect(await ownRows()).toEqual([mine, mine, mine])
+  const clock = { updated_at: '2026-01-01T00:00:00Z' }
+  expect((await request(token, 'PATCH', `profiles?id=eq.${id}`, clock)).status).toBe(403)
   expect(readLinkedPerson(email)).toBe(person)
 
   setRole(email, 'rejected')
   const before = saved(email)
+  expect(await ownRows()).toEqual([[], [], []])
   expect((await addNote()).status).toBe(403)
   expect((await request(token, 'GET', 'sample_notes?select=id')).body).toEqual([])
   expect((await rename('거절 뒤 이름')).body).toEqual([])
@@ -304,6 +342,7 @@ test('거절된 계정은 직접 요청해도 아무것도 못 고치고, 되돌
   expect(readLinkedPerson(email)).toBe('')
 
   setRole(email, 'reader')
+  expect(await ownRows()).toEqual([mine, mine, mine])
   expect(readLinkedPerson(email)).toBe(person)
   expect((await addNote()).status).toBe(201)
 })

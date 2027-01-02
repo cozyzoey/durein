@@ -504,7 +504,7 @@ test('키보드로 승인하면 초점이 그 줄에 남아 다음 계정을 이
   await accept.focus()
   await page.keyboard.press('Enter')
   await expect(role('교인')).toBeFocused()
-  for (let stop = 0; stop < 3; stop++) await page.keyboard.press('Tab')
+  for (let stop = 0; stop < 4; stop++) await page.keyboard.press('Tab')
   await expect(memberRow(page, second).accept).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(memberRow(page, second).role('교인')).toBeFocused()

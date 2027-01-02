@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"person_id": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                    "created_at": string,"display_name": string,"email_verified_at": string | null,"id": string,"person_id": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string,"id": string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"email_verified_at"?: string | null,"id": string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"email_verified_at"?: string | null,"id"?: string,"person_id"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -665,6 +665,9 @@ isOneToOne: false
                            },
 "is_editor":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"notify_webhook":
+{ Args: { "p_id": string,"p_kind": string }; Returns: undefined
                            },
 "prayer_ensure_member_week":
 { Args: { "p_member_id": string,"p_week_start": string }; Returns: undefined

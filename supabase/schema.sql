@@ -312,6 +312,64 @@ $$;
 ALTER FUNCTION "public"."log_assignment_change"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."notify_feedback"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.notify_webhook('feedback', new.id);
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_feedback"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_signup"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_role public.app_role;
+begin
+  update public.profiles set email_verified_at = now()
+  where id = new.id and email_verified_at is null
+  returning role into v_role;
+  if v_role = 'pending' then
+    perform public.notify_webhook('signup', new.id);
+  end if;
+  return null;
+exception when others then
+  raise warning '가입 알림을 처리하지 못했어요 (%)', sqlstate;
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_signup"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_url text;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'orca_notify_url';
+  if coalesce(v_url, '') <> '' then
+    perform net.http_post(url := v_url, body := jsonb_build_object('kind', p_kind, 'id', p_id));
+  end if;
+exception when others then
+  raise warning '알림을 보내지 못했어요 (%)', sqlstate;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."prayer_ensure_member_week"("p_week_start" "date", "p_member_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1188,7 +1246,8 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "role" "public"."app_role" DEFAULT 'pending'::"public"."app_role" NOT NULL,
     "person_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "email_verified_at" timestamp with time zone
 );
 
 
@@ -1196,6 +1255,10 @@ ALTER TABLE "public"."profiles" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."profiles" IS '[공용] 로그인 계정과 권한. people과 연결된다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."email_verified_at" IS '메일의 코드나 링크로 처음 인증한 시각';
 
 
 
@@ -1720,6 +1783,10 @@ CREATE INDEX "units_parent_id_idx" ON "public"."units" USING "btree" ("parent_id
 
 
 CREATE OR REPLACE TRIGGER "duty_assignments_log" AFTER INSERT OR DELETE OR UPDATE ON "public"."duty_assignments" FOR EACH ROW EXECUTE FUNCTION "public"."log_assignment_change"();
+
+
+
+CREATE OR REPLACE TRIGGER "feedback_notify" AFTER INSERT ON "public"."feedback" FOR EACH ROW EXECUTE FUNCTION "public"."notify_feedback"();
 
 
 
@@ -2364,6 +2431,18 @@ GRANT ALL ON FUNCTION "public"."is_editor"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."log_assignment_change"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_feedback"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_signup"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") FROM PUBLIC;
 
 
 

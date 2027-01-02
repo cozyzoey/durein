@@ -158,10 +158,14 @@ as $$
 $$;
 revoke execute on function public.legacy_role(text[]) from public, anon, authenticated;
 
-alter table public.profiles add column replaced_roles text[] not null default '{}';
-comment on column public.profiles.replaced_roles is '이전 앱이 role을 바꾸기 전의 기능별 역할. 되돌리면 그대로 복원한다';
+alter table public.profiles
+  add column replaced_roles text[] not null default '{}',
+  add column replaced_status public.app_role;
+comment on column public.profiles.replaced_roles is 'role이 마지막으로 바뀌기 전의 기능별 역할. 이전 앱에서 되돌리면 그대로 복원한다';
+comment on column public.profiles.replaced_status is 'role이 마지막으로 바뀌기 전의 값. 승인한 뒤 역할을 따로 바꾸면 비운다';
 
 -- profiles.role만 바꾸는 이전 앱과 SQL도 같은 뜻의 기능별 역할로 저장되게 한다.
+-- 거절하면 역할을 남겨 다시 승인할 때 돌아오게 한다. 승인을 취소해 승인 대기나 거절로 돌아가면 그 승인으로 받은 역할은 남기지 않는다.
 create function public.sync_module_roles()
 returns trigger
 language plpgsql
@@ -172,10 +176,11 @@ declare
   v_old text[] := public.feature_roles(new.id);
   v_new text[];
 begin
-  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(v_old) then
-    return new;
-  end if;
   v_new := case
+    when new.role = 'pending' then '{}'
+    when new.role = 'rejected' and old.role not in ('pending', 'rejected') and new.replaced_status = 'rejected'
+      then new.replaced_roles
+    when new.role in ('rejected', public.legacy_role(v_old)) then v_old
     when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
     when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
     when new.role = 'editor' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor']
@@ -186,7 +191,10 @@ begin
   insert into public.module_members (module, user_id, role)
   select split_part(given, ':', 1), new.id, split_part(given, ':', 2) from unnest(v_new) as given
   on conflict do nothing;
-  new.replaced_roles := v_old;
+  if new.role <> old.role then
+    new.replaced_roles := v_old;
+    new.replaced_status := old.role;
+  end if;
   return new;
 end;
 $$;
@@ -229,6 +237,7 @@ begin
   end if;
   update public.profiles
   set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(public.feature_roles(p_user_id)) end,
+    replaced_status = null,
     updated_at = now()
   where id = p_user_id
   returning updated_at into v_saved_at;

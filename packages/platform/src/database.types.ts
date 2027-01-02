@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"person_id": string | null,"rejected_person_id": string | null,"rejected_person_peers": (string)[],"replaced_roles": (string)[],"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                    "created_at": string,"display_name": string,"id": string,"person_id": string | null,"rejected_person_id": string | null,"rejected_person_peers": (string)[],"replaced_roles": (string)[],"replaced_status": Database["public"]['Enums']["app_role"] | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string,"id": string,"person_id"?: string | null,"rejected_person_id"?: string | null,"rejected_person_peers"?: (string)[],"replaced_roles"?: (string)[],"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id": string,"person_id"?: string | null,"rejected_person_id"?: string | null,"rejected_person_peers"?: (string)[],"replaced_roles"?: (string)[],"replaced_status"?: Database["public"]['Enums']["app_role"] | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"person_id"?: string | null,"rejected_person_id"?: string | null,"rejected_person_peers"?: (string)[],"replaced_roles"?: (string)[],"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"person_id"?: string | null,"rejected_person_id"?: string | null,"rejected_person_peers"?: (string)[],"replaced_roles"?: (string)[],"replaced_status"?: Database["public"]['Enums']["app_role"] | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Relationships: [
                     {

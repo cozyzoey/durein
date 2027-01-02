@@ -411,6 +411,7 @@
 | rejected_person_id | uuid |  | people |
 | rejected_person_peers | uuid[] | 필수 |  |
 | replaced_roles | text[] | 필수 |  |
+| replaced_status | app_role |  |  |
 
 권한 규칙: profiles self or admin (select)
 

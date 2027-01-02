@@ -217,6 +217,7 @@ begin
   end if;
   update public.profiles
   set role = case when v_status in ('pending', 'rejected') then v_status else public.legacy_role(public.feature_roles(p_user_id)) end,
+    replaced_status = null,
     updated_at = now()
   where id = p_user_id
   returning updated_at into v_saved_at;
@@ -995,10 +996,11 @@ declare
   v_old text[] := public.feature_roles(new.id);
   v_new text[];
 begin
-  if new.role in ('pending', 'rejected') or new.role = public.legacy_role(v_old) then
-    return new;
-  end if;
   v_new := case
+    when new.role = 'pending' then '{}'
+    when new.role = 'rejected' and old.role not in ('pending', 'rejected') and new.replaced_status = 'rejected'
+      then new.replaced_roles
+    when new.role in ('rejected', public.legacy_role(v_old)) then v_old
     when new.role = public.legacy_role(new.replaced_roles) then new.replaced_roles
     when new.role = 'admin' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor', 'accounts:admin']
     when new.role = 'editor' then array['serving:editor', 'volunteer:editor', 'people:editor', 'bulletin:editor']
@@ -1009,7 +1011,10 @@ begin
   insert into public.module_members (module, user_id, role)
   select split_part(given, ':', 1), new.id, split_part(given, ':', 2) from unnest(v_new) as given
   on conflict do nothing;
-  new.replaced_roles := v_old;
+  if new.role <> old.role then
+    new.replaced_roles := v_old;
+    new.replaced_status := old.role;
+  end if;
   return new;
 end;
 $$;
@@ -1491,7 +1496,8 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "rejected_person_id" "uuid",
     "rejected_person_peers" "uuid"[] DEFAULT '{}'::"uuid"[] NOT NULL,
-    "replaced_roles" "text"[] DEFAULT '{}'::"text"[] NOT NULL
+    "replaced_roles" "text"[] DEFAULT '{}'::"text"[] NOT NULL,
+    "replaced_status" "public"."app_role"
 );
 
 
@@ -1514,7 +1520,11 @@ COMMENT ON COLUMN "public"."profiles"."rejected_person_peers" IS '거절하기 �
 
 
 
-COMMENT ON COLUMN "public"."profiles"."replaced_roles" IS '이전 앱이 role을 바꾸기 전의 기능별 역할. 되돌리면 그대로 복원한다';
+COMMENT ON COLUMN "public"."profiles"."replaced_roles" IS 'role이 마지막으로 바뀌기 전의 기능별 역할. 이전 앱에서 되돌리면 그대로 복원한다';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."replaced_status" IS 'role이 마지막으로 바뀌기 전의 값. 승인한 뒤 역할을 따로 바꾸면 비운다';
 
 
 

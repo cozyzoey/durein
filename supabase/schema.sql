@@ -326,6 +326,20 @@ $$;
 ALTER FUNCTION "public"."notify_feedback"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."notify_signup"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.notify_webhook('signup', new.id);
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."notify_signup"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."notify_webhook"("p_kind" "text", "p_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -2406,6 +2420,10 @@ GRANT ALL ON FUNCTION "public"."log_assignment_change"() TO "service_role";
 
 
 REVOKE ALL ON FUNCTION "public"."notify_feedback"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."notify_signup"() FROM PUBLIC;
 
 
 

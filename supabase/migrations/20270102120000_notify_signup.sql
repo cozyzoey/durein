@@ -10,7 +10,6 @@ begin
 end;
 $$;
 
--- 카카오가 이메일을 주지 않은 계정은 가입이 끝나도 email_confirmed_at이 비어 있다.
 create trigger on_auth_user_created_notify
   after insert on auth.users
   for each row

@@ -661,7 +661,7 @@ isOneToOne: false
 { Args: { "p_from": string,"p_saved_at"?: string,"p_to": string,"p_user_id": string }; Returns: string
                            },
 "admin_set_module_role":
-{ Args: { "p_module": string,"p_on": boolean,"p_role": string,"p_user_id": string }; Returns: string
+{ Args: { "p_module": string,"p_on": boolean,"p_role": string,"p_saved_at"?: string,"p_user_id": string }; Returns: string
                            },
 "can_edit_items":
 { Args: { "p_items": Json }; Returns: boolean
